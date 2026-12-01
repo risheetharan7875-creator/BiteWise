@@ -40,6 +40,8 @@ interface AuthContextValue {
   enterGuestMode: () => void
   /** Exit guest mode without clearing data */
   exitGuestMode: () => void
+  /** Re-read guest data from localStorage after external updates */
+  refreshGuestData: () => GuestData | null
   /** Sign up with email/password */
   signUp: (
     email: string,
@@ -131,6 +133,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setGuestState({ guest: false, data: null })
   }, [])
 
+  const refreshGuestData = useCallback((): GuestData | null => {
+    const data = readGuestData()
+    setGuestState({ guest: data !== null, data })
+    return data
+  }, [])
+
   const signUp = useCallback(
     async (email: string, password: string, displayName: string) => {
       const result = await signUpWithEmail(email, password, displayName)
@@ -187,6 +195,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       firebaseConfigured,
       enterGuestMode,
       exitGuestMode,
+      refreshGuestData,
       signUp,
       signIn,
       signInGoogle,
@@ -201,6 +210,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       firebaseConfigured,
       enterGuestMode,
       exitGuestMode,
+      refreshGuestData,
       signUp,
       signIn,
       signInGoogle,

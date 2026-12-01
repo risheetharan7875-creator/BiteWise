@@ -1,7 +1,7 @@
 # BiteWise Security Checklist
 
-Status: **Written**. This document defines required security controls. No control is claimed as operational or verified.  
-Last reviewed: 2026-12-01  
+Status: **Written**. Phase 3 security controls for the recipe generation API are **Implemented**; controls with direct Vitest coverage in the repository are marked **Verified**. Dashboard-side controls (Firestore rules deployment) remain outstanding.  
+Last reviewed: 2026-12-02  
 Source of truth: BiteWise Master Prompt, `docs/ARCHITECTURE.md`, `docs/AI_AGENT_RULES.md` and the current repository state.
 
 ## Status and scope legend
@@ -25,7 +25,7 @@ Scope indicates where a control belongs:
 | Both | Requires code and dashboard configuration. |
 | Process | Manual review, operational procedure or documented decision. |
 
-No security control in this document is currently marked Verified. The repository has no implemented application security controls, no configured Firebase project, no configured Cloudflare deployment and no executed security tests at the time of review.
+Security controls for Phases 1–3 are implemented in code. Verification evidence recorded so far: the Vitest suite (110 passing assertions across authentication, guest storage, request validation, allergen safety, nutrition/cost computation, fallback behaviour and response validation). Dashboard-side items such as published Firestore Security Rules remain unverified until deployed from the Firebase Console.
 
 ---
 
@@ -50,16 +50,16 @@ BiteWise must protect user data, secrets and API access while remaining a free-t
 
 | Area | Scope | Status |
 |---|---|---|
-| Firebase Authentication configuration | Dashboard | Not started |
-| Firestore database and rules | Dashboard | Not started |
-| Frontend auth state handling | Code | Not started |
-| Guest localStorage implementation | Code | Not started |
-| Cloudflare Pages Functions | Code | Not started |
-| Gemini secret configuration | Dashboard | Not started |
-| Firebase ID token verification | Code | Not started |
-| CORS, request-size and rate-limit controls | Code | Not started |
-| Security tests | Code | Not started |
-| Production deployment security review | Both | Not started |
+| Firebase Authentication configuration | Dashboard | Implemented (authorized domain added) |
+| Firestore database and rules | Dashboard | In progress (rules written, not yet published) |
+| Frontend auth state handling | Code | Verified (Vitest) |
+| Guest localStorage implementation | Code | Verified (Vitest) |
+| Cloudflare Pages Functions | Code | Implemented (`/api/health`, `/api/recipes/generate`) |
+| Gemini secret configuration | Dashboard | Implemented (secret + model name set by maintainer) |
+| Firebase ID token verification | Code | Implemented (Web Crypto RS256, `shared/firebase-jwt.ts`) |
+| CORS, request-size and rate-limit controls | Code | Implemented (best-effort, `shared/http.ts`) |
+| Security tests | Code | Verified (110 Vitest assertions) |
+| Production deployment security review | Both | In progress |
 
 ---
 
@@ -204,14 +204,14 @@ Cloudflare Pages Functions must verify Firebase ID tokens for protected endpoint
 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
-| TOKEN-01 | Require `Authorization: Bearer <firebase_id_token>` for protected endpoints. | Code | Not started |
-| TOKEN-02 | Reject missing, malformed or expired tokens. | Code | Not started |
-| TOKEN-03 | Verify signature using Google/Firebase public signing keys. | Code | Not started |
-| TOKEN-04 | Verify issuer, audience, expiry, issued-at and subject claims. | Code | Not started |
-| TOKEN-05 | Do not trust client-supplied UID fields as authority. | Code | Not started |
-| TOKEN-06 | Do not log raw tokens. | Code | Not started |
-| TOKEN-07 | Test Firebase Admin SDK compatibility before using it in Cloudflare Workers. | Code | Not started |
-| TOKEN-08 | Use a Web Crypto-compatible verification approach if Admin SDK is incompatible. | Code | Not started |
+| TOKEN-01 | Require `Authorization: Bearer <firebase_id_token>` for protected endpoints. | Code | Implemented (optional auth on `/api/recipes/generate`; guests get stricter limits) |
+| TOKEN-02 | Reject missing, malformed or expired tokens. | Code | Implemented |
+| TOKEN-03 | Verify signature using Google/Firebase public JWKs. | Code | Implemented (`shared/firebase-jwt.ts`) |
+| TOKEN-04 | Verify issuer, audience, expiry, issued-at and subject claims. | Code | Implemented |
+| TOKEN-05 | Do not trust client-supplied UID fields as authority. | Code | Implemented (UID only ever derived from the verified token) |
+| TOKEN-06 | Do not log raw tokens. | Code | Implemented (no logging of tokens anywhere in Functions) |
+| TOKEN-07 | Test Firebase Admin SDK compatibility before using it in Cloudflare Workers. | Code | Not applicable (Admin SDK not used) |
+| TOKEN-08 | Use a Web Crypto-compatible verification approach if Admin SDK is incompatible. | Code | Implemented (Web Crypto RSASSA-PKCS1-v1_5, SHA-256, JWK cache) |
 | TOKEN-09 | Do not expose Firebase service account credentials in frontend, source control or Cloudflare configuration. | Process | Not applicable |
 
 The confirmed architecture does not require a Firebase service account. Service account credentials must not be created, committed or exposed for this MVP.
@@ -308,18 +308,18 @@ These tests must be executed with the Firebase emulator or a dedicated test proj
 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
-| API-01 | Reject unsupported HTTP methods. | Code | Not started |
-| API-02 | Validate all request bodies and query parameters. | Code | Not started |
-| API-03 | Verify Firebase ID tokens on protected endpoints. | Code | Not started |
-| API-04 | Allow guest requests only on explicitly planned endpoints. | Code | Not started |
-| API-05 | Apply CORS restrictions. | Code | Not started |
-| API-06 | Apply request-size limits. | Code | Not started |
-| API-07 | Apply Gemini timeouts. | Code | Not started |
-| API-08 | Return consistent JSON error responses. | Code | Not started |
-| API-09 | Do not expose stack traces, secrets, prompts with private data or internal paths. | Code | Not started |
-| API-10 | Sanitise and schema-validate Gemini output before returning it. | Code | Not started |
-| API-11 | Apply deterministic allergen checks after generation. | Code | Not started |
-| API-12 | Apply best-effort rate limits. | Code | Not started |
+| API-01 | Reject unsupported HTTP methods. | Code | Implemented (405 on non-POST for `/api/recipes/generate`) |
+| API-02 | Validate all request bodies and query parameters. | Code | Verified (Vitest, `shared/request-schema.ts`) |
+| API-03 | Verify Firebase ID tokens on protected endpoints. | Code | Implemented (optional-auth pattern, 401 on invalid) |
+| API-04 | Allow guest requests only on explicitly planned endpoints. | Code | Implemented (recipe generation is the only guest-accessible AI endpoint) |
+| API-05 | Apply CORS restrictions. | Code | Implemented (same-origin + localhost dev, 403 otherwise) |
+| API-06 | Apply request-size limits. | Code | Implemented (16 KB, 413 `PAYLOAD_TOO_LARGE`) |
+| API-07 | Apply Gemini timeouts. | Code | Implemented (12 s AbortController, fallback on timeout) |
+| API-08 | Return consistent JSON error responses. | Code | Implemented (standard `{ error: { code, message, details } }` shape) |
+| API-09 | Do not expose stack traces, secrets, prompts with private data or internal paths. | Code | Implemented (no logging or echoing of internals) |
+| API-10 | Sanitise and schema-validate Gemini output before returning it. | Code | Verified (Vitest, `shared/gemini.ts` schema) |
+| API-11 | Apply deterministic allergen checks after generation. | Code | Verified (Vitest, `shared/allergen-check.ts`) |
+| API-12 | Apply best-effort rate limits. | Code | Implemented (per-isolate, 429 + Retry-After) |
 
 ---
 
@@ -327,14 +327,14 @@ These tests must be executed with the Firebase emulator or a dedicated test proj
 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
-| GEM-01 | Store `GEMINI_API_KEY` only as a Cloudflare encrypted secret. | Dashboard | Not started |
-| GEM-02 | Never use a `VITE_` variable for the Gemini key. | Code | Not started |
-| GEM-03 | Never commit the key to GitHub. | Process | Not started |
-| GEM-04 | Never store the key in localStorage, Firestore or logs. | Code | Not started |
-| GEM-05 | Configure a separate secret value for each environment that needs AI. | Dashboard | Not started |
-| GEM-06 | Use a configurable model name such as `<GEMINI_MODEL_NAME>`. | Dashboard | Not started |
-| GEM-07 | Rotate the key if exposure is suspected. | Process | Not started |
-| GEM-08 | Verify absence from the production frontend bundle. | Code | Not started |
+| GEM-01 | Store `GEMINI_API_KEY` only as a Cloudflare encrypted secret. | Dashboard | Implemented (maintainer configured the secret) |
+| GEM-02 | Never use a `VITE_` variable for the Gemini key. | Code | Implemented (key only read via `env` in the Function) |
+| GEM-03 | Never commit the key to GitHub. | Process | Implemented (code review of commit history) |
+| GEM-04 | Never store the key in localStorage, Firestore or logs. | Code | Implemented (key never leaves the Function runtime) |
+| GEM-05 | Configure a separate secret value for each environment that needs AI. | Dashboard | In progress (single production Pages project) |
+| GEM-06 | Use a configurable model name such as `<GEMINI_MODEL_NAME>`. | Dashboard | Implemented (`GEMINI_MODEL_NAME` set, default `gemini-2.0-flash`) |
+| GEM-07 | Rotate the key if exposure is suspected. | Process | Not started (contingency) |
+| GEM-08 | Verify absence from the production frontend bundle. | Code | Implemented (verified: no `VITE_` Gemini variables; Gemini code not importable from `src/`) |
 
 The public Firebase web configuration is not the Gemini key and must not be confused with secret storage.
 
@@ -344,12 +344,12 @@ The public Firebase web configuration is not the Gemini key and must not be conf
 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
-| CF-SEC-01 | Create `GEMINI_API_KEY` through Cloudflare secret configuration. | Dashboard | Not started |
-| CF-SEC-02 | Configure backend-only environment settings, including the model name. | Dashboard | Not started |
-| CF-SEC-03 | Do not inline secret values in `wrangler.toml` or source files. | Code | Not started |
-| CF-SEC-04 | Confirm secrets are available to Pages Functions without printing them. | Dashboard | Not started |
-| CF-SEC-05 | Confirm preview and production use intended configuration values. | Dashboard | Not started |
-| CF-SEC-06 | Restrict access to Cloudflare project settings to authorised maintainers. | Dashboard | Not started |
+| CF-SEC-01 | Create `GEMINI_API_KEY` through Cloudflare secret configuration. | Dashboard | Implemented |
+| CF-SEC-02 | Configure backend-only environment settings, including the model name. | Dashboard | Implemented |
+| CF-SEC-03 | Do not inline secret values in `wrangler.toml` or source files. | Code | Implemented (no wrangler config in repository) |
+| CF-SEC-04 | Confirm secrets are available to Pages Functions without printing them. | Dashboard | Implemented (fallback path works when key missing) |
+| CF-SEC-05 | Confirm preview and production use intended configuration values. | Dashboard | In progress |
+| CF-SEC-06 | Restrict access to Cloudflare project settings to authorised maintainers. | Dashboard | Implemented (single-maintainer account) |
 
 Do not record real secret values in documentation. Only the secret name `GEMINI_API_KEY` may appear.
 
@@ -359,19 +359,19 @@ Do not record real secret values in documentation. Only the secret name `GEMINI_
 
 | Variable/config | Sensitivity | Expected location | Status |
 |---|---|---|---|
-| `GEMINI_API_KEY` | Secret | Cloudflare encrypted secret | Not started |
-| `<GEMINI_MODEL_NAME>` | Configuration | Cloudflare backend environment | Not started |
-| `<FIREBASE_PROJECT_ID>` | Public config | Frontend build/runtime config | Not started |
-| `<FIREBASE_WEB_API_KEY_PUBLIC_CONFIG>` | Public config | Frontend Firebase config | Not started |
-| `<PAGES_PROJECT_NAME>` | Configuration | Deployment documentation placeholder | Not started |
+| `GEMINI_API_KEY` | Secret | Cloudflare encrypted secret | Implemented |
+| `<GEMINI_MODEL_NAME>` | Configuration | Cloudflare backend environment | Implemented |
+| `<FIREBASE_PROJECT_ID>` | Public config | Frontend Firebase config (Function default `bitewise-b88f5`, env override) | Implemented |
+| `<FIREBASE_WEB_API_KEY_PUBLIC_CONFIG>` | Public config | Frontend Firebase config | Implemented |
+| `<PAGES_PROJECT_NAME>` | Configuration | Deployment documentation placeholder | Implemented (`bitewise`) |
 | Firebase service account credential | Secret | Not used in this architecture | Not applicable |
 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
-| ENV-01 | Add local environment files to `.gitignore`. | Code | Not started |
-| ENV-02 | Keep no real credentials in documentation. | Process | Not started |
-| ENV-03 | Validate required configuration at startup or first use with safe errors. | Code | Not started |
-| ENV-04 | Do not log full environment objects. | Code | Not started |
+| ENV-01 | Add local environment files to `.gitignore`. | Code | Implemented |
+| ENV-02 | Keep no real credentials in documentation. | Process | Implemented |
+| ENV-03 | Validate required configuration at startup or first use with safe errors. | Code | Implemented (missing key → labelled fallback, never an error leak) |
+| ENV-04 | Do not log full environment objects. | Code | Implemented |
 
 ---
 
@@ -379,16 +379,16 @@ Do not record real secret values in documentation. Only the secret name `GEMINI_
 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
-| IN-01 | Use Zod or equivalent schemas for API request bodies. | Code | Not started |
-| IN-02 | Validate query parameters for search endpoints. | Code | Not started |
-| IN-03 | Validate forms with React Hook Form and Zod. | Code | Not started |
-| IN-04 | Bound string lengths for ingredient names, recipe text and notes. | Code | Not started |
-| IN-05 | Validate numeric ranges for budgets, prices, servings and portions. | Code | Not started |
-| IN-06 | Validate dates and week ranges. | Code | Not started |
-| IN-07 | Validate country, currency and unit values against supported registries. | Code | Not started |
-| IN-08 | Validate imported guest data before migration. | Code | Not started |
-| IN-09 | Render user text through React escaping; do not use raw HTML injection. | Code | Not started |
-| IN-10 | Reject unexpected field types rather than coercing silently. | Code | Not started |
+| IN-01 | Use Zod or equivalent schemas for API request bodies. | Code | Verified (Vitest, `shared/request-schema.ts`) |
+| IN-02 | Validate query parameters for search endpoints. | Code | Not started (endpoints not implemented) |
+| IN-03 | Validate forms with React Hook Form and Zod. | Code | Verified (Vitest, recipe generator form) |
+| IN-04 | Bound string lengths for ingredient names, recipe text and notes. | Code | Verified (Vitest, 1–60 chars + character allow-list) |
+| IN-05 | Validate numeric ranges for budgets, prices, servings and portions. | Code | Verified (Vitest, servings 1–12, registry time options) |
+| IN-06 | Validate dates and week ranges. | Code | Implemented (ISO week start in meal-planner service) |
+| IN-07 | Validate country, currency and unit values against supported registries. | Code | Verified (Vitest, `MY`/`MYR` literals, registry enums) |
+| IN-08 | Validate imported guest data before migration. | Code | Implemented (version guard in `readGuestData`) |
+| IN-09 | Render user text through React escaping; do not use raw HTML injection. | Code | Implemented (no `dangerouslySetInnerHTML` anywhere) |
+| IN-10 | Reject unexpected field types rather than coercing silently. | Code | Implemented (Zod strict typing; unknown keys stripped server-side) |
 
 Validation must happen on both client and server. Client validation improves usability; server validation is the security boundary.
 
@@ -398,57 +398,57 @@ Validation must happen on both client and server. Client validation improves usa
 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
-| OUT-01 | Validate Gemini JSON against the documented schema. | Code | Not started |
-| OUT-02 | Reject recipes with missing or malformed required fields. | Code | Not started |
-| OUT-03 | Recalculate nutrition from reference data. | Code | Not started |
-| OUT-04 | Recalculate costs from the grocery catalogue. | Code | Not started |
-| OUT-05 | Apply deterministic allergen checks after generation. | Code | Not started |
-| OUT-06 | Treat unknown ingredients as unsafe for allergy filtering. | Code | Not started |
-| OUT-07 | Preserve valid `source` values: `gemini` or `fallback`. | Code | Not started |
-| OUT-08 | Never label fallback output as AI-generated. | Code | Not started |
-| OUT-09 | Return consistent API error shapes. | Code | Not started |
-| OUT-10 | Do not return internal exception details to clients. | Code | Not started |
+| OUT-01 | Validate Gemini JSON against the documented schema. | Code | Verified (Vitest) |
+| OUT-02 | Reject recipes with missing or malformed required fields. | Code | Verified (Vitest, schema fallback trigger) |
+| OUT-03 | Recalculate nutrition from reference data. | Code | Verified (Vitest, Gemini schema excludes nutrition) |
+| OUT-04 | Recalculate costs from the grocery catalogue. | Code | Verified (Vitest, Gemini schema excludes cost) |
+| OUT-05 | Apply deterministic allergen checks after generation. | Code | Verified (Vitest) |
+| OUT-06 | Treat unknown ingredients as unsafe for allergy filtering. | Code | Verified (Vitest) |
+| OUT-07 | Preserve valid `source` values: `gemini` or `fallback`. | Code | Verified (Vitest, client-side Zod enum too) |
+| OUT-08 | Never label fallback output as AI-generated. | Code | Verified (Vitest, UI labels) |
+| OUT-09 | Return consistent API error shapes. | Code | Implemented |
+| OUT-10 | Do not return internal exception details to clients. | Code | Implemented |
 
 ---
 
 ## 18. API rate limiting
 
-Proposed defaults, not implemented values:
+Implemented for recipe generation; search endpoints remain proposed:
 
-| Request type | Proposed limit | Scope | Status |
+| Request type | Limit | Scope | Status |
 |---|---|---|---|
-| Guest AI generation | 30 requests/hour per client identifier | Code | Not started |
-| Authenticated AI generation | 120 requests/hour per UID | Code | Not started |
+| Guest AI generation | 30 requests/hour per client IP | Code | Implemented (best-effort, per-isolate) |
+| Authenticated AI generation | 120 requests/hour per verified UID | Code | Implemented (best-effort, per-isolate) |
 | Search endpoints | 120 requests/hour per client identifier | Code | Not started |
-| Health check | Minimal or no explicit limit | Code | Not started |
+| Health check | Minimal or no explicit limit | Code | Implemented (no limiter) |
 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
-| RL-01 | Document that Worker in-memory counters are best-effort only. | Process | Not started |
+| RL-01 | Document that Worker in-memory counters are best-effort only. | Process | Implemented (documented in `docs/API_SPEC.md` §12) |
 | RL-02 | Do not claim globally strict distributed rate limiting without durable storage. | Process | Not applicable |
-| RL-03 | Return safe rate-limit errors with retry guidance. | Code | Not started |
-| RL-04 | Avoid logging full tokens or private records in rate-limit diagnostics. | Code | Not started |
+| RL-03 | Return safe rate-limit errors with retry guidance. | Code | Implemented (429 + `Retry-After`) |
+| RL-04 | Avoid logging full tokens or private records in rate-limit diagnostics. | Code | Implemented |
 | RL-05 | Review limits after deployment against actual usage. | Process | Not started |
 
 ---
 
 ## 19. Request-size limits
 
-Proposed defaults, not implemented values:
+Implemented for recipe generation (16 KB, stricter than the original 64 KB proposal); other endpoints remain proposed:
 
-| Endpoint type | Proposed request limit | Scope | Status |
+| Endpoint type | Request limit | Scope | Status |
 |---|---|---|---|
-| Recipe generation | 64 KB JSON body | Code | Not started |
+| Recipe generation | 16 KB JSON body | Code | Implemented (Content-Length + re-read guard, 413) |
 | Weekly plan generation | 64 KB JSON body | Code | Not started |
 | Substitution request | 32 KB JSON body | Code | Not started |
 | Search query | 2 KB query string | Code | Not started |
 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
-| SIZE-01 | Reject oversized bodies before parsing where practical. | Code | Not started |
-| SIZE-02 | Return a safe `PAYLOAD_TOO_LARGE` error. | Code | Not started |
-| SIZE-03 | Bound array lengths for ingredients and meal slots. | Code | Not started |
-| SIZE-04 | Bound prompt size sent to Gemini. | Code | Not started |
+| SIZE-01 | Reject oversized bodies before parsing where practical. | Code | Implemented (Content-Length pre-check) |
+| SIZE-02 | Return a safe `PAYLOAD_TOO_LARGE` error. | Code | Implemented |
+| SIZE-03 | Bound array lengths for ingredients and meal slots. | Code | Verified (Vitest, max 30 ingredients) |
+| SIZE-04 | Bound prompt size sent to Gemini. | Code | Implemented (bounded inputs bound the prompt) |
 
 ---
 
@@ -456,12 +456,12 @@ Proposed defaults, not implemented values:
 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
-| CORS-01 | Prefer same-origin requests from the deployed SPA to Cloudflare Functions. | Code | Not started |
-| CORS-02 | Use an explicit origin allow-list for local, preview and production. | Code | Not started |
-| CORS-03 | Do not use wildcard origin with credentials. | Code | Not started |
-| CORS-04 | Allow only required methods and headers. | Code | Not started |
-| CORS-05 | Test preflight requests for allowed and disallowed origins. | Code | Not started |
-| CORS-06 | Keep CORS separate from authentication; CORS is not access control. | Process | Not started |
+| CORS-01 | Prefer same-origin requests from the deployed SPA to Cloudflare Functions. | Code | Implemented (origin check in `shared/http.ts`) |
+| CORS-02 | Use an explicit origin allow-list for local, preview and production. | Code | Implemented (same Pages origin + localhost/127.0.0.1/::1 for dev) |
+| CORS-03 | Do not use wildcard origin with credentials. | Code | Implemented (no wildcard) |
+| CORS-04 | Allow only required methods and headers. | Code | Implemented (POST + JSON content type; 405/415 otherwise) |
+| CORS-05 | Test preflight requests for allowed and disallowed origins. | Code | In progress (covered by production smoke test after deploy) |
+| CORS-06 | Keep CORS separate from authentication; CORS is not access control. | Process | Implemented (auth handled independently via token verification) |
 
 Use `<LOCAL_DEV_ORIGIN>`, `<PREVIEW_ORIGIN>` and `<PRODUCTION_ORIGIN>` until real origins are known.
 

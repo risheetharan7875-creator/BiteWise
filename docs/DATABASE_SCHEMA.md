@@ -1,15 +1,17 @@
 # BiteWise Database Schema
 
-Status: **Written**. The schema is **Planned** and not implemented.  
-Last reviewed: 2026-12-01  
+Status: **Written**. The recipe, meal-plan and cooking-session document shapes are **Implemented** in application code (`src/types/firestore.ts`, `src/types/guest.ts`) and exercised by Vitest. The Firestore database itself is created; Security Rules and indexes are written but not yet published from the Firebase Console.  
+Last reviewed: 2026-12-02  
 Database: Cloud Firestore on the Firebase Spark plan.  
 Source of truth: BiteWise Master Prompt, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/API_SPEC.md` and `docs/SECURITY_CHECKLIST.md`.
 
 ## Implementation status
 
-No Firebase project, Firestore database, collection, document, index, rule or application type has been created or published at the time of review.
+- Firebase project `bitewise-b88f5` exists with Firestore; the app reads and writes `users/{uid}/recipes`, `users/{uid}/mealPlans` and `users/{uid}/cookingSessions` through the client SDK.
+- `firestore.rules` is written but **not yet published** — private data cannot be considered protected until it is deployed (see §25).
+- The implemented recipe document shape differs from the original §15 plan (a flatter shape was chosen in Phase 2/3); §15 now documents the **implemented** shape, and the original richer plan is preserved as a forward-looking note.
 
-This document defines the canonical **planned** schema. Once application code exists, TypeScript types in `shared/types` or `src/types` must mirror these shapes exactly. If implementation differs, the code and this document must be updated together.
+This document defines the canonical schema. TypeScript types in `shared/types` or `src/types` must mirror these shapes exactly. If implementation differs, the code and this document must be updated together.
 
 This document uses Firestore terminology only. A Firestore **collection** is not a SQL table, and a Firestore **document** is not a SQL row. Documents with the same ID are replaced on `set`, and nested subcollections are separate collections, not joined tables.
 
@@ -337,75 +339,66 @@ Rules:
 
 Path: `users/{uid}/recipes/{recipeId}`
 
+**Status: Implemented** (`src/types/firestore.ts` `RecipeDocument`, mirrored by `GuestRecipe` in `src/types/guest.ts` for localStorage). The implemented shape is deliberately flatter than the original plan: ingredient price/allergen detail stays in the generation response and the trusted `shared/` catalogue rather than being duplicated per saved document.
+
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `recipeId` | string | Yes | Must equal document ID |
-| `recipeName` | string | Yes | 1–120 chars |
-| `description` | string | No | Short summary |
-| `cuisine` | string | No | Controlled list where possible |
-| `dietTags` | string[] | No | `balanced`, `vegetarian`, `halal`, etc. |
-| `ingredients` | map[] | Yes | See Section 13 |
-| `instructions` | string[] | Yes | Ordered steps |
-| `preparationTime` | number | Yes | Minutes |
-| `cookingTime` | number | Yes | Minutes |
+| `id` | string | Yes | Document ID; equals the API `recipeId` |
+| `ownerId` | string | Yes | Owning UID (set on save by the client service) |
+| `title` | string | Yes | 1–120 chars (API `recipeName`) |
+| `description` | string | Yes | Short summary |
+| `ingredients` | map[] | Yes | `{ name, quantity, unit }` per Section 13 |
+| `steps` | string[] | Yes | Ordered instructions (API `instructions`) |
 | `servings` | number | Yes | Integer 1–12 |
-| `nutritionPerServing` | map | Yes | See Section 14 |
-| `estimatedCost` | map | Yes | Total and per serving |
-| `allergens` | string[] | Yes | May be empty |
-| `warnings` | string[] | No | Packaging and estimate warnings |
+| `prepTimeMinutes` | number | Yes | API `preparationTime` |
+| `cookTimeMinutes` | number | Yes | API `cookingTime` |
 | `source` | string | Yes | `gemini`, `fallback` or `manual` |
-| `isFavourite` | boolean | No | Default `false` |
-| `lastCookedAt` | timestamp | No | Set after cooking completion where used |
-| `createdAt` | timestamp | Yes | Server timestamp |
-| `updatedAt` | timestamp | Yes | Server timestamp |
+| `estimatedCost` | number | Yes | Total MYR (API `estimatedCost.total`) |
+| `calories` | number | Yes | Per serving (API `nutritionPerServing.calories`) |
+| `protein` | number | Yes | Per serving, grams |
+| `carbs` | number | Yes | Per serving, grams (API `carbohydrates`) |
+| `fat` | number | Yes | Per serving, grams |
+| `cuisine` | string | No | Phase 3 addition (backward compatible) |
+| `dietTags` | string[] | No | Phase 3 addition |
+| `allergens` | string[] | No | Phase 3 addition — human-readable labels |
+| `warnings` | string[] | No | Phase 3 addition — packaging/estimate warnings |
+| `costPerServing` | number | No | Phase 3 addition (API `estimatedCost.perServing`) |
+| `generatedAt` | string | No | Phase 3 addition — ISO timestamp from the API |
+| `createdAt` | string | Yes | ISO-8601 timestamp |
+| `updatedAt` | string | Yes | ISO-8601 timestamp |
 
-Example document — illustrative:
+Fields from the original richer plan that remain forward-looking only: per-ingredient `catalogueItemId`/`estimatedPrice`/`priceSource`, `isFavourite`, `lastCookedAt`, and the nested `nutritionPerServing`/`estimatedCost` maps. They may be introduced in later phases; until then the flattened fields above are canonical.
+
+Example document — implemented shape:
 
 ```json
 {
-  "recipeId": "recipe_7f3c",
-  "recipeName": "Weeknight Egg Fried Rice",
-  "description": "A quick rice and egg meal using basic pantry ingredients.",
-  "cuisine": "Malaysian",
-  "dietTags": ["balanced"],
+  "id": "fallback-tomato-egg-s0",
+  "ownerId": "user_abc123",
+  "title": "Tomato Egg Stir Fry",
+  "description": "A fast Chinese-Malaysian home classic.",
   "ingredients": [
-    {
-      "catalogueItemId": "grocery_egg",
-      "name": "egg",
-      "quantity": 2,
-      "unit": "piece",
-      "isAvailable": true,
-      "estimatedPrice": 0.6,
-      "currency": "MYR",
-      "priceSource": "catalogue",
-      "priceLastUpdated": "2026-12-01",
-      "allergens": ["egg"]
-    }
+    { "name": "Egg", "quantity": 3, "unit": "piece" },
+    { "name": "Tomato", "quantity": 2, "unit": "piece" }
   ],
-  "instructions": ["Cook the rice.", "Scramble the eggs.", "Mix and season."],
-  "preparationTime": 5,
-  "cookingTime": 15,
+  "steps": ["Beat the eggs.", "Scramble and set aside.", "Cook tomatoes, fold in eggs."],
   "servings": 2,
-  "nutritionPerServing": {
-    "calories": 285,
-    "protein": 12,
-    "carbohydrates": 42,
-    "fat": 8,
-    "basis": "reference-data",
-    "dataSources": ["<reference-source>"]
-  },
-  "estimatedCost": {
-    "total": 4.2,
-    "perServing": 2.1,
-    "currency": "MYR",
-    "basis": "estimated"
-  },
-  "allergens": ["egg"],
-  "warnings": ["Check packaging and cross-contamination information."],
+  "prepTimeMinutes": 5,
+  "cookTimeMinutes": 10,
   "source": "fallback",
-  "isFavourite": false,
-  "createdAt": "<timestamp>",
-  "updatedAt": "<timestamp>"
+  "estimatedCost": 1.8,
+  "calories": 156,
+  "protein": 8.9,
+  "carbs": 9.2,
+  "fat": 9.1,
+  "cuisine": "chinese",
+  "dietTags": ["vegetarian"],
+  "allergens": ["Egg"],
+  "warnings": ["This recipe was generated from the offline BiteWise library."],
+  "costPerServing": 0.9,
+  "generatedAt": "2026-12-02T00:00:00.000Z",
+  "createdAt": "2026-12-02T00:00:00.000Z",
+  "updatedAt": "2026-12-02T00:00:00.000Z"
 }
 ```
 

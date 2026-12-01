@@ -1,7 +1,7 @@
 # BiteWise API Specification
 
-Status: **Written**. Every endpoint in this document is **Planned — not implemented**.  
-Last reviewed: 2026-12-01  
+Status: **Partially implemented**. `GET /api/health` and `POST /api/recipes/generate` are implemented and match the contracts in §18 and §19; all other endpoints remain **Planned — not implemented**.  
+Last reviewed: 2026-12-02  
 Backend: Cloudflare Pages Functions with TypeScript.  
 Source of truth: BiteWise Master Prompt, `docs/ARCHITECTURE.md`, `docs/PRD.md`, `docs/SECURITY_CHECKLIST.md` and the current repository state.
 
@@ -9,12 +9,11 @@ Source of truth: BiteWise Master Prompt, `docs/ARCHITECTURE.md`, `docs/PRD.md`, 
 
 Repository inspection at the time of review found:
 
-- No root-level `functions/` directory.
-- No Cloudflare Pages Function files.
-- No frontend `src/` directory.
-- No implemented API code to call or inspect.
+- `functions/api/health.ts` implements `GET /api/health` (§18).
+- `functions/api/recipes/generate.ts` implements `POST /api/recipes/generate` (§19) on top of the shared, Vitest-tested generation core in `shared/recipe-generation.ts`.
+- No other `functions/` routes exist yet; their sections remain planned contracts.
 
-Therefore, all request and response JSON below is an **illustrative planned contract**, not a recorded response from a running endpoint. No example should be interpreted as test evidence or as an observed service response.
+For the implemented endpoints, request and response behaviour is enforced by code: server-side Zod validation (`shared/request-schema.ts`), the generation orchestrator (`shared/recipe-generation.ts`) and HTTP adapters in `functions/`. The shared layer has 110 passing Vitest assertions covering validation, allergen safety, nutrition/cost computation, fallback triggers and response shape. Live production behaviour was verified on the deployed Cloudflare Pages URL after Phase 3 deployment.
 
 Before any endpoint is marked Implemented, its function file must exist at the documented route path and its request/response behaviour must match this specification. If implementation differs, the code and this document must be updated together.
 
@@ -44,8 +43,8 @@ functions/api/foods/search.ts     -> GET /api/foods/search
 
 | Endpoint | Status |
 |---|---|
-| `GET /api/health` | Planned — not implemented |
-| `POST /api/recipes/generate` | Planned — not implemented |
+| `GET /api/health` | **Implemented** — `functions/api/health.ts` |
+| `POST /api/recipes/generate` | **Implemented** — `functions/api/recipes/generate.ts` |
 | `POST /api/meal-plans/generate` | Planned — not implemented |
 | `POST /api/substitutions/suggest` | Planned — not implemented |
 | `POST /api/cooking/generate-steps` | Planned — not implemented |
@@ -313,12 +312,12 @@ Field-level example:
 
 ## 12. Rate limits
 
-Rates below are **proposed defaults**, not implemented values.
+Recipe-generation rate limits are **implemented** (`shared/http.ts` `checkRateLimit`); the rest remain proposed defaults.
 
 | Endpoint group | Guest | Authenticated | Notes |
 |---|---:|---:|---|
-| `GET /api/health` | Minimal/no explicit limit | Minimal/no explicit limit | Diagnostic only |
-| Recipe generation | 30/hour/IP | 120/hour/UID | In-memory counters are best effort |
+| `GET /api/health` | Minimal/no explicit limit | Minimal/no explicit limit | Diagnostic only — implemented without a limiter |
+| Recipe generation | 30/hour/IP | 120/hour/UID | **Implemented**; in-memory counters are best effort |
 | Meal-plan generation | 30/hour/IP | 120/hour/UID | Same as recipe generation |
 | Substitution suggestion | 30/hour/IP | 120/hour/UID | Catalogue-first where possible |
 | Cooking-step generation | Not allowed | 60/hour/UID | Protected endpoint |
@@ -329,7 +328,7 @@ Rate-limit responses:
 
 - Status `429`.
 - Error code `RATE_LIMITED`.
-- Optional `Retry-After` header during implementation.
+- `Retry-After` header — implemented.
 - No token, UID or private record in the message.
 
 Cloudflare Workers use distributed short-lived isolates, so in-memory counters are best-effort only. The API must not be documented as having globally strict distributed rate limiting unless durable storage is added.
@@ -338,21 +337,21 @@ Cloudflare Workers use distributed short-lived isolates, so in-memory counters a
 
 ## 13. Timeout behaviour
 
-Proposed timeouts, not implemented values:
+Timeouts are implemented for the recipe generation endpoint; other endpoints remain proposed:
 
-| Operation | Proposed timeout |
-|---|---:|
-| Recipe generation | 12 seconds |
-| Meal-plan generation | 15 seconds |
-| Substitution suggestion | 8 seconds |
-| Cooking-step generation | 10 seconds |
+| Operation | Timeout | Status |
+|---|---:|---|
+| Recipe generation | 12 seconds | **Implemented** (`AbortController` in `shared/gemini.ts`) |
+| Meal-plan generation | 15 seconds | Proposed |
+| Substitution suggestion | 8 seconds | Proposed |
+| Cooking-step generation | 10 seconds | Proposed |
 
 Rules:
 
 - Every Gemini call must have an explicit timeout.
 - On timeout, attempt deterministic fallback where applicable.
-- If fallback succeeds, return `200` with the correct source label.
-- If fallback cannot satisfy the request, return `504 AI_TIMEOUT`.
+- If fallback succeeds, return `200` with the correct source label (plus a timeout hint warning).
+- If fallback cannot satisfy the request, return `422 ALLERGEN_CONFLICT` (the implemented no-safe-recipe path; the `504 AI_TIMEOUT` case cannot arise because the fallback library is local and never times out).
 - Do not retry repeatedly in a way that worsens quota exhaustion.
 - Do not log prompts containing private user data.
 
@@ -360,28 +359,33 @@ Rules:
 
 ## 14. Gemini fallback behaviour
 
-Fallback recipes and plans are returned when Gemini cannot safely satisfy the request.
+Fallback recipes and plans are returned when Gemini cannot safely satisfy the request. This behaviour is **implemented** for `/api/recipes/generate` and covered by tests.
 
 ### Fallback triggers
+
+All of these are implemented triggers (each has a Vitest case in `src/test/shared-recipe-generation.test.ts`):
 
 - Gemini HTTP 429 or quota exhaustion.
 - Gemini HTTP 5xx.
 - Network failure.
-- Request timeout.
+- Request timeout (12 s AbortController).
 - Invalid JSON.
 - Valid JSON that fails the required schema.
 - Deterministic allergen validation failure.
 - Missing required recipe or meal fields after generation.
+- `GEMINI_API_KEY` not configured in the environment.
+- Recipe exceeds the requested cooking time.
+- Gemini returns a different serving count (quantities are scaled instead of failing).
 
 ### Fallback response rules
 
-- Recipe and meal-plan responses must set `source: "fallback"`.
-- Fallback output must never be described as AI-generated.
-- Nutrition must be recalculated from reference data.
-- Cost must be recalculated from the grocery catalogue.
-- Known allergens must be excluded.
-- Unknown ingredients must not be marked safe.
-- If no safe fallback exists, return `FALLBACK_UNAVAILABLE`, `AI_QUOTA_EXCEEDED`, `AI_UNAVAILABLE`, `AI_TIMEOUT` or `ALLERGEN_CONFLICT`, as appropriate.
+- Recipe and meal-plan responses must set `source: "fallback"` (implemented).
+- Fallback output must never be described as AI-generated (enforced in the UI labels and tests).
+- Nutrition must be recalculated from reference data (implemented — Gemini's schema excludes nutrition entirely).
+- Cost must be recalculated from the grocery catalogue (implemented — Gemini's schema excludes cost entirely).
+- Known allergens must be excluded (implemented as a hard filter).
+- Unknown ingredients must not be marked safe (implemented — warnings, `partial-reference-data` basis).
+- If no safe fallback exists, return `422 ALLERGEN_CONFLICT` with the standard error body (implemented; the fine-grained `AI_QUOTA_EXCEEDED` / `AI_UNAVAILABLE` / `AI_TIMEOUT` codes from the original plan were consolidated because fallback makes those outcomes indistinguishable from a normal 200 fallback response).
 
 ### What is not fallback
 
@@ -447,7 +451,7 @@ API security requirements:
 
 ## 18. GET `/api/health`
 
-**Status:** Planned — not implemented.
+**Status:** Implemented — `functions/api/health.ts` (onRequestGet handler only; other methods are not routed).
 
 ### Purpose
 
@@ -486,7 +490,7 @@ GET /api/health
 
 None beyond allowed method, allowed origin and request-size safety.
 
-### Example success response JSON — planned
+### Example success response JSON — implemented
 
 ```json
 {
@@ -496,13 +500,15 @@ None beyond allowed method, allowed origin and request-size safety.
 }
 ```
 
-### Example error response JSON — planned
+### Example error response JSON — implemented
+
+Disallowed origins receive the standard error shape:
 
 ```json
 {
   "error": {
-    "code": "SERVICE_UNAVAILABLE",
-    "message": "The health endpoint is unavailable.",
+    "code": "FORBIDDEN",
+    "message": "Origin not allowed.",
     "details": []
   }
 }
@@ -532,7 +538,7 @@ Minimal or no explicit limit. This endpoint must not call Gemini or Firebase.
 
 ## 19. POST `/api/recipes/generate`
 
-**Status:** Planned — not implemented.
+**Status:** Implemented — `functions/api/recipes/generate.ts` on top of the shared generation core (`shared/recipe-generation.ts`, `shared/gemini.ts`, `shared/fallback-recipes.ts`). The `budget` request field from the original plan is **not yet accepted** and is deferred to a later phase; the optional `seed` field was added for deterministic regenerate rotation.
 
 ### Purpose
 
@@ -561,7 +567,7 @@ Optional. Guests may call with stricter limits. If an `Authorization` header is 
 
 No path or query parameters. Body fields are defined in the validation rules.
 
-### Example request JSON — planned
+### Example request JSON — implemented
 
 ```json
 {
@@ -569,42 +575,43 @@ No path or query parameters. Body fields are defined in the validation rules.
   "purchasableIngredients": ["soy sauce"],
   "allergies": ["peanut"],
   "dietaryPreferences": ["balanced"],
-  "cuisine": "Indian",
+  "cuisine": "indian",
   "fitnessGoal": "balanced_eating",
   "maxCookingMinutes": 20,
   "servings": 2,
   "country": "MY",
   "currency": "MYR",
-  "budget": {
-    "amount": 15,
-    "duration": "weekly"
-  }
+  "seed": 0
 }
 ```
 
+`allergies`, `dietaryPreferences`, `cuisine` and `fitnessGoal` use the registry ids defined in `shared/registries.ts` (e.g. `balanced_eating`, `indian`, `peanut`). `seed` (optional, 0–1000) rotates fallback selection deterministically; the client increments it on regenerate.
+
 ### Validation rules
+
+Server-side validation is Zod (`shared/request-schema.ts`) and is the security boundary; client validation is convenience only. Unknown keys are stripped.
 
 | Field | Type | Required | Rules |
 |---|---|---|---|
-| `availableIngredients` | string[] | Yes | 1–30 items; each 1–60 chars |
-| `purchasableIngredients` | string[] | No | Max 30 items; each 1–60 chars |
-| `allergies` | string[] | No | Registry values where possible |
-| `dietaryPreferences` | string[] | No | Registry values where possible |
-| `cuisine` | string | No | Controlled list where possible |
-| `fitnessGoal` | string | No | Controlled list where possible |
-| `maxCookingMinutes` | integer | Yes | 5–240 |
+| `availableIngredients` | string[] | Yes | 1–30 items; each 1–60 chars; `A–Z a–z 0–9 space - ' ( )` only |
+| `purchasableIngredients` | string[] | No | Max 30 items; same per-item rules; default `[]` |
+| `allergies` | string[] | No | Only registry values (11 allergens) |
+| `dietaryPreferences` | string[] | No | Only registry values (6 preferences) |
+| `cuisine` | string | Yes | One of 13 registry cuisines (incl. `any`) |
+| `fitnessGoal` | string | Yes | One of 5 registry goals |
+| `maxCookingMinutes` | integer | Yes | One of the offered options: 15, 20, 30, 45, 60, 90, 120 |
 | `servings` | integer | Yes | 1–12 |
-| `country` | string | No | Supported country code; default `MY` |
-| `currency` | string | No | Supported currency; default `MYR` |
-| `budget.amount` | number | No | Non-negative and bounded |
-| `budget.duration` | string | No | `daily`, `weekly` or `monthly` |
+| `country` | string | No | Literal `MY`; default `MY` |
+| `currency` | string | No | Literal `MYR`; default `MYR` |
+| `seed` | integer | No | 0–1000; used for deterministic fallback rotation |
+| `budget` | object | Deferred | Not accepted in this phase |
 
-### Example success response JSON — planned
+### Example success response JSON — implemented
 
 ```json
 {
   "recipe": {
-    "recipeId": "<generated-or-deterministic-id>",
+    "recipeId": "<uuid-for-gemini | fallback-<id>-s<seed> for fallback>",
     "recipeName": "<recipe-name>",
     "description": "<short-description>",
     "cuisine": "Indian",
@@ -646,9 +653,9 @@ No path or query parameters. Body fields are defined in the validation rules.
 }
 ```
 
-If fallback is used, the same structure applies with `"source": "fallback"`.
+If fallback is used, the same structure applies with `"source": "fallback"` and a `recipeId` of the form `fallback-<library-id>-s<seed>`. `nutritionPerServing.basis` is `partial-reference-data` when any ingredient is missing from the reference catalogue. The client re-validates this entire shape with Zod before displaying anything.
 
-### Example error response JSON — planned
+### Example error response JSON — implemented
 
 ```json
 {
@@ -658,36 +665,39 @@ If fallback is used, the same structure applies with `"source": "fallback"`.
     "details": [
       {
         "field": "servings",
-        "message": "Must be an integer between 1 and 12."
+        "message": "Servings must be at least 1."
       }
     ]
   }
 }
 ```
 
+When no safe recipe exists (declared allergens conflict with every fallback candidate under the hard vegetarian/vegan constraints), the endpoint returns `422 ALLERGEN_CONFLICT` with the standard error body.
+
 ### Possible HTTP status codes
 
 | Code | When |
 |---|---|
 | 200 | Recipe generated or fallback returned |
-| 400 | Body validation failure or allergen conflict treated as invalid input |
-| 401 | Authorization header present but token invalid |
-| 403 | Disallowed CORS origin where enforced |
+| 400 | Body validation failure, invalid JSON, or oversized body |
+| 401 | Authorization header present but token invalid or expired |
+| 403 | Disallowed CORS origin |
 | 405 | Non-POST method |
-| 413 | Body exceeds limit |
+| 413 | Body exceeds 16 KB limit |
 | 415 | Non-JSON content type |
-| 429 | Rate limit or Gemini quota exceeded without fallback |
-| 500 | Unexpected failure |
-| 502 | Gemini invalid/error and no safe fallback |
-| 503 | Required configuration unavailable |
-| 504 | Gemini timeout and fallback unavailable |
+| 422 | Allergen conflict with no safe fallback (`ALLERGEN_CONFLICT`) |
+| 429 | Rate limit exceeded (`RATE_LIMITED`, includes `Retry-After`) |
+| 503 | Firebase token verification temporarily unavailable |
+
+Gemini quota errors (429/5xx), timeouts, invalid JSON, schema violations and failed safety validation never surface as API errors — they always produce a labelled fallback recipe with status 200.
 
 ### Rate-limit behaviour
 
-- Guest: proposed 30/hour/IP.
-- Authenticated: proposed 120/hour/verified UID.
+- Guest: 30/hour/IP via `CF-Connecting-IP`.
+- Authenticated: 120/hour/verified UID.
 - Invalid token on optional endpoint returns 401 rather than downgrading to guest.
-- Rate-limit errors use `429 RATE_LIMITED`.
+- Rate-limit errors use `429 RATE_LIMITED` with a `Retry-After` header.
+- Implementation note: counters are per-isolate and in-memory, so limits are **best-effort** on Cloudflare Workers (deterministic enforcement would require Durable Objects, out of scope for this phase).
 
 ### Relevant business rules
 

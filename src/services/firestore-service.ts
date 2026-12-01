@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -101,6 +102,13 @@ export async function saveUserRecipe(
   const db = getFirebaseDb()
   const ref = doc(db, userSubcollectionPath(uid, 'recipes'), recipe.id)
   await setDoc(ref, recipe, { merge: true })
+}
+
+/** Delete a saved recipe document. */
+export async function deleteUserRecipe(uid: string, recipeId: string): Promise<void> {
+  const db = getFirebaseDb()
+  const ref = doc(db, userSubcollectionPath(uid, 'recipes'), recipeId)
+  await deleteDoc(ref)
 }
 
 /** List budgets for a user. */

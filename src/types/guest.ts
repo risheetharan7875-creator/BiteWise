@@ -30,6 +30,13 @@ export interface GuestRecipe {
   fat: number
   createdAt: string
   updatedAt: string
+  /** Extended Phase 3 fields (optional so older records stay valid). */
+  cuisine?: string
+  dietTags?: string[]
+  allergens?: string[]
+  warnings?: string[]
+  costPerServing?: number
+  generatedAt?: string
 }
 
 export interface GuestBudget {

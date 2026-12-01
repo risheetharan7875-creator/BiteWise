@@ -1,0 +1,268 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { generateRecipe } from '@shared/recipe-generation'
+import type { RecipeGenerateRequest } from '@shared/types'
+
+const baseRequest: RecipeGenerateRequest = {
+  availableIngredients: ['egg', 'white rice'],
+  purchasableIngredients: [],
+  allergies: [],
+  dietaryPreferences: [],
+  cuisine: 'any',
+  fitnessGoal: 'balanced_eating',
+  maxCookingMinutes: 30,
+  servings: 2,
+  country: 'MY',
+  currency: 'MYR',
+}
+
+const env = { GEMINI_API_KEY: 'test-key', GEMINI_MODEL_NAME: 'gemini-test-model' }
+
+/** A well-formed Gemini recipe payload. */
+const geminiRecipePayload = {
+  recipeName: 'Test Egg Rice',
+  description: 'A simple test recipe.',
+  cuisine: 'Malaysian',
+  dietTags: ['balanced'],
+  ingredients: [
+    { name: 'egg', quantity: 2, unit: 'piece' },
+    { name: 'white rice', quantity: 150, unit: 'g' },
+  ],
+  instructions: ['Beat the eggs.', 'Fry the rice.', 'Combine and serve.'],
+  preparationTime: 5,
+  cookingTime: 10,
+  servings: 2,
+}
+
+function geminiHttpOk(payload: unknown): Response {
+  return new Response(
+    JSON.stringify({
+      candidates: [{ content: { parts: [{ text: JSON.stringify(payload) }] } }],
+    }),
+    { status: 200 },
+  )
+}
+
+function stubFetch(impl: typeof fetch): void {
+  vi.stubGlobal('fetch', vi.fn(impl))
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+describe('generateRecipe — Gemini success path', () => {
+  it('returns source gemini for a valid response', async () => {
+    stubFetch(() => Promise.resolve(geminiHttpOk(geminiRecipePayload)))
+
+    const outcome = await generateRecipe(baseRequest, env)
+
+    expect(outcome.status).toBe(200)
+    const body = outcome.body as unknown as {
+      source: string
+      recipe: Record<string, unknown>
+    }
+    expect(body.source).toBe('gemini')
+    expect(body.recipe.recipeName).toBe('Test Egg Rice')
+  })
+
+  it('computes nutrition from reference data, never from Gemini', async () => {
+    stubFetch(() => Promise.resolve(geminiHttpOk(geminiRecipePayload)))
+
+    const outcome = await generateRecipe(baseRequest, env)
+    const body = outcome.body as {
+      recipe: { nutritionPerServing: { calories: number; basis: string } }
+    }
+
+    // 2 eggs (100 g → 143 kcal) + 150 g rice (547.5 kcal) = 690.5 / 2 servings
+    expect(body.recipe.nutritionPerServing.calories).toBe(345)
+    expect(body.recipe.nutritionPerServing.basis).toBe('reference-data')
+  })
+
+  it('computes cost from the catalogue and skips available ingredients', async () => {
+    stubFetch(() => Promise.resolve(geminiHttpOk(geminiRecipePayload)))
+
+    const outcome = await generateRecipe(
+      { ...baseRequest, availableIngredients: ['egg'] },
+      env,
+    )
+    const body = outcome.body as {
+      recipe: {
+        ingredients: Array<{ name: string; isAvailable: boolean; estimatedPrice: number }>
+        estimatedCost: { total: number; perServing: number; basis: string }
+      }
+    }
+
+    const egg = body.recipe.ingredients.find((i) => i.name === 'Egg')
+    const rice = body.recipe.ingredients.find((i) => i.name === 'White rice')
+
+    expect(egg?.isAvailable).toBe(true)
+    expect(egg?.estimatedPrice).toBe(0)
+    expect(rice?.isAvailable).toBe(false)
+    expect(body.recipe.estimatedCost.total).toBeCloseTo(0.9, 2) // 150 g rice @ RM0.60/100 g
+    expect(body.recipe.estimatedCost.basis).toBe('estimated')
+  })
+
+  it('scales quantities when Gemini ignores the serving size', async () => {
+    stubFetch(() =>
+      Promise.resolve(geminiHttpOk({ ...geminiRecipePayload, servings: 4 })),
+    )
+
+    const outcome = await generateRecipe(baseRequest, env)
+    const body = outcome.body as {
+      recipe: { servings: number; ingredients: Array<{ name: string; quantity: number }> }
+    }
+
+    expect(body.recipe.servings).toBe(2)
+    expect(body.recipe.ingredients.find((i) => i.name === 'Egg')?.quantity).toBe(1)
+    expect(body.recipe.ingredients.find((i) => i.name === 'White rice')?.quantity).toBe(75)
+  })
+
+  it('does not send the API key in the request body', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(geminiHttpOk(geminiRecipePayload)))
+    stubFetch(fetchMock as unknown as typeof fetch)
+
+    await generateRecipe(baseRequest, env)
+
+    const call = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(call[0]).toContain('gemini-test-model:generateContent')
+    expect(JSON.stringify(call[1].body)).not.toContain('test-key')
+  })
+})
+
+describe('generateRecipe — fallback triggers', () => {
+  it('falls back on Gemini HTTP 429', async () => {
+    stubFetch(() => Promise.resolve(new Response('rate limited', { status: 429 })))
+
+    const outcome = await generateRecipe(baseRequest, env)
+    const body = outcome.body as { source: string }
+
+    expect(outcome.status).toBe(200)
+    expect(body.source).toBe('fallback')
+  })
+
+  it('falls back on Gemini HTTP 5xx', async () => {
+    stubFetch(() => Promise.resolve(new Response('boom', { status: 503 })))
+
+    const outcome = await generateRecipe(baseRequest, env)
+    const body = outcome.body as { source: string }
+
+    expect(body.source).toBe('fallback')
+  })
+
+  it('falls back on invalid JSON in the Gemini response', async () => {
+    stubFetch(() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            candidates: [{ content: { parts: [{ text: 'this is { not json' }] } }],
+          }),
+          { status: 200 },
+        ),
+      ),
+    )
+
+    const outcome = await generateRecipe(baseRequest, env)
+    const body = outcome.body as { source: string }
+
+    expect(body.source).toBe('fallback')
+  })
+
+  it('falls back when the Gemini payload fails the schema', async () => {
+    const invalid = { ...geminiRecipePayload, instructions: ['only one step'] }
+    stubFetch(() => Promise.resolve(geminiHttpOk(invalid)))
+
+    const outcome = await generateRecipe(baseRequest, env)
+    const body = outcome.body as { source: string }
+
+    expect(body.source).toBe('fallback')
+  })
+
+  it('falls back on timeout', async () => {
+    stubFetch(() => {
+      const error = new Error('The operation was aborted')
+      error.name = 'AbortError'
+      return Promise.reject(error)
+    })
+
+    const outcome = await generateRecipe(baseRequest, env)
+    const body = outcome.body as { source: string; recipe: { warnings: string[] } }
+
+    expect(body.source).toBe('fallback')
+    expect(body.recipe.warnings.join(' ')).toContain('took too long')
+  })
+
+  it('falls back when GEMINI_API_KEY is not configured', async () => {
+    const fetchMock = vi.fn()
+    stubFetch(fetchMock as unknown as typeof fetch)
+
+    const outcome = await generateRecipe(baseRequest, {})
+    const body = outcome.body as { source: string }
+
+    expect(body.source).toBe('fallback')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('falls back when the recipe exceeds the requested cooking time', async () => {
+    const slow = { ...geminiRecipePayload, preparationTime: 20, cookingTime: 40 }
+    stubFetch(() => Promise.resolve(geminiHttpOk(slow)))
+
+    const outcome = await generateRecipe(baseRequest, env)
+    const body = outcome.body as {
+      source: string
+      recipe: { preparationTime: number; cookingTime: number }
+    }
+
+    expect(body.source).toBe('fallback')
+    expect(body.recipe.preparationTime + body.recipe.cookingTime).toBeLessThanOrEqual(
+      baseRequest.maxCookingMinutes,
+    )
+  })
+})
+
+describe('generateRecipe — deterministic allergen safety', () => {
+  it('rejects a Gemini recipe that contains a declared allergen', async () => {
+    // Recipe contains egg; user is allergic to egg.
+    stubFetch(() => Promise.resolve(geminiHttpOk(geminiRecipePayload)))
+
+    const outcome = await generateRecipe(
+      { ...baseRequest, allergies: ['egg'] },
+      env,
+    )
+    const body = outcome.body as {
+      source: string
+      recipe: { allergens: string[] }
+    }
+
+    expect(body.source).toBe('fallback')
+    expect(body.recipe.allergens).not.toContain('Egg')
+  })
+})
+
+describe('generateRecipe — fallback output properties', () => {
+  it('labels fallback recipes with a library id and seed', async () => {
+    stubFetch(() => Promise.resolve(new Response('unavailable', { status: 500 })))
+
+    const outcome = await generateRecipe(
+      { ...baseRequest, seed: 3 },
+      env,
+    )
+    const body = outcome.body as { source: string; recipe: { recipeId: string } }
+
+    expect(body.source).toBe('fallback')
+    expect(body.recipe.recipeId).toMatch(/^fallback-[\w-]+-s3$/)
+  })
+
+  it('computes fallback nutrition from reference data too', async () => {
+    stubFetch(() => Promise.resolve(new Response('unavailable', { status: 500 })))
+
+    const outcome = await generateRecipe(baseRequest, env)
+    const body = outcome.body as {
+      recipe: { nutritionPerServing: { calories: number }; estimatedCost: { currency: string } }
+    }
+
+    expect(body.recipe.nutritionPerServing.calories).toBeGreaterThan(0)
+    expect(body.recipe.estimatedCost.currency).toBe('MYR')
+  })
+})

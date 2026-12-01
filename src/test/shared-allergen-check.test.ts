@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest'
+
+import { checkAllergens } from '@shared/allergen-check'
+import { findIngredientMeta } from '@shared/ingredient-data'
+
+describe('allergen-check', () => {
+  describe('findIngredientMeta (alias matching)', () => {
+    it('matches canonical ids', () => {
+      expect(findIngredientMeta('egg')?.id).toBe('egg')
+      expect(findIngredientMeta('white rice')?.id).toBe('white rice')
+    })
+
+    it('matches aliases case-insensitively', () => {
+      expect(findIngredientMeta('Telur')?.id).toBe('egg')
+      expect(findIngredientMeta('Ikan Bilis')?.id).toBe('dried anchovies')
+      expect(findIngredientMeta('KANGKUNG')?.id).toBe('water spinach')
+    })
+
+    it('matches simple plurals', () => {
+      expect(findIngredientMeta('eggs')?.id).toBe('egg')
+      expect(findIngredientMeta('tomatoes')?.id).toBe('tomato')
+      expect(findIngredientMeta('prawns')?.id).toBe('prawns')
+    })
+
+    it('returns null for unknown ingredients', () => {
+      expect(findIngredientMeta('dragon fruit')).toBeNull()
+      expect(findIngredientMeta('')).toBeNull()
+    })
+  })
+
+  describe('checkAllergens', () => {
+    it('detects allergens from structured metadata', () => {
+      const result = checkAllergens(
+        [
+          { name: 'egg', quantity: 2, unit: 'piece' },
+          { name: 'milk', quantity: 200, unit: 'ml' },
+        ],
+        [],
+      )
+
+      expect(result.presentAllergenLabels).toContain('Egg')
+      expect(result.presentAllergenLabels).toContain('Milk & dairy')
+      expect(result.conflicts).toEqual([])
+    })
+
+    it('flags user allergies that conflict with ingredients', () => {
+      const result = checkAllergens(
+        [
+          { name: 'peanuts', quantity: 30, unit: 'g' },
+          { name: 'tofu', quantity: 200, unit: 'g' },
+        ],
+        ['peanut', 'soy'],
+      )
+
+      expect(result.conflicts).toEqual(['peanut', 'soy'])
+    })
+
+    it('treats unknown ingredients as unsafe — warning, never silent', () => {
+      const result = checkAllergens(
+        [{ name: 'mystery berry', quantity: 50, unit: 'g' }],
+        [],
+      )
+
+      expect(result.hasUnknownIngredients).toBe(true)
+      expect(result.warnings.join(' ')).toContain('not in the BiteWise allergen database')
+    })
+
+    it('includes the cross-contamination warning when allergens are present', () => {
+      const result = checkAllergens([{ name: 'egg', quantity: 1, unit: 'piece' }], [])
+      expect(result.warnings.join(' ')).toContain('cross-contamination')
+    })
+
+    it('returns no warnings for clean ingredients without user allergies', () => {
+      const result = checkAllergens(
+        [
+          { name: 'white rice', quantity: 150, unit: 'g' },
+          { name: 'spinach', quantity: 100, unit: 'g' },
+        ],
+        [],
+      )
+      expect(result.warnings).toEqual([])
+      expect(result.presentAllergenLabels).toEqual([])
+    })
+
+    it('soy sauce carries both soy and wheat allergens', () => {
+      const result = checkAllergens([{ name: 'kicap', quantity: 1, unit: 'tbsp' }], [])
+      expect(result.presentAllergenLabels).toContain('Soy')
+      expect(result.presentAllergenLabels).toContain('Wheat / gluten')
+    })
+  })
+})

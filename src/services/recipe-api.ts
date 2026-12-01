@@ -1,0 +1,200 @@
+/**
+ * Client for POST /api/recipes/generate.
+ *
+ * The response is validated with Zod BEFORE any result is displayed.
+ * The Firebase ID token is sent when available so signed-in users get
+ * the higher rate limit; guests send no Authorization header.
+ */
+
+import { z } from 'zod'
+import type { User } from 'firebase/auth'
+
+import type {
+  AllergenId,
+  CuisineId,
+  DietaryPreferenceId,
+  FitnessGoalId,
+  GeneratedRecipe,
+  RecipeSource,
+} from '@shared/types'
+
+export interface RecipeGenerationInput {
+  availableIngredients: string[]
+  purchasableIngredients: string[]
+  allergies: AllergenId[]
+  dietaryPreferences: DietaryPreferenceId[]
+  cuisine: CuisineId
+  fitnessGoal: FitnessGoalId
+  maxCookingMinutes: number
+  servings: number
+  seed?: number
+}
+
+export interface RecipeGenerationResult {
+  ok: boolean
+  recipe?: GeneratedRecipe
+  source?: RecipeSource
+  generatedAt?: string
+  error?: string
+}
+
+const nutritionSchema = z.object({
+  calories: z.number().nonnegative(),
+  protein: z.number().nonnegative(),
+  carbohydrates: z.number().nonnegative(),
+  fat: z.number().nonnegative(),
+  basis: z.enum(['reference-data', 'partial-reference-data']),
+})
+
+const costSchema = z.object({
+  total: z.number().nonnegative(),
+  perServing: z.number().nonnegative(),
+  currency: z.literal('MYR'),
+  basis: z.literal('estimated'),
+})
+
+const ingredientSchema = z.object({
+  name: z.string().min(1),
+  quantity: z.number().nonnegative(),
+  unit: z.string().min(1),
+  isAvailable: z.boolean(),
+  estimatedPrice: z.number().nonnegative(),
+  currency: z.literal('MYR'),
+  priceSource: z.string().nullable(),
+  priceLastUpdated: z.string().nullable(),
+})
+
+const responseSchema = z.object({
+  recipe: z.object({
+    recipeId: z.string().min(1),
+    recipeName: z.string().min(1),
+    description: z.string().min(1),
+    cuisine: z.string().min(1),
+    dietTags: z.array(z.string()),
+    ingredients: z.array(ingredientSchema).min(1),
+    instructions: z.array(z.string().min(1)).min(1),
+    preparationTime: z.number().nonnegative(),
+    cookingTime: z.number().positive(),
+    servings: z.number().positive(),
+    nutritionPerServing: nutritionSchema,
+    estimatedCost: costSchema,
+    allergens: z.array(z.string()),
+    warnings: z.array(z.string()),
+  }),
+  source: z.enum(['gemini', 'fallback']),
+  generatedAt: z.string().min(1),
+})
+
+/** Human-readable error for API error bodies. */
+function describeApiError(body: unknown, status: number): string {
+  if (
+    typeof body === 'object' &&
+    body !== null &&
+    typeof (body as { error?: unknown }).error === 'object' &&
+    (body as { error: { message?: unknown } }).error !== null
+  ) {
+    const message = (body as { error: { message?: unknown } }).error.message
+    if (typeof message === 'string' && message.length > 0) {
+      return message
+    }
+  }
+  switch (status) {
+    case 400:
+      return 'The recipe request was rejected. Please check your inputs and try again.'
+    case 401:
+      return 'Your session could not be verified. Please sign in again.'
+    case 429:
+      return 'Too many recipe generations right now. Please wait a little and try again.'
+    case 422:
+      return 'No safe recipe could be made with these restrictions. Try relaxing an allergy or diet filter.'
+    case 503:
+      return 'The recipe service is temporarily unavailable. Please try again shortly.'
+    default:
+      return 'The recipe service could not be reached. Please try again.'
+  }
+}
+
+/** Get a fresh Firebase ID token for the authenticated rate bucket. */
+async function getIdToken(user: User | null): Promise<string | null> {
+  if (!user) {
+    return null
+  }
+  try {
+    return await user.getIdToken()
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Call the recipe generation API.
+ * Returns { ok: false, error } on network, validation or API errors.
+ */
+export async function requestRecipeGeneration(
+  input: RecipeGenerationInput,
+  user: User | null,
+): Promise<RecipeGenerationResult> {
+  const idToken = await getIdToken(user)
+
+  let response: Response
+  try {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    }
+    if (idToken) {
+      headers.Authorization = `Bearer ${idToken}`
+    }
+    response = await fetch('/api/recipes/generate', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        availableIngredients: input.availableIngredients,
+        purchasableIngredients: input.purchasableIngredients,
+        allergies: input.allergies,
+        dietaryPreferences: input.dietaryPreferences,
+        cuisine: input.cuisine,
+        fitnessGoal: input.fitnessGoal,
+        maxCookingMinutes: input.maxCookingMinutes,
+        servings: input.servings,
+        country: 'MY',
+        currency: 'MYR',
+        ...(input.seed !== undefined ? { seed: input.seed } : {}),
+      }),
+    })
+  } catch {
+    return {
+      ok: false,
+      error:
+        'The recipe service could not be reached. Check your connection and try again.',
+    }
+  }
+
+  let body: unknown
+  try {
+    body = await response.json()
+  } catch {
+    return {
+      ok: false,
+      error: 'The recipe service returned an unreadable response. Please try again.',
+    }
+  }
+
+  if (!response.ok) {
+    return { ok: false, error: describeApiError(body, response.status) }
+  }
+
+  const parsed = responseSchema.safeParse(body)
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: 'The recipe service returned an unexpected response format. Please try again.',
+    }
+  }
+
+  return {
+    ok: true,
+    recipe: parsed.data.recipe,
+    source: parsed.data.source,
+    generatedAt: parsed.data.generatedAt,
+  }
+}

@@ -1,9 +1,9 @@
 # BiteWise System Architecture
 
-Status: **Written**. Phase 1 frontend foundation and Phase 2 authentication/guest mode are **Implemented**. Firebase is configured and connected. Firestore Security Rules are written but not yet deployed to Firebase. Backend Functions and Gemini remain **Planned**.  
-Last reviewed: 2026-12-01  
+Status: **Written**. Phase 1 frontend foundation, Phase 2 authentication/guest mode and Phase 3 AI recipe generator are **Implemented**. The recipe generation backend (`GET /api/health`, `POST /api/recipes/generate`), the shared pure-logic layer and the Gemini integration are live on Cloudflare Pages. Firestore Security Rules are written but not yet deployed to Firebase. Remaining Functions endpoints (meal plans, substitutions, cooking steps, catalogue search) remain **Planned**.  
+Last reviewed: 2026-12-02  
 Source of truth: BiteWise Master Prompt.  
-Repository state: a React + Vite + TypeScript application with editorial landing page, Firebase Authentication, guest mode, Firestore service layer and Vitest tests is implemented and deployed to Cloudflare Pages at `https://bitewise-7v0.pages.dev`. Feature business logic is not yet implemented.
+Repository state: a React + Vite + TypeScript application with editorial landing page, Firebase Authentication, guest mode, Firestore service layer, Cloudflare Pages Functions for recipe generation, Gemini + labelled fallback recipes, recipe management (save/remove/regenerate), meal-planner integration and Cook With Me sessions, with 110 passing Vitest tests, deployed to Cloudflare Pages at `https://bitewise-7v0.pages.dev`. Nutrition tracking, budget tracking and grocery lists are not yet implemented.
 
 ## 1. System overview
 
@@ -303,27 +303,34 @@ Cloudflare Pages Functions are selected to keep the backend close to the static 
 
 ### 9.1 Route mapping
 
-| File | Endpoint |
-|---|---|
-| `functions/api/health.ts` | `GET /api/health` |
-| `functions/api/recipes/generate.ts` | `POST /api/recipes/generate` |
-| `functions/api/meal-plans/generate.ts` | `POST /api/meal-plans/generate` |
-| `functions/api/substitutions/suggest.ts` | `POST /api/substitutions/suggest` |
-| `functions/api/cooking/generate-steps.ts` | `POST /api/cooking/generate-steps` |
-| `functions/api/foods/search.ts` | `GET /api/foods/search` |
-| `functions/api/groceries/search.ts` | `GET /api/groceries/search` |
+| File | Endpoint | Status |
+|---|---|---|
+| `functions/api/health.ts` | `GET /api/health` | **Implemented** |
+| `functions/api/recipes/generate.ts` | `POST /api/recipes/generate` | **Implemented** |
+| `functions/api/meal-plans/generate.ts` | `POST /api/meal-plans/generate` | Planned |
+| `functions/api/substitutions/suggest.ts` | `POST /api/substitutions/suggest` | Planned |
+| `functions/api/cooking/generate-steps.ts` | `POST /api/cooking/generate-steps` | Planned |
+| `functions/api/foods/search.ts` | `GET /api/foods/search` | Planned |
+| `functions/api/groceries/search.ts` | `GET /api/groceries/search` | Planned |
 
-### 9.2 Internal library modules
+### 9.2 Shared logic layer
 
-Planned `functions/lib` modules:
+Implemented as the root-level `shared/` directory instead of `functions/lib`, so the exact same pure TypeScript is importable by BOTH Cloudflare Functions and the frontend without duplication (ADR-009):
 
-- `gemini.ts` — model request and timeout handling.
-- `fallback.ts` — fallback matching and assembly.
-- `auth.ts` — Firebase ID token verification.
-- `validate.ts` — request/response schemas.
-- `response.ts` — standard JSON responses.
-- `rateLimit.ts` — best-effort request limits.
-- `allergens.ts` — deterministic allergy checks.
+- `types.ts` — API request/response contracts and registry union types.
+- `registries.ts` — allergens, dietary preferences, fitness goals, cuisines, limits, option tuples.
+- `ingredient-data.ts` — trusted catalogue: nutrition per 100 g, price per 100 g MYR, aliases, allergen tags.
+- `unit-conversion.ts` — quantity → grams conversion with `estimated` flags.
+- `allergen-check.ts` — deterministic allergen detection and conflict checking.
+- `nutrition.ts` / `cost.ts` — app-owned nutrition and cost computation.
+- `fallback-recipes.ts` — the 12-recipe fallback library and deterministic selection.
+- `request-schema.ts` — server-side Zod request validation.
+- `gemini.ts` — Gemini REST call, structured-output schema, 12 s timeout.
+- `recipe-generation.ts` — the orchestrator: Gemini → safety review → assemble → fallback.
+- `http.ts` — JSON/error responses, origin check, bearer extraction, best-effort rate limiting.
+- `firebase-jwt.ts` — Web Crypto RS256 Firebase ID token verification.
+
+Import restrictions (enforced by convention and review): the frontend may import only `types.ts`, `registries.ts`, `ingredient-data.ts` and `allergen-check.ts` from `shared/` — never `gemini.ts` or `recipe-generation.ts`, so no Gemini code or prompt text enters the browser bundle. Files in `shared/` must not import React, Cloudflare or Firebase.
 
 ### 9.3 Why Cloudflare Pages Functions were selected
 
@@ -669,6 +676,8 @@ sequenceDiagram
 Logout must clear user-specific data from memory so it cannot appear in another account session.
 
 ## 22. Recipe generation flow
+
+**Status: Implemented.** The client is `src/services/recipe-api.ts` (Zod response validation, optional Firebase ID token), the orchestrator is `shared/recipe-generation.ts`, and persistence/save flows run through `src/services/recipe-store.ts` (guest localStorage or Firestore).
 
 ```mermaid
 flowchart TD

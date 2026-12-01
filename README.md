@@ -4,7 +4,7 @@
 
 BiteWise is a budget-aware meal planning and nutrition web application designed to turn ingredients people already have into affordable meals, plan a seven-day week, build grocery lists, record actual spending and monitor nutrition estimates in one connected place.
 
-> **Current status:** Phase 2 is implemented. Firebase Authentication (email/password + Google), guest mode with localStorage, Firestore service layer, Firestore Security Rules, protected routes and Vitest tests are all working. The app is deployed to Cloudflare Pages at `https://bitewise-7v0.pages.dev`. Phase 1 editorial landing page and app shell are also complete. Gemini API, Cloudflare Functions and feature business logic remain for Phase 3+.
+> **Current status:** Phase 3 is implemented. The AI Recipe Generator works end-to-end: a validated 9-input form, `POST /api/recipes/generate` as a Cloudflare Pages Function with optional Firebase authentication, Gemini integration with labelled fallback recipes, app-owned nutrition/cost/allergen computation, recipe saving (guest localStorage or Firestore), meal-planner integration and Cook With Me step sessions. The app is deployed to Cloudflare Pages at `https://bitewise-7v0.pages.dev`. Phases 1 (frontend foundation) and 2 (Firebase auth + guest mode) are complete. Nutrition tracking, budget tracking, grocery lists and the dashboard remain for later phases.
 
 ---
 
@@ -45,14 +45,41 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Firebase auth smoke tests (real account) | Not yet verified in production |
 | Guest-to-account migration (real data) | Not yet verified in production |
 
-### Phase 3+ — Remaining
+### Phase 3 — AI Recipe Generator (Complete)
 
 | Area | Status |
 |---|---|
-| Gemini API recipe generation | Planned |
-| Cloudflare Pages Functions | Planned |
-| Feature business logic (recipes, budget, nutrition, meal planner) | Planned |
-| Recharts dashboard | Planned |
+| Shared pure-logic layer (`shared/`) importable by Functions and frontend | Implemented |
+| Trusted ingredient catalogue (~58 Malaysian ingredients, MYR pricing, allergen tags) | Implemented |
+| Deterministic allergen checking with aliases and unknown-ingredient warnings | Implemented |
+| Nutrition computed from reference data per 100 g | Implemented |
+| Cost computed from catalogue estimates (available ingredients priced 0) | Implemented |
+| 12-recipe labelled fallback library with deterministic seed rotation | Implemented |
+| `GET /api/health` Cloudflare Pages Function | Implemented |
+| `POST /api/recipes/generate` Cloudflare Pages Function | Implemented |
+| Server-side Zod request validation | Implemented |
+| Gemini REST integration with structured JSON output and 12 s timeout | Implemented |
+| `GEMINI_API_KEY` as Cloudflare encrypted secret (never in frontend) | Configured |
+| Optional Firebase ID token verification (Web Crypto RS256) | Implemented |
+| Best-effort rate limiting (guest 30/h, authed 120/h) | Implemented |
+| Recipe generator form with 9 validated inputs and reusable controls | Implemented |
+| Full recipe result display (nutrition, cost, allergens, source label) | Implemented |
+| Save / remove / regenerate recipes (guest + Firestore) | Implemented |
+| Add recipe to meal planner (next free dinner slot) | Implemented |
+| Cook With Me step checklist, timer and persistent sessions | Implemented |
+| Shared-logic, service and component tests | 110 tests passing |
+| Real Gemini call verified in production | Pending post-deploy manual test |
+
+### Phase 4+ — Remaining
+
+| Area | Status |
+|---|---|
+| Firestore Security Rules deployment to Firebase Console | Written, awaiting manual deploy |
+| Nutrition tracker (food logs, goals, Recharts dashboard) | Planned |
+| Smart Budget Planner (budgets, expenses, weekly totals) | Planned |
+| Weekly Meal Planner page UI | Planned |
+| Grocery list generation from meal plans | Planned |
+| Student Survival Mode | Planned |
 | Playwright browser tests | Planned |
 
 ---
@@ -67,9 +94,10 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | UI primitives | shadcn/ui, Lucide React |
 | Forms and validation | React Hook Form, Zod, `@hookform/resolvers` |
 | Charts | Recharts |
-| Authentication and database | Firebase Authentication and Cloud Firestore — planned |
-| Backend | Root-level Cloudflare Pages Functions — planned |
-| Hosting | Cloudflare Pages, free `pages.dev` domain — planned |
+| Authentication and database | Firebase Authentication and Cloud Firestore — implemented |
+| Backend | Root-level Cloudflare Pages Functions — implemented (health, recipes/generate) |
+| AI | Google Gemini via Cloudflare Functions with labelled fallback — implemented |
+| Hosting | Cloudflare Pages, free `pages.dev` domain — deployed |
 
 No paid services are configured.
 
@@ -82,19 +110,19 @@ All routes render from a single SPA. The built `dist/_redirects` file provides t
 | Route | Page | Status |
 |---|---|---|
 | `/` | Welcome page | Foundation implemented |
-| `/login` | Login placeholder | Foundation implemented |
-| `/signup` | Signup placeholder | Foundation implemented |
+| `/login` | Login page (email/password + Google) | Implemented |
+| `/signup` | Signup page | Implemented |
 | `/dashboard` | Progress dashboard placeholder | Foundation implemented |
-| `/recipes` | AI Recipe Generator placeholder | Foundation implemented |
+| `/recipes` | AI Recipe Generator | **Implemented** |
 | `/budget` | Smart Budget Planner placeholder | Foundation implemented |
 | `/nutrition` | Nutrition Tracker placeholder | Foundation implemented |
 | `/meal-planner` | Weekly Meal Planner placeholder | Foundation implemented |
 | `/student-mode` | Student Survival Mode placeholder | Foundation implemented |
-| `/cook` | Cook With Me placeholder index | Foundation implemented |
-| `/cook/:recipeId` | Cook With Me session placeholder | Foundation implemented |
+| `/cook` | Cook With Me recipe picker | **Implemented** |
+| `/cook/:recipeId` | Cook With Me session (steps + timer) | **Implemented** |
 | `*` | Not found page | Foundation implemented |
 
-The `/cook` index is an additional foundation-only route that lets the sidebar reach Cook With Me without inventing a recipe ID. The confirmed `/cook/:recipeId` route remains available.
+The `/cook` index lists saved recipes so the sidebar can reach Cook With Me without a recipe id; `/cook/:recipeId` runs the step checklist.
 
 ---
 
@@ -105,29 +133,41 @@ SmartBite/
 ├── public/
 │   ├── _redirects                 # Cloudflare Pages SPA fallback
 │   └── favicon.svg
-├── src/
-│   ├── app/
-│   │   ├── navigation.ts          # Central navigation and page metadata
-│   │   ├── not-found-page.tsx
-│   │   └── routes.ts              # Single source of truth for routes
-│   ├── components/
-│   │   ├── common/                # PageHeader, FeaturePlaceholder, AuthPlaceholder
-│   │   ├── layout/                # AppShell, AppSidebar, AppHeader, PublicLayout
-│   │   └── ui/                    # shadcn/ui primitives
-│   ├── features/                  # Route-level placeholder pages
-│   ├── hooks/
-│   ├── lib/                       # cn helper and brand constants
-│   └── types/
-├── shared/
-│   ├── catalogues/
-│   ├── lib/
-│   └── types/
+├── shared/                        # Pure logic shared by Functions AND frontend
+│   ├── types.ts                   # API contracts and registry union types
+│   ├── registries.ts              # Allergens, diets, cuisines, goals, limits
+│   ├── ingredient-data.ts         # Trusted catalogue (nutrition, MYR prices, aliases)
+│   ├── unit-conversion.ts         # Quantity → grams
+│   ├── allergen-check.ts          # Deterministic allergen safety
+│   ├── nutrition.ts / cost.ts     # App-owned nutrition and cost computation
+│   ├── fallback-recipes.ts        # Labelled fallback library + selection
+│   ├── request-schema.ts          # Server-side Zod validation
+│   ├── gemini.ts                  # Gemini REST call (server-only import)
+│   ├── recipe-generation.ts       # Orchestrator (server-only import)
+│   ├── http.ts                    # Responses, CORS, rate limiting
+│   └── firebase-jwt.ts            # Web Crypto token verification
 ├── functions/
-│   └── api/                       # Reserved for Cloudflare Pages Functions
-├── tests/
-├── .env.example
-├── .dev.vars.example
-├── .gitignore
+│   └── api/
+│       ├── health.ts              # GET /api/health
+│       └── recipes/generate.ts    # POST /api/recipes/generate
+├── src/
+│   ├── app/                       # routes.ts, navigation, not-found
+│   ├── auth/                      # AuthContext
+│   ├── components/
+│   │   ├── common/                # PageHeader, ChipInput, OptionChipGroup…
+│   │   ├── layout/                # AppShell, AppSidebar, AppHeader
+│   │   └── ui/                    # shadcn/ui primitives
+│   ├── features/
+│   │   ├── auth/                  # Login, signup
+│   │   ├── recipes/               # Generator form, result, saved list, page
+│   │   └── cooking/               # Cook index, session, timer
+│   ├── services/                  # recipe-api, recipe-store, meal-planner,
+│   │                              # cooking-session, firestore, guest-storage, auth
+│   ├── test/                      # Vitest suites (110 assertions)
+│   ├── lib/                       # cn helper and brand constants
+│   └── types/                     # recipe, firestore, guest types
+├── .env.example / .dev.vars.example
+├── firestore.rules / firestore.indexes.json
 ├── components.json                # shadcn/ui configuration
 ├── eslint.config.js
 ├── index.html
@@ -138,6 +178,8 @@ SmartBite/
 ├── vite.config.ts
 └── wrangler.toml                  # Cloudflare Pages build output config
 ```
+
+Import rule: the frontend may import only `shared/types.ts`, `shared/registries.ts`, `shared/ingredient-data.ts` and `shared/allergen-check.ts`. Files in `shared/` never import React, Cloudflare or Firebase.
 
 ---
 
@@ -162,6 +204,9 @@ Environment files are optional for this phase because no external services are i
 | `npm run lint` | Run ESLint |
 | `npm run build` | Type-check then create a production build in `dist` |
 | `npm run preview` | Preview the production build locally |
+| `npm run test` | Run the Vitest suite once |
+| `npm run test:watch` | Run Vitest in watch mode |
+| `npm run test:coverage` | Run Vitest with coverage |
 
 ### Design tokens
 
@@ -178,7 +223,7 @@ Functions path:   /functions at repository root
 SPA fallback:     public/_redirects → /* /index.html 200
 ```
 
-`wrangler.toml` declares `pages_build_output_dir = "dist"` for local Pages tooling. No deployment has been performed and no live URL exists.
+`wrangler.toml` declares `pages_build_output_dir = "dist"` for local Pages tooling. The repository is connected to Cloudflare Pages and auto-deploys on push to `main`; the live URL is `https://bitewise-7v0.pages.dev`.
 
 Rollup is declared as the WASM build (`@rollup/wasm-node`) because this development machine's Application Control policy blocks native Node addons. This keeps `npm run build` working without changing application behaviour.
 
@@ -213,33 +258,31 @@ Rules:
 
 ## Verification results
 
-Executed on 2026-12-01 in this repository.
+Executed on 2026-12-02 in this repository.
 
 | Check | Result | Evidence |
 |---|---|---|
-| `npm install` | Verified | Dependencies installed; final audit reported 0 vulnerabilities |
-| `npm run typecheck` | Verified | No TypeScript errors |
-| `npm run lint` | Verified | No ESLint errors or warnings |
+| `npm run typecheck` | Verified | No TypeScript errors across `src/`, `shared/` and `functions/` |
+| `npm run lint` | Verified | 0 ESLint errors (2 non-blocking warnings) |
+| `npm run test` | Verified | 110 Vitest assertions passing across 12 suites |
 | `npm run build` | Verified | Vite build completed; `dist/index.html` created |
 | `dist/_redirects` | Verified | Contains `/* /index.html 200` |
-| Direct route loads | Verified | Preview server returned HTTP 200 for every confirmed route, `/cook/:recipeId` and the not-found route |
+| Request validation | Verified | Zod schema rejects empty ingredients, unknown registries, out-of-range servings/times |
+| Allergen safety | Verified | Deterministic conflicts, unknown-ingredient warnings, cross-contamination notice |
+| Fallback triggers | Verified | 429, 5xx, timeout, invalid JSON, schema failure, missing key, allergen conflict, time overrun |
+| Nutrition/cost integrity | Verified | Computed from reference data; Gemini output never trusted for numbers |
+| Response shape | Verified | Client-side Zod rejects malformed success responses before display |
+| Guest persistence | Verified | Save/load/remove survives in localStorage across reloads in tests |
 
-No automated tests were added or run in this phase. Firebase, Gemini, Cloudflare Functions and deployment were not exercised because they are not configured.
+Remaining manual verification (post-deploy): real Gemini call on the production URL, guest vs registered persistence on the live site, and Firestore Security Rules behaviour once published.
 
 ---
 
 ## Remaining configuration requirements
 
-Before later phases can implement features:
-
-1. Create a Firebase Spark project and add real public web config to `.env.local`.
-2. Enable Email/Password and Google authentication providers in Firebase.
-3. Publish Firestore Security Rules under `users/{uid}` with UID ownership checks.
-4. Create the root-level Cloudflare Pages Functions and configure `GEMINI_API_KEY` as an encrypted Cloudflare secret.
-5. Set `GEMINI_MODEL_NAME` in Cloudflare environment settings.
-6. Connect the GitHub repository to Cloudflare Pages with build command `npm run build` and output directory `dist`.
-7. Add automated tests before reporting feature-level verification.
-8. Replace placeholders with real feature logic only in approved later phases.
+1. **Publish Firestore Security Rules** (`firestore.rules`) and indexes (`firestore.indexes.json`) from the Firebase Console — private data is not protected until this is done.
+2. Verify the real Gemini generation on `https://bitewise-7v0.pages.dev` (the secret and model name are already configured in Cloudflare).
+3. Replace remaining placeholders with real feature logic only in approved later phases.
 
 ---
 

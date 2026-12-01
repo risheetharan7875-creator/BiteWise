@@ -1,0 +1,271 @@
+/**
+ * Recipe generation orchestration.
+ *
+ * Flow: validate → Gemini (structured JSON) → app-owned safety validation
+ * → app-owned nutrition/cost/allergen computation → fallback when needed.
+ *
+ * Pure and dependency-injected (fetch, clock, random) so the entire
+ * generation pipeline is testable in Vitest without Cloudflare.
+ */
+
+import { checkAllergens } from './allergen-check'
+import { computeCost } from './cost'
+import {
+  scaleFallbackIngredients,
+  selectFallbackRecipe,
+  type FallbackRecipe,
+} from './fallback-recipes'
+import {
+  generateRecipeWithGemini,
+  type GeminiEnv,
+  type GeminiRecipe,
+} from './gemini'
+import { computeNutrition } from './nutrition'
+import { CUISINE_LABELS } from './registries'
+import type {
+  ApiErrorBody,
+  GeneratedRecipe,
+  RecipeGenerateRequest,
+  RecipeGenerateSuccess,
+} from './types'
+
+export interface GenerationOutcome {
+  status: number
+  body: RecipeGenerateSuccess | ApiErrorBody
+}
+
+interface GenerateDeps {
+  fetchImpl?: typeof fetch
+  now?: () => Date
+  randomId?: () => string
+}
+
+/** Result of the deterministic safety review applied to Gemini output. */
+interface SafetyReview {
+  passed: boolean
+  reason: 'allergen-conflict' | 'time-exceeded' | null
+}
+
+const GEMINI_TIMEOUT_HINT =
+  'The AI service took too long, so a BiteWise library recipe was used instead.'
+
+/**
+ * Generate a recipe. Always returns a complete API response body plus the
+ * HTTP status it should be sent with.
+ */
+export async function generateRecipe(
+  request: RecipeGenerateRequest,
+  env: GeminiEnv,
+  deps: GenerateDeps = {},
+): Promise<GenerationOutcome> {
+  const now = deps.now ?? (() => new Date())
+  const randomId = deps.randomId ?? defaultRandomId
+  const fetchImpl = deps.fetchImpl ?? fetch
+  const seed = request.seed ?? 0
+
+  const gemini = await generateRecipeWithGemini(request, env, fetchImpl)
+
+  if (gemini.ok && gemini.recipe) {
+    const review = reviewGeminiRecipe(gemini.recipe, request)
+    if (review.passed) {
+      return successResponse(
+        buildRecipeFromGemini(gemini.recipe, request, randomId),
+        'gemini',
+        now,
+      )
+    }
+    // Failed safety validation → fall through to the labelled fallback.
+  }
+
+  const fallback = selectFallbackRecipe(
+    request.allergies,
+    request.dietaryPreferences,
+    request.cuisine,
+    request.maxCookingMinutes,
+    seed,
+  )
+
+  if (!fallback.recipe) {
+    return errorResponse(
+      422,
+      'ALLERGEN_CONFLICT',
+      'No safe recipe could be assembled for the selected allergies and dietary preferences. Please relax a restriction and try again.',
+    )
+  }
+
+  const recipe = buildRecipeFromFallback(fallback.recipe, request)
+  const body = successResponse(recipe, 'fallback', now).body as RecipeGenerateSuccess
+
+  // Merge fallback-selection warnings (soft constraint relaxations).
+  body.recipe.warnings = [...fallback.warnings, ...body.recipe.warnings]
+  if (gemini.failureReason === 'timeout') {
+    body.recipe.warnings.push(GEMINI_TIMEOUT_HINT)
+  }
+
+  return { status: 200, body }
+}
+
+/**
+ * Deterministic safety review of Gemini output.
+ * Allergen conflicts and cooking-time violations fail the review and
+ * trigger the fallback path.
+ */
+export function reviewGeminiRecipe(
+  recipe: GeminiRecipe,
+  request: RecipeGenerateRequest,
+): SafetyReview {
+  const allergenCheck = checkAllergens(
+    recipe.ingredients.map((i) => ({ name: i.name, quantity: i.quantity, unit: i.unit })),
+    request.allergies,
+  )
+
+  if (allergenCheck.conflicts.length > 0) {
+    return { passed: false, reason: 'allergen-conflict' }
+  }
+
+  if (recipe.preparationTime + recipe.cookingTime > request.maxCookingMinutes) {
+    return { passed: false, reason: 'time-exceeded' }
+  }
+
+  return { passed: true, reason: null }
+}
+
+/** Assemble the final recipe payload from validated Gemini output. */
+function buildRecipeFromGemini(
+  recipe: GeminiRecipe,
+  request: RecipeGenerateRequest,
+  randomId: () => string,
+): GeneratedRecipe {
+  // Scale servings when Gemini ignored the instruction.
+  const scalingFactor = recipe.servings > 0 ? request.servings / recipe.servings : 1
+  const ingredients = recipe.ingredients.map((i) => ({
+    name: i.name,
+    quantity: round2(i.quantity * scalingFactor),
+    unit: i.unit,
+  }))
+
+  return assembleRecipe({
+    id: `gemini-${randomId()}`,
+    name: recipe.recipeName,
+    description: recipe.description,
+    cuisine: recipe.cuisine,
+    dietTags: recipe.dietTags,
+    ingredients,
+    instructions: recipe.instructions,
+    prepTimeMinutes: recipe.preparationTime,
+    cookTimeMinutes: recipe.cookingTime,
+    servings: request.servings,
+    availableIngredients: request.availableIngredients,
+  })
+}
+
+/** Assemble the final recipe payload from a library fallback recipe. */
+function buildRecipeFromFallback(
+  recipe: FallbackRecipe,
+  request: RecipeGenerateRequest,
+): GeneratedRecipe {
+  return assembleRecipe({
+    id: `${recipe.id}-s${request.seed ?? 0}`,
+    name: recipe.title,
+    description: recipe.description,
+    cuisine: CUISINE_LABELS[recipe.cuisine],
+    dietTags: [...recipe.dietTags],
+    ingredients: scaleFallbackIngredients(recipe, request.servings),
+    instructions: [...recipe.steps],
+    prepTimeMinutes: recipe.prepTimeMinutes,
+    cookTimeMinutes: recipe.cookTimeMinutes,
+    servings: request.servings,
+    availableIngredients: request.availableIngredients,
+  })
+}
+
+/** Shared assembly: nutrition, cost and allergens are ALWAYS computed here. */
+function assembleRecipe(input: {
+  id: string
+  name: string
+  description: string
+  cuisine: string
+  dietTags: string[]
+  ingredients: Array<{ name: string; quantity: number; unit: string }>
+  instructions: string[]
+  prepTimeMinutes: number
+  cookTimeMinutes: number
+  servings: number
+  availableIngredients: string[]
+}): GeneratedRecipe {
+  const nutrition = computeNutrition(input.ingredients, input.servings)
+  const cost = computeCost(input.ingredients, input.availableIngredients, input.servings)
+  const allergens = checkAllergens(input.ingredients, [])
+
+  const warnings = [...allergens.warnings]
+  if (nutrition.unknownIngredients.length > 0) {
+    warnings.push(
+      `Nutrition estimate is partial: ${nutrition.unknownIngredients.length} ingredient(s) could not be matched to reference data.`,
+    )
+  }
+
+  return {
+    recipeId: input.id,
+    recipeName: input.name,
+    description: input.description,
+    cuisine: input.cuisine,
+    dietTags: input.dietTags,
+    ingredients: cost.pricedIngredients,
+    instructions: input.instructions,
+    preparationTime: input.prepTimeMinutes,
+    cookingTime: input.cookTimeMinutes,
+    servings: input.servings,
+    nutritionPerServing: nutrition.nutritionPerServing,
+    estimatedCost: {
+      total: cost.total,
+      perServing: cost.perServing,
+      currency: cost.currency,
+      basis: 'estimated',
+    },
+    allergens: allergens.presentAllergenLabels,
+    warnings,
+  }
+}
+
+function successResponse(
+  recipe: GeneratedRecipe,
+  source: 'gemini' | 'fallback',
+  now: () => Date,
+): GenerationOutcome {
+  return {
+    status: 200,
+    body: {
+      recipe,
+      source,
+      generatedAt: now().toISOString(),
+    },
+  }
+}
+
+function errorResponse(
+  status: number,
+  code: string,
+  message: string,
+): GenerationOutcome {
+  return {
+    status,
+    body: {
+      error: {
+        code,
+        message,
+        details: [],
+      },
+    },
+  }
+}
+
+function defaultRandomId(): string {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+    return crypto.randomUUID()
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100
+}

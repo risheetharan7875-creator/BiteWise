@@ -1,0 +1,248 @@
+/**
+ * Gemini API client for Cloudflare Pages Functions.
+ *
+ * The API key lives ONLY in the Cloudflare secret GEMINI_API_KEY and is
+ * never exposed to the frontend. This module is imported exclusively by
+ * the Functions layer and by tests with an injected fetch.
+ */
+
+import { z } from 'zod'
+
+import type { DietaryPreferenceId, RecipeGenerateRequest } from './types'
+
+export interface GeminiEnv {
+  GEMINI_API_KEY?: string
+  GEMINI_MODEL_NAME?: string
+}
+
+export const DEFAULT_GEMINI_MODEL = 'gemini-2.0-flash'
+const GEMINI_ENDPOINT_BASE = 'https://generativelanguage.googleapis.com/v1beta/models'
+export const GEMINI_TIMEOUT_MS = 12_000
+
+/** Structured recipe shape we ask Gemini to produce. */
+export const geminiRecipeSchema = z.object({
+  recipeName: z.string().min(1).max(120),
+  description: z.string().min(1).max(600),
+  cuisine: z.string().min(1).max(60),
+  dietTags: z.array(z.string().min(1).max(40)).max(8).catch([]),
+  ingredients: z
+    .array(
+      z.object({
+        name: z.string().min(1).max(80),
+        quantity: z.number().positive(),
+        unit: z.string().min(1).max(30),
+      }),
+    )
+    .min(1)
+    .max(40),
+  instructions: z.array(z.string().min(1).max(800)).min(3).max(30),
+  preparationTime: z.number().int().min(0).max(240),
+  cookingTime: z.number().int().min(1).max(240),
+  servings: z.number().int().min(1).max(12),
+})
+
+export type GeminiRecipe = z.infer<typeof geminiRecipeSchema>
+
+/** Reasons a Gemini attempt fails and falls back. */
+export type GeminiFailureReason =
+  | 'not-configured'
+  | 'http-429'
+  | 'http-5xx'
+  | 'timeout'
+  | 'network-error'
+  | 'invalid-json'
+  | 'schema-rejected'
+
+export interface GeminiResult {
+  ok: boolean
+  recipe?: GeminiRecipe
+  failureReason?: GeminiFailureReason
+}
+
+/** Build the natural-language prompt from a validated request. */
+export function buildPrompt(request: RecipeGenerateRequest): string {
+  const parts: string[] = [
+    `Create ONE original home-cooking recipe.`,
+    `Available ingredients the cook already has: ${request.availableIngredients.join(', ')}.`,
+  ]
+  if (request.purchasableIngredients.length > 0) {
+    parts.push(
+      `Ingredients the cook is willing to buy if needed: ${request.purchasableIngredients.join(', ')}.`,
+    )
+  }
+  parts.push(
+    'You may add common pantry basics (salt, pepper, oil, water) but keep the recipe affordable.',
+    `Prefer using the available ingredients first.`,
+  )
+  if (request.allergies.length > 0) {
+    parts.push(
+      `STRICT ALLERGY REQUIREMENT: the recipe must NOT contain any of these allergens: ${request.allergies.join(', ')}.`,
+    )
+  }
+  if (request.dietaryPreferences.length > 0) {
+    parts.push(`Dietary preferences: ${request.dietaryPreferences.join(', ')}.`)
+  }
+  parts.push(
+    `Cuisine style: ${request.cuisine === 'any' ? 'cook-friendly, any style' : request.cuisine}.`,
+    `Nutrition goal: ${request.fitnessGoal.replace(/_/g, ' ')}.`,
+    `The total preparation plus cooking time must be at most ${request.maxCookingMinutes} minutes.`,
+    `The recipe must serve exactly ${request.servings} people.`,
+    'Quantities must be realistic and use simple units (g, ml, piece, cup, tbsp, tsp).',
+    'Instructions must be numbered steps of 1-3 sentences each, written for a beginner cook.',
+  )
+  return parts.join(' ')
+}
+
+/**
+ * Call Gemini generateContent with a JSON response schema.
+ * `fetchImpl` is injected so tests never hit the network.
+ */
+export async function generateRecipeWithGemini(
+  request: RecipeGenerateRequest,
+  env: GeminiEnv,
+  fetchImpl: typeof fetch = fetch,
+): Promise<GeminiResult> {
+  const apiKey = env.GEMINI_API_KEY
+  if (!apiKey || apiKey.trim() === '') {
+    return { ok: false, failureReason: 'not-configured' }
+  }
+
+  const model = env.GEMINI_MODEL_NAME?.trim() || DEFAULT_GEMINI_MODEL
+  const url = `${GEMINI_ENDPOINT_BASE}/${encodeURIComponent(model)}:generateContent`
+  const prompt = buildPrompt(request)
+
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS)
+
+  let response: Response
+  try {
+    response = await fetchImpl(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.7,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              recipeName: { type: 'STRING' },
+              description: { type: 'STRING' },
+              cuisine: { type: 'STRING' },
+              dietTags: { type: 'ARRAY', items: { type: 'STRING' } },
+              ingredients: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    name: { type: 'STRING' },
+                    quantity: { type: 'NUMBER' },
+                    unit: { type: 'STRING' },
+                  },
+                  required: ['name', 'quantity', 'unit'],
+                },
+              },
+              instructions: { type: 'ARRAY', items: { type: 'STRING' } },
+              preparationTime: { type: 'INTEGER' },
+              cookingTime: { type: 'INTEGER' },
+              servings: { type: 'INTEGER' },
+            },
+            required: [
+              'recipeName',
+              'description',
+              'cuisine',
+              'ingredients',
+              'instructions',
+              'preparationTime',
+              'cookingTime',
+              'servings',
+            ],
+          },
+        },
+      }),
+      signal: controller.signal,
+    })
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      return { ok: false, failureReason: 'timeout' }
+    }
+    return { ok: false, failureReason: 'network-error' }
+  } finally {
+    clearTimeout(timeout)
+  }
+
+  if (response.status === 429) {
+    return { ok: false, failureReason: 'http-429' }
+  }
+  if (response.status >= 500) {
+    return { ok: false, failureReason: 'http-5xx' }
+  }
+  if (!response.ok) {
+    // 4xx other than 429: bad request/model — treat as invalid response.
+    return { ok: false, failureReason: 'invalid-json' }
+  }
+
+  let payload: unknown
+  try {
+    payload = await response.json()
+  } catch {
+    return { ok: false, failureReason: 'invalid-json' }
+  }
+
+  const text = extractText(payload)
+  if (text === null) {
+    return { ok: false, failureReason: 'invalid-json' }
+  }
+
+  let parsedJson: unknown
+  try {
+    parsedJson = JSON.parse(text)
+  } catch {
+    return { ok: false, failureReason: 'invalid-json' }
+  }
+
+  const recipe = geminiRecipeSchema.safeParse(parsedJson)
+  if (!recipe.success) {
+    return { ok: false, failureReason: 'schema-rejected' }
+  }
+
+  return { ok: true, recipe: recipe.data }
+}
+
+/** Pull the first text part out of a generateContent response body. */
+function extractText(payload: unknown): string | null {
+  if (typeof payload !== 'object' || payload === null) {
+    return null
+  }
+  const candidates = (payload as { candidates?: unknown }).candidates
+  if (!Array.isArray(candidates) || candidates.length === 0) {
+    return null
+  }
+  const content = (candidates[0] as { content?: unknown }).content
+  if (typeof content !== 'object' || content === null) {
+    return null
+  }
+  const parts = (content as { parts?: unknown }).parts
+  if (!Array.isArray(parts) || parts.length === 0) {
+    return null
+  }
+  for (const part of parts) {
+    if (
+      typeof part === 'object' &&
+      part !== null &&
+      typeof (part as { text?: unknown }).text === 'string'
+    ) {
+      return (part as { text: string }).text
+    }
+  }
+  return null
+}
+
+/** Map a dietary preference to prompt-friendly wording. */
+export function describeDietaryPreference(pref: DietaryPreferenceId): string {
+  return pref.replace(/_/g, ' ')
+}

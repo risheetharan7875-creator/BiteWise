@@ -1,0 +1,139 @@
+/**
+ * Controlled registries for the recipe generator.
+ * Shared between the server (validation) and the client (form options),
+ * so both sides always agree on the allowed values.
+ */
+
+import type {
+  AllergenId,
+  CuisineId,
+  DietaryPreferenceId,
+  FitnessGoalId,
+} from './types'
+
+export interface RegistryOption<T extends string> {
+  id: T
+  label: string
+}
+
+/** Major allergens relevant to Malaysian home cooking. */
+export const ALLERGENS: RegistryOption<AllergenId>[] = [
+  { id: 'milk', label: 'Milk & dairy' },
+  { id: 'egg', label: 'Egg' },
+  { id: 'peanut', label: 'Peanut' },
+  { id: 'tree_nut', label: 'Tree nuts' },
+  { id: 'soy', label: 'Soy' },
+  { id: 'wheat', label: 'Wheat / gluten' },
+  { id: 'fish', label: 'Fish' },
+  { id: 'shellfish', label: 'Shellfish / crustaceans' },
+  { id: 'sesame', label: 'Sesame' },
+  { id: 'mustard', label: 'Mustard' },
+  { id: 'mollusc', label: 'Molluscs (clams, oysters, squid)' },
+]
+
+export const ALLERGEN_IDS = [
+  'milk',
+  'egg',
+  'peanut',
+  'tree_nut',
+  'soy',
+  'wheat',
+  'fish',
+  'shellfish',
+  'sesame',
+  'mustard',
+  'mollusc',
+] as const
+
+export const DIETARY_PREFERENCES: RegistryOption<DietaryPreferenceId>[] = [
+  { id: 'balanced', label: 'Balanced' },
+  { id: 'vegetarian', label: 'Vegetarian' },
+  { id: 'vegan', label: 'Vegan' },
+  { id: 'halal', label: 'Halal' },
+  { id: 'high_protein', label: 'High protein' },
+  { id: 'budget', label: 'Budget friendly' },
+]
+
+export const DIETARY_PREFERENCE_IDS = [
+  'balanced',
+  'vegetarian',
+  'vegan',
+  'halal',
+  'high_protein',
+  'budget',
+] as const
+
+export const FITNESS_GOALS: RegistryOption<FitnessGoalId>[] = [
+  { id: 'balanced_eating', label: 'Balanced eating' },
+  { id: 'weight_loss', label: 'Weight loss' },
+  { id: 'muscle_gain', label: 'Muscle gain' },
+  { id: 'heart_health', label: 'Heart health' },
+  { id: 'budget_focused', label: 'Budget focused' },
+]
+
+export const FITNESS_GOAL_IDS = [
+  'balanced_eating',
+  'weight_loss',
+  'muscle_gain',
+  'heart_health',
+  'budget_focused',
+] as const
+
+export const CUISINES: RegistryOption<CuisineId>[] = [
+  { id: 'any', label: 'Any cuisine' },
+  { id: 'malaysian', label: 'Malaysian' },
+  { id: 'malay', label: 'Malay' },
+  { id: 'chinese', label: 'Chinese' },
+  { id: 'indian', label: 'Indian' },
+  { id: 'thai', label: 'Thai' },
+  { id: 'indonesian', label: 'Indonesian' },
+  { id: 'italian', label: 'Italian' },
+  { id: 'mexican', label: 'Mexican' },
+  { id: 'japanese', label: 'Japanese' },
+  { id: 'korean', label: 'Korean' },
+  { id: 'western', label: 'Western' },
+  { id: 'middle_eastern', label: 'Middle Eastern' },
+]
+
+export const CUISINE_IDS = [
+  'any',
+  'malaysian',
+  'malay',
+  'chinese',
+  'indian',
+  'thai',
+  'indonesian',
+  'italian',
+  'mexican',
+  'japanese',
+  'korean',
+  'western',
+  'middle_eastern',
+] as const
+
+/** Labels used when describing a recipe's cuisine in human text. */
+export const CUISINE_LABELS: Record<CuisineId, string> = CUISINES.reduce(
+  (acc, c) => {
+    acc[c.id] = c.label
+    return acc
+  },
+  {} as Record<CuisineId, string>,
+)
+
+/** Cooking time ceiling options in minutes. */
+export const COOKING_TIME_OPTIONS: number[] = [15, 20, 30, 45, 60, 90, 120]
+
+/** Minimum/maximum servings accepted by the API. */
+export const SERVINGS_MIN = 1
+export const SERVINGS_MAX = 12
+
+/** Ingredient count bounds accepted by the API. */
+export const INGREDIENTS_MIN = 1
+export const INGREDIENTS_MAX = 30
+
+/** How long a single string ingredient name may be. */
+export const INGREDIENT_NAME_MAX_LENGTH = 60
+
+/** Universal warning shown whenever allergens are relevant. */
+export const CROSS_CONTAMINATION_WARNING =
+  'Allergen information is estimated from BiteWise reference data. Always check product packaging and cross-contamination risks before cooking.'

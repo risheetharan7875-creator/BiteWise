@@ -35,6 +35,13 @@ export interface RecipeDocument extends BaseDocument {
   protein: number
   carbs: number
   fat: number
+  /** Extended Phase 3 fields (optional so older records stay valid). */
+  cuisine?: string
+  dietTags?: string[]
+  allergens?: string[]
+  warnings?: string[]
+  costPerServing?: number
+  generatedAt?: string
 }
 
 /** Budget document stored at users/{uid}/budgets/{budgetId}. */
