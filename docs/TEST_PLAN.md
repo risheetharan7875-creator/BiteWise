@@ -1,358 +1,895 @@
 # BiteWise Test Plan
 
-Status: **Written**. Testing is **Planned**; no tests have been run.  
+Status: **Written**. Testing is **Planned**. No tests have been executed.  
 Last reviewed: 2026-12-01  
-Source of truth: [PRD.md](./PRD.md), [API_SPEC.md](./API_SPEC.md), [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md), [SECURITY_CHECKLIST.md](./SECURITY_CHECKLIST.md).
+Source of truth: [PRD.md](./PRD.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [API_SPEC.md](./API_SPEC.md), [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md), [SECURITY_CHECKLIST.md](./SECURITY_CHECKLIST.md) and [AI_AGENT_RULES.md](./AI_AGENT_RULES.md).
 
-## 1. Objectives
+## Evidence notice
 
-The test plan must prove that BiteWise:
+No test framework, application code, Cloudflare Function, Firebase project, deployment or test result exists at the time of review.
 
-1. Implements the seven confirmed features with real behaviour.
-2. Keeps guest and registered-user data separate and safe.
-3. Performs budget, nutrition and grocery calculations deterministically.
-4. Never logs planned meals as eaten food automatically.
-5. Handles Gemini failure with a clearly labelled fallback.
-6. Protects private Firestore records with UID ownership rules.
-7. Validates API input and handles errors safely.
-8. Works responsively and accessibly.
-9. Builds for production and works on direct route refresh.
+Every test in this document is a requirement or planned case. Words such as “expected” and “should” describe intended behaviour only. A test may be reported as **Pass** only after it has actually been executed successfully and evidence has been recorded.
 
-## 2. Current testing state
+---
 
-| Item | Status |
-|---|---|
-| Test framework installed | No |
-| Test files present | No |
-| Tests executed | No |
-| TypeScript check executed | No |
-| Production build executed | No |
-| Firebase emulator configured | No |
-| Cloudflare Functions tested | No |
-| Deployment smoke tests executed | No |
+## 1. Testing objectives
 
-All checks below are requirements, not evidence of success.
+Testing must prove that BiteWise:
 
-## 3. Proposed testing tools
+1. Implements all seven confirmed features with real behaviour.
+2. Prioritises the four core features in the MVP.
+3. Keeps guest and registered-user data separate.
+4. Performs budget, nutrition and grocery calculations deterministically.
+5. Never logs planned meals as eaten food automatically.
+6. Handles Gemini failure with a clearly labelled fallback.
+7. Filters known allergens deterministically and treats unknown ingredients conservatively.
+8. Protects private Firestore records with UID ownership rules.
+9. Validates API inputs and AI outputs.
+10. Handles error, empty, loading and success states.
+11. Works responsively and accessibly.
+12. Builds for production and works on direct route refresh.
+13. Does not expose secrets, private records or fake data.
 
-These tools are proposed free/open-source development dependencies. They are not yet installed.
+---
+
+## 2. Testing scope
+
+### In scope
+
+- Shared pure calculations.
+- Form and schema validation.
+- UI components and state handling.
+- Guest localStorage behaviour.
+- Firebase Authentication flows.
+- Firestore Security Rules.
+- Guest-to-account migration.
+- Cloudflare Pages Function endpoints.
+- Gemini request/response handling.
+- Fallback recipe and plan behaviour.
+- All seven feature journeys.
+- Cross-feature integrations.
+- Responsive and accessibility checks.
+- Production build and deployment smoke checks.
+
+### Out of scope for MVP testing
+
+- Live supermarket price integrations.
+- Real user analytics.
+- Native mobile applications.
+- Paid third-party services.
+- Long-term load testing.
+- Automated accessibility certification.
+- Full international catalogue coverage.
+- Account deletion workflow, because it is deferred.
+
+---
+
+## 3. Testing tools
+
+The following tools are proposed free/open-source options. They are not installed yet.
 
 | Test type | Proposed tool | Purpose |
 |---|---|---|
-| Unit tests | Vitest | Pure calculations, validation, formatting |
-| Component tests | React Testing Library | Form behaviour, states, accessibility basics |
-| API tests | Vitest + direct handler invocation or HTTP client | Endpoint validation and fallback behaviour |
-| Firestore rules tests | Firebase Emulator Suite | UID ownership and catalogue rules |
-| E2E tests | Playwright, if time permits | Critical browser journeys |
+| Unit tests | Vitest | Pure calculations, validation, formatting and schemas |
+| Component tests | React Testing Library with Vitest | Form behaviour, states and accessible interactions |
+| API tests | Vitest plus direct handler invocation or HTTP client | Endpoint validation, auth and fallback behaviour |
+| API mocking | MSW or local stubs | Simulating Gemini success, timeout, quota and invalid JSON |
+| Firestore rules | Firebase Emulator Suite and `@firebase/rules-unit-testing` | UID ownership and catalogue rule tests |
+| E2E | Playwright | Critical browser journeys |
 | Type checking | `tsc --noEmit` via npm script | Static type consistency |
-| Build check | `npm run build` | Production bundle success |
-| Manual browser testing | Browser | Responsive, visual and route refresh checks |
-| Accessibility checks | Manual keyboard + axe DevTools if available | Contrast, labels and focus |
+| Build | `npm run build` | Production bundle validation |
+| Local hosting | Vite dev server and Cloudflare local functions where supported | Manual integration testing |
+| Accessibility | Keyboard testing and optional axe DevTools/CLI | Labels, focus, contrast and semantic checks |
+| Performance | Browser DevTools and optional Lighthouse | Bundle, responsiveness and runtime checks |
+| Dependency audit | `npm audit` | Dependency vulnerability review |
+| Secret scan | Repository search or approved secret scanner | Ensuring keys are not committed |
 
-If adding a tool materially complicates the setup, use manual tests and document the limitation.
+If a proposed tool creates disproportionate setup cost in the one-week timeline, use documented manual testing and state the limitation in evidence.
 
-## 4. Test environments
+---
 
-| Environment | Purpose | Status |
-|---|---|---|
-| Local unit/component | Fast automated checks | Planned |
-| Local Firebase emulator | Firestore rules and services without production data | Planned |
-| Local Vite dev server | Manual UI testing | Planned |
-| Cloudflare local functions | API handler testing where supported | Planned |
-| Cloudflare preview deployment | Integration testing with real hosting behaviour | Planned after configuration |
-| Production pages.dev | Final smoke test | Planned after deployment |
+## 4. Unit testing
 
-Use test identifiers such as `<TEST_UID_A>` and `<TEST_UID_B>`. Never use real personal data.
+Target: deterministic logic with no UI or network dependency.
 
-## 5. Test data principles
+### Areas
 
-- Use clearly labelled synthetic data.
-- Do not invent real grocery prices; use placeholder estimates.
-- Do not use real user emails outside configured test accounts.
-- Do not store Gemini keys in test files.
-- Reset emulator data between rule/security tests.
-- Use fixed dates for deterministic budget/nutrition tests.
-
-Example test grocery item shape:
-
-```json
-{
-  "itemName": "Test Rice",
-  "category": "grain",
-  "unit": "kg",
-  "estimatedPrice": 5,
-  "currency": "MYR",
-  "country": "MY",
-  "priceSource": "synthetic test fixture",
-  "lastUpdated": "2026-12-01",
-  "estimated": true
-}
-```
-
-## 6. Test types and coverage goals
-
-### 6.1 Unit tests
-
-Target: core deterministic logic.
-
-Areas:
-
-- Currency formatting.
+- Currency formatting and rounding.
 - Budget arithmetic.
 - Cost per serving.
-- Grocery quantity combination and unit conversion.
-- Nutrition scaling by portion/servings.
-- Daily nutrition totals.
-- Remaining budget calculation.
+- Grocery quantity combination.
+- Unit conversion registry.
+- Nutrition scaling by portion and servings.
+- Daily and historical nutrition totals.
 - Ingredient name normalisation.
 - Allergy alias matching.
 - Unknown ingredient handling.
-- Fallback recipe matching score.
-- Guest data schema validation.
+- Fallback recipe matching.
+- Guest record validation.
 - Migration record validation.
 - Deterministic ID generation.
 - Zod request/response schemas.
+- Date and week-range calculations.
 
-Example test cases:
+### Planned unit test cases
 
 | ID | Test | Expected result |
 |---|---|---|
 | U-CAL-01 | Budget RM80, actual spending RM30 | Remaining RM50 |
 | U-CAL-02 | Recipe total RM12, 4 servings | Cost per serving RM3 |
-| U-CAL-03 | Grocery list has 2 × 500 g + 1 × 1 kg rice | Combined quantity is 2 kg if unit registry supports conversion |
-| U-NUT-01 | 2 servings of 300 kcal recipe logged at 1 serving | 300 kcal logged |
-| U-ALL-01 | Allergy `peanut` and ingredient `groundnut` | Conflict detected through alias registry |
+| U-CAL-03 | 2 × 500 g plus 1 × 1 kg rice with conversion | Combined quantity 2 kg |
+| U-CAL-04 | Missing price in grocery list | Item marked price unavailable; total excludes or flags it deterministically |
+| U-CAL-05 | Currency mismatch between budget and expense | Error or warning; values are not added together |
+| U-NUT-01 | Recipe 300 kcal per serving, 1 serving logged | 300 kcal logged |
+| U-NUT-02 | Recipe 300 kcal per serving, 0.5 portion logged | 150 kcal logged |
+| U-NUT-03 | Negative calories in manual log | Rejected by validation |
+| U-NUT-04 | Missing nutrition source metadata | Estimate still labelled; warning recorded |
+| U-ALL-01 | Allergy `peanut`, ingredient `groundnut` | Conflict detected through alias registry |
 | U-ALL-02 | Unknown ingredient with allergy filter | Not marked safe; warning returned |
-| U-FB-01 | Gemini invalid JSON | Fallback path selected |
-| U-GUEST-01 | Corrupt guest JSON | Safe default returned, no crash |
+| U-FB-01 | Invalid Gemini JSON schema | Fallback selection path is triggered |
+| U-FB-02 | No fallback match | Safe failure returned, not fabricated recipe |
+| U-GUEST-01 | Corrupt guest JSON | Safe default returned without crash |
+| U-GUEST-02 | Zero or negative quantity in guest record | Record rejected during validation |
+| U-MIG-01 | Duplicate migration ID | Same deterministic destination ID produced |
+| U-MIG-02 | Invalid guest record | Skipped or reported, not silently coerced |
 
-### 6.2 Component tests
+---
 
-Target: reusable UI behaviour and states.
+## 5. Component testing
 
-Components:
+Target: reusable UI behaviour and explicit states.
 
-- AppShell navigation.
-- PageHeader.
-- IngredientSelector.
-- RecipeCard.
-- BudgetSummary.
-- GroceryList.
-- FoodLogForm.
-- MacroProgress.
-- WeekGrid and MealSlot.
-- Student preset controls.
-- StepCard and IngredientChecklist.
-- EmptyState, LoadingState and ErrorState.
+### Components
 
-Example expectations:
+- `AppShell`, sidebar and mobile navigation.
+- `PageHeader`.
+- Ingredient selector and chips.
+- Recipe card and recipe detail.
+- Budget form and summary.
+- Grocery list and purchase row.
+- Nutrition goal form and food log form.
+- Macro progress and calorie progress.
+- Week grid and meal slot.
+- Student preset and equipment selectors.
+- Cook With Me step card, checklist and timer.
+- Dashboard cards and charts.
+- `EmptyState`, `LoadingState`, `ErrorState` and `SuccessToast`.
 
-- Form errors are displayed next to fields.
-- Buttons reflect loading/disabled state.
-- Ingredient chips can be added/removed.
-- Status badges show correct source labels.
-- Empty lists show helpful next actions.
-- Error states provide retry action where applicable.
+### Required component cases
 
-### 6.3 API tests
+| ID | Test | Expected result |
+|---|---|---|
+| C-01 | Submit form with invalid fields | Field-level errors shown; input values preserved |
+| C-02 | Async action in progress | Loading label/spinner shown; duplicate submit disabled |
+| C-03 | Empty list | Empty state with next action |
+| C-04 | Failed API request | Error state with retry where applicable |
+| C-05 | Successful save | Clear success feedback |
+| C-06 | Fallback recipe badge | Label reads as fallback, not AI-generated |
+| C-07 | Estimated price badge | Clearly labelled estimate |
+| C-08 | Allergy conflict | Danger alert with text and icon, not colour alone |
+| C-09 | Ingredient chip remove | Chip removed from selection |
+| C-10 | Meal slot change | Meal card updates without duplicate records |
+| C-11 | Progress over budget | Danger state plus “Over budget” text |
+| C-12 | Icon-only button | Accessible name present |
 
-Target: planned Cloudflare endpoints.
+---
 
-For each endpoint:
+## 6. Integration testing
 
-- Valid request returns expected shape.
+Target: connected module behaviour.
+
+| ID | Flow | Expected result |
+|---|---|---|
+| INT-01 | Recipe generated → saved → added to meal planner | Meal references recipe; recipe not duplicated |
+| INT-02 | Meal plan changed → grocery list regenerated | Ingredients combined by name and compatible unit |
+| INT-03 | Grocery estimate → budget summary | Estimated spending and warning update |
+| INT-04 | Grocery item marked purchased → expense created | Actual spending updates dashboard |
+| INT-05 | Meal planned | No food log created |
+| INT-06 | Meal marked completed | Still no food log created |
+| INT-07 | User confirms eaten recipe | Food log created once with calculated nutrition |
+| INT-08 | Recipe → Cook With Me → completion | Session state updates; no Gemini call for navigation/timer |
+| INT-09 | All modules → dashboard | Dashboard aggregates real records only |
+| INT-10 | Any module write failure | User sees safe error; no false success |
+| INT-11 | Account switch | Previous user's private data not rendered |
+
+---
+
+## 7. API testing
+
+Target: all planned Cloudflare Pages Function endpoints in [API_SPEC.md](./API_SPEC.md).
+
+### Generic API cases
+
+For every endpoint where applicable:
+
+- Valid request returns documented shape.
 - Missing required fields returns 400.
-- Invalid types/ranges return 400.
+- Wrong field types return 400.
+- Invalid ranges return 400.
 - Wrong method returns 405.
-- Oversized body returns 413.
+- Non-JSON POST body returns 415 where implemented.
+- Oversized request returns 413.
+- Disallowed CORS origin is rejected.
 - Rate-limit behaviour returns 429.
-- Protected endpoints reject missing/invalid token with 401.
-- Public endpoints do not require token.
-- Responses contain no secrets or stack traces.
-- Recipe source is `gemini` or `fallback`.
-- Cost/nutrition values are deterministic.
+- Protected endpoints reject missing/invalid tokens with 401.
+- Public endpoints do not require a token.
+- Responses contain no secrets, tokens, stack traces or private records.
+- Generated responses use correct `source` values.
+- Cost and nutrition values are not trusted from Gemini.
 
-Key API tests:
+### Endpoint-specific cases
 
 | ID | Endpoint | Scenario | Expected |
 |---|---|---|---|
-| API-H-01 | `/api/health` | GET | 200 status object |
-| API-G-01 | `/api/recipes/generate` | Valid request, Gemini available | 200 with `source: "gemini"` |
-| API-G-02 | `/api/recipes/generate` | Gemini 429 | 200 fallback or safe fallback error |
-| API-G-03 | `/api/recipes/generate` | Allergy conflict | Conflict handled deterministically |
-| API-G-04 | `/api/recipes/generate` | Invalid servings | 400 |
-| API-M-01 | `/api/meal-plans/generate` | Valid 7-day request | 7-day plan structure |
-| API-M-02 | `/api/meal-plans/generate` | `days: 6` | 400 |
-| API-S-01 | `/api/substitutions/suggest` | Budget reason | Alternatives with deterministic saving |
-| API-C-01 | `/api/cooking/generate-steps` | No token | 401 |
-| API-F-01 | `/api/foods/search` | `q=egg` | Reference results with source/date |
-| API-GR-01 | `/api/groceries/search` | `country=MY` | Estimated prices with disclaimer |
+| API-H-01 | `GET /api/health` | Valid GET | 200 status object |
+| API-G-01 | `POST /api/recipes/generate` | Valid request, Gemini available | 200 recipe with `source: "gemini"` |
+| API-G-02 | `POST /api/recipes/generate` | Gemini 429 | 200 labelled fallback or safe quota/fallback error |
+| API-G-03 | `POST /api/recipes/generate` | Allergy conflict | Deterministic conflict handling |
+| API-G-04 | `POST /api/recipes/generate` | Invalid servings | 400 INVALID_REQUEST |
+| API-G-05 | `POST /api/recipes/generate` | Invalid Gemini JSON | 200 fallback if safe, otherwise 502 |
+| API-M-01 | `POST /api/meal-plans/generate` | Valid 7-day request | 7-day structured plan |
+| API-M-02 | `POST /api/meal-plans/generate` | `days: 6` | 400 INVALID_REQUEST |
+| API-S-01 | `POST /api/substitutions/suggest` | Budget reason | Alternatives with deterministic saving |
+| API-S-02 | `POST /api/substitutions/suggest` | Unsafe allergen match | Unsafe alternative excluded |
+| API-C-01 | `POST /api/cooking/generate-steps` | No token | 401 UNAUTHORIZED |
+| API-C-02 | `POST /api/cooking/generate-steps` | Valid token | Validated step guidance |
+| API-F-01 | `GET /api/foods/search` | `q=egg` | Reference results with source/date |
+| API-F-02 | `GET /api/foods/search` | Missing `q` | 400 INVALID_REQUEST |
+| API-GR-01 | `GET /api/groceries/search` | `country=MY` | Estimated prices with disclaimer |
+| API-GR-02 | `GET /api/groceries/search` | Unsupported country | 400 INVALID_REQUEST |
 
-### 6.4 Firestore rules tests
+---
 
-Target: UID ownership and catalogue protection.
+## 8. Authentication testing
 
-Required scenarios:
+| ID | Test | Expected result |
+|---|---|---|
+| AUTH-T-01 | Register with valid email/password | Account created; user state resolved |
+| AUTH-T-02 | Register with weak/invalid password | Firebase error shown safely |
+| AUTH-T-03 | Login with correct credentials | User signed in |
+| AUTH-T-04 | Login with wrong password | Safe error; no private data shown |
+| AUTH-T-05 | Password reset request | Firebase flow started; safe message |
+| AUTH-T-06 | Google sign-in success | User signed in with Google provider |
+| AUTH-T-07 | Google popup cancelled/error | Safe error; app remains usable |
+| AUTH-T-08 | Protected route before auth resolves | No private data rendered |
+| AUTH-T-09 | Protected API call with valid token | Accepted |
+| AUTH-T-10 | Protected API call with invalid/expired token | 401 |
+| AUTH-T-11 | Logout | Firebase sign-out and in-memory state cleared |
+| AUTH-T-12 | Account A logout, Account B login | No Account A data visible |
 
-| ID | Scenario | Expected |
+---
+
+## 9. Firestore security testing
+
+Tests must use the Firebase emulator or a dedicated test project. Never use production user data.
+
+| ID | Test | Expected result |
 |---|---|---|
 | DB-R-01 | UID A reads own recipe | Allowed |
 | DB-R-02 | UID A writes own meal plan | Allowed |
 | DB-R-03 | UID A reads UID B recipe | Denied |
 | DB-R-04 | UID A writes UID B budget | Denied |
-| DB-R-05 | Unauthenticated user reads private logs | Denied |
-| DB-R-06 | Any user reads grocery catalogue | Allowed |
-| DB-R-07 | Authenticated user writes grocery catalogue | Denied |
+| DB-R-05 | UID A lists UID B meal subcollection | Denied |
+| DB-R-06 | Unauthenticated user reads private logs | Denied |
+| DB-R-07 | Unauthenticated user writes private data | Denied |
 | DB-R-08 | Any user reads food catalogue | Allowed |
 | DB-R-09 | Authenticated user writes food catalogue | Denied |
+| DB-R-10 | Any user reads grocery catalogue | Allowed |
+| DB-R-11 | Authenticated user writes grocery catalogue | Denied |
+| DB-R-12 | Batch contains own write and other-UID write | Entire batch denied |
 
-### 6.5 Integration tests
+Security tests also include:
 
-Target: module-to-module behaviour.
+- Invalid Firebase ID token rejection.
+- Secret scan of repository.
+- Gemini key absence from frontend bundle.
+- CORS allow-list check.
+- Error response inspection for stack traces.
 
-Required flows:
+---
 
-1. Recipe Generator → save recipe → Meal Planner.
-2. Meal Planner → combined grocery list → Budget Planner.
-3. Budget Planner → estimated total → remaining budget → warning.
-4. Grocery item → mark purchased → actual spending → dashboard.
-5. Meal planned → no food log created.
-6. Meal confirmed eaten → food log created → nutrition tracker updates.
-7. Recipe → Cook With Me → session progress → completion.
-8. All modules → dashboard aggregates without duplicate records.
+## 10. Guest-mode testing
 
-### 6.6 End-to-end browser tests
+| ID | Test | Expected result |
+|---|---|---|
+| G-T-01 | Generate and save recipe as guest | Stored in `bitewise_guest_v1` |
+| G-T-02 | Reload browser | Guest data restored |
+| G-T-03 | Corrupt JSON | App starts with safe defaults |
+| G-T-04 | localStorage quota error | Visible warning; app does not crash |
+| G-T-05 | localStorage unavailable | App remains usable with warning |
+| G-T-06 | Guest attempts protected API | Rejected or not invoked |
+| G-T-07 | Guest attempts Firestore private read | Denied |
+| G-T-08 | Guest storage contains secrets | Automated scan finds none |
+| G-T-09 | Invalid guest record shape | Record rejected or ignored safely |
+| G-T-10 | Guest UI notice | Data described as temporary and device-specific |
 
-Critical E2E journeys:
+---
+
+## 11. Migration testing
+
+| ID | Test | Expected result |
+|---|---|---|
+| MIG-T-01 | Decline migration | Guest data remains local |
+| MIG-T-02 | Accept migration | Supported records written to authenticated UID |
+| MIG-T-03 | Destination record conflict | Existing record not overwritten |
+| MIG-T-04 | Write failure | Guest data preserved; retry available |
+| MIG-T-05 | Duplicate migration retry | No duplicate authoritative records |
+| MIG-T-06 | Successful verification | Local guest data cleared only after verification |
+| MIG-T-07 | Invalid guest record | Skipped or reported; not coerced |
+| MIG-T-08 | Nested meal plan migration | Parent plan and nested meals both written |
+| MIG-T-09 | Batch limit boundary | Writes split safely within Firestore limits |
+| MIG-T-10 | Source labels | `source`, `basis` and `estimated` values preserved |
+
+---
+
+## 12. AI integration testing
+
+| ID | Test | Expected result |
+|---|---|---|
+| AI-T-01 | Valid prompt request | Gemini called with minimal structured fields |
+| AI-T-02 | Prompt includes token/email/UID | Test fails; no private data may be sent |
+| AI-T-03 | Valid structured response | Schema validation passes |
+| AI-T-04 | Invalid JSON | Fallback path or safe error |
+| AI-T-05 | Nutrition value from Gemini | Ignored; values recalculated locally |
+| AI-T-06 | Cost value from Gemini | Ignored; values recalculated locally |
+| AI-T-07 | Gemini timeout | Timeout handled; fallback attempted where applicable |
+| AI-T-08 | Gemini quota exhaustion | Fallback or `AI_QUOTA_EXCEEDED` |
+| AI-T-09 | Gemini 5xx | Fallback or `AI_UNAVAILABLE` |
+| AI-T-10 | Model name unavailable | Safe configuration error; no hardcoded secret |
+
+---
+
+## 13. Fallback testing
+
+| ID | Test | Expected result |
+|---|---|---|
+| FB-T-01 | Gemini HTTP 429 | Labelled fallback returned if available |
+| FB-T-02 | Gemini HTTP 5xx | Labelled fallback returned if available |
+| FB-T-03 | Network timeout | Labelled fallback returned if available |
+| FB-T-04 | Invalid JSON | Labelled fallback returned if available |
+| FB-T-05 | Schema validation failure | Labelled fallback returned if available |
+| FB-T-06 | Generated recipe contains known allergen | Rejected and replaced or safe conflict |
+| FB-T-07 | No suitable fallback | Safe error; no fabricated recipe |
+| FB-T-08 | Fallback source label | `source: "fallback"` shown to user |
+| FB-T-09 | Fallback nutrition/cost | Recalculated from reference data |
+| FB-T-10 | Fallback not described as AI-generated | UI wording and API label verified |
+
+---
+
+## 14. Nutrition calculation testing
+
+| ID | Test | Expected result |
+|---|---|---|
+| NUT-T-01 | Reference food per 100 g scaled to 150 g | Correct calorie and macro values |
+| NUT-T-02 | Recipe per-serving value with 2 servings logged | Totals doubled |
+| NUT-T-03 | Partial portion 0.5 | Totals halved |
+| NUT-T-04 | Manual invalid calories | Rejected |
+| NUT-T-05 | Missing macro value | Handled deterministically and labelled estimate |
+| NUT-T-06 | Daily total across multiple logs | Correct sum |
+| NUT-T-07 | Planned meal only | No food log and no calorie total change |
+| NUT-T-08 | Explicit eaten confirmation | Food log created and total updates |
+| NUT-T-09 | Nutrition goal target zero/negative | Rejected |
+| NUT-T-10 | Charts with no logs | Empty chart state, not fake data |
+
+---
+
+## 15. Budget calculation testing
+
+| ID | Test | Expected result |
+|---|---|---|
+| BUD-T-01 | Weekly budget RM80, actual RM30 | Remaining RM50 |
+| BUD-T-02 | Estimated cost above budget | Warning shown |
+| BUD-T-03 | Actual spending above budget | Danger state and “Over budget” text |
+| BUD-T-04 | Duplicate grocery items | Quantities combined before costing |
+| BUD-T-05 | Missing price | Item flagged; deterministic total behaviour |
+| BUD-T-06 | Currency mismatch | No cross-currency total; warning or error |
+| BUD-T-07 | Zero/negative budget | Rejected |
+| BUD-T-08 | Cost per serving | Total divided by servings correctly |
+| BUD-T-09 | Expense marked purchased | Actual spending chart updates |
+| BUD-T-10 | No expenses | Empty state, not zero fake history |
+
+---
+
+## 16. End-to-end testing
+
+### Detailed E2E scenarios
+
+#### E2E-01 — Guest generates and saves a recipe
+
+1. Open `/recipes` as guest.
+2. Select egg, rice and tofu as available ingredients.
+3. Set allergy `peanut`, cuisine `Malaysian`, time 20 minutes and servings 2.
+4. Submit generation request.
+5. Confirm a recipe is displayed with valid structure.
+6. Confirm nutrition and cost are labelled estimates.
+7. Confirm source is `gemini` or `fallback`.
+8. Save the recipe.
+9. Reload the page.
+10. Confirm the saved recipe is restored from `bitewise_guest_v1`.
+
+Expected: no account required; no fake success; data persists locally.  
+Covers: AC-GEN-01, AC-GEN-02, AC-GEN-03, AC-GEN-04, AC-GEN-05, AC-AUTH-01.
+
+#### E2E-02 — Guest adds a recipe to a meal plan
+
+1. Start from a saved recipe.
+2. Choose “Add to meal planner”.
+3. Select Monday lunch.
+4. Set servings to 2.
+5. Save the plan.
+6. Open `/meal-planner`.
+7. Confirm the meal appears in Monday lunch with the correct recipe and servings.
+8. Reload and confirm persistence.
+
+Expected: no duplicate recipe record is created.  
+Covers: AC-GEN-05, AC-MEAL-01, AC-MEAL-02, AC-AUTH-01.
+
+#### E2E-03 — Grocery list is generated from a meal plan
+
+1. Create a plan with two meals sharing rice.
+2. Set different quantities for each meal.
+3. Open the grocery list.
+4. Confirm duplicate rice ingredients are combined.
+5. Confirm compatible units are converted consistently.
+6. Confirm estimated total uses catalogue estimates.
+7. Confirm estimates are labelled.
+
+Expected: combined quantities and deterministic cost.  
+Covers: AC-BUD-02, AC-MEAL-03.
+
+#### E2E-04 — Budget is recalculated
+
+1. Set a weekly budget of RM80.
+2. Generate a grocery estimate above RM80.
+3. Confirm warning appears.
+4. Mark one grocery item purchased.
+5. Enter an actual price of RM30.
+6. Confirm actual spending becomes RM30.
+7. Confirm remaining budget becomes RM50.
+8. Confirm chart reflects the actual expense.
+
+Expected: estimated and actual values remain distinguishable.  
+Covers: AC-BUD-01, AC-BUD-02, AC-BUD-03, AC-BUD-04, AC-DASH-01.
+
+#### E2E-05 — User logs an actually consumed meal
+
+1. Plan a recipe for lunch.
+2. Confirm no food log exists after planning.
+3. Mark the meal completed.
+4. Confirm no food log exists after completion.
+5. Select “I ate this”.
+6. Confirm portion of 1 serving.
+7. Submit.
+8. Confirm one food log is created.
+9. Confirm daily calorie and macro totals update.
+10. Confirm dashboard nutrition summary updates.
+
+Expected: only explicit eating confirmation logs food.  
+Covers: AC-NUT-01, AC-NUT-02, AC-NUT-03, AC-NUT-04, AC-MEAL-03, AC-DASH-01.
+
+#### E2E-06 — Guest data is imported into an account
+
+1. Accumulate guest recipes, budget, meal plan and food log.
+2. Sign up or log in.
+3. Accept migration prompt.
+4. Confirm supported records appear under the authenticated UID.
+5. Confirm conflict handling for a pre-existing record.
+6. Confirm migration retry does not duplicate records.
+7. Confirm local guest data clears only after verification.
+
+Expected: explicit permission, deterministic IDs, no silent overwrite.  
+Covers: AC-AUTH-02, AC-AUTH-03, AC-SEC-01.
+
+#### E2E-07 — Gemini fails and fallback activates
+
+1. Stub or configure Gemini to return HTTP 429.
+2. Submit a valid recipe request.
+3. Confirm response succeeds with `source: "fallback"`.
+4. Confirm UI does not say AI-generated.
+5. Confirm nutrition and cost are recalculated locally.
+6. Repeat with invalid JSON and timeout.
+
+Expected: app remains usable and source is honest.  
+Covers: AC-GEN-02, AC-GEN-04, AC-MEAL-04.
+
+#### E2E-08 — User cannot access another user's data
+
+1. Sign in as User A and create a recipe.
+2. Sign out.
+3. Sign in as User B.
+4. Attempt to navigate to User A's recipe URL or document ID.
+5. Attempt direct Firestore read using test UID A path.
+6. Confirm permission-denied or safe not-found state.
+7. Confirm User B dashboard contains only User B data.
+
+Expected: no cross-user read, write, list or count.  
+Covers: AC-SEC-01, AC-AUTH-04.
+
+#### E2E-09 — User logs out and private data is cleared
+
+1. Sign in as User A.
+2. Load private dashboard and recipe data.
+3. Log out.
+4. Confirm protected routes redirect or show public state.
+5. Sign in as User B.
+6. Confirm no User A data appears in UI, cache or dashboard.
+7. Confirm token state belongs only to User B.
+
+Expected: in-memory private state cleared.  
+Covers: AC-AUTH-04, AC-SEC-01.
+
+### Additional E2E coverage
 
 | ID | Journey | Acceptance criteria |
 |---|---|---|
-| E2E-01 | Guest generates recipe, saves it, adds to meal planner | AC-GEN-01/02/04/05, AC-AUTH-01 |
-| E2E-02 | Guest sets RM80 weekly budget and sees warning | AC-BUD-01/02/03 |
-| E2E-03 | User marks grocery purchased and sees spending update | AC-BUD-04, AC-DASH-01 |
-| E2E-04 | User plans meal but does not log nutrition until confirming | AC-MEAL-01, AC-NUT-02/03 |
-| E2E-05 | Registered user signs up and saves data to Firestore | AC-AUTH-02, AC-SEC-01 |
-| E2E-06 | Guest migrates data after signup | AC-AUTH-03 |
-| E2E-07 | User logs out and another user logs in | AC-AUTH-04 |
-| E2E-08 | Student mode generates affordable suggestion | AC-STU-01/02 |
-| E2E-09 | Cook With Me completes a recipe | AC-COOK-01/02/03 |
-| E2E-10 | Dashboard shows real aggregated data | AC-DASH-01/02 |
-| E2E-11 | Direct refresh of all routes works | AC-DEP-01 |
+| E2E-10 | Student mode generates affordable suggestion | AC-STU-01, AC-STU-02 |
+| E2E-11 | Cook With Me completes a recipe | AC-COOK-01, AC-COOK-02, AC-COOK-03 |
+| E2E-12 | Dashboard shows real aggregated data | AC-DASH-01, AC-DASH-02 |
+| E2E-13 | Direct refresh of every route | AC-DEP-01 |
+| E2E-14 | Invalid token on protected endpoint | AC-API-01 |
 
-### 6.7 Responsive and accessibility tests
+---
 
-Manual checks:
+## 17. Responsive testing
 
-- Desktop sidebar and mobile navigation.
-- Forms usable on small screens.
-- No horizontal overflow on major pages.
-- Keyboard navigation through forms and dialogs.
-- Visible focus states.
-- Error messages associated with fields.
-- Status not conveyed by colour alone.
-- Contrast of primary text and warning badges.
-- Screen-reader labels for icon-only controls.
+Test every major page at:
 
-### 6.8 Security tests
+- 375 px mobile width.
+- 768 px tablet width.
+- 1280 px desktop width.
 
-See [SECURITY_CHECKLIST.md](./SECURITY_CHECKLIST.md). Minimum security tests:
+Checks:
 
-- Cross-user Firestore access denial.
-- Invalid Firebase token rejection.
-- Secret scan of repository.
-- Gemini key absence from frontend bundle.
-- Input validation fuzz basics for API fields.
-- CORS origin check.
-- Migration overwrite protection.
-- Logout state clearing.
+| ID | Check | Expected result |
+|---|---|---|
+| RESP-01 | Sidebar/mobile navigation | Correct layout at breakpoint |
+| RESP-02 | Forms | Inputs and errors usable without zoom/overflow |
+| RESP-03 | Meal planner grid | Readable on mobile; no horizontal scroll unless justified |
+| RESP-04 | Charts | Simplify or stack on small screens |
+| RESP-05 | Tables | Convert to cards or remain readable |
+| RESP-06 | Primary actions | Visible and reachable |
+| RESP-07 | Budget/calorie summaries | Prominent on mobile |
+| RESP-08 | Touch targets | At least 44 px for key controls |
 
-### 6.9 Reliability tests
+---
 
-- Guest storage unavailable/full/corrupt.
-- Gemini timeout.
-- Gemini invalid JSON.
-- Fallback dataset missing a match.
-- Firestore write failure and retry.
-- Empty dashboard state.
-- Empty meal plan/grocery list state.
-- Network error with retry action.
+## 18. Accessibility testing
 
-## 7. Acceptance criteria traceability
+Checks:
+
+| ID | Check | Expected result |
+|---|---|---|
+| A11Y-01 | Keyboard navigation | All critical controls reachable |
+| A11Y-02 | Visible focus | Focus ring present |
+| A11Y-03 | Form labels | Every input has a label |
+| A11Y-04 | Error association | Errors linked to fields |
+| A11Y-05 | Icon-only buttons | `aria-label` present |
+| A11Y-06 | Status meaning | Not conveyed by colour alone |
+| A11Y-07 | Contrast | WCAG AA where practical |
+| A11Y-08 | Dialogs | Focus trapped and Escape closes |
+| A11Y-09 | `aria-live` | Async status announced politely |
+| A11Y-10 | Reduced motion | Non-essential animation disabled where applicable |
+
+Automated checks may be used, but manual keyboard testing is required for critical journeys.
+
+---
+
+## 19. Performance testing
+
+Targets are proposed for the MVP and are not measured results.
+
+| ID | Area | Target | Evidence |
+|---|---|---|---|
+| PERF-01 | Initial JS bundle | Proposed <500 KB gzipped where practical | Build output or Lighthouse |
+| PERF-02 | Local page navigation | Under 1 second for cached routes | Browser timing |
+| PERF-03 | Non-AI API response | p95 under 2 seconds in preview | Manual/API logs |
+| PERF-04 | Gemini generation | Explicit timeout; fallback within documented flow | Timeout/fallback test |
+| PERF-05 | Dashboard render | No unbounded list rendering | Code review and browser check |
+| PERF-06 | Guest storage writes | No blocking of main UI for large data | Manual check |
+| PERF-07 | Image/icon payload | No unnecessary large assets | Build review |
+| PERF-08 | Dependency audit | No known critical vulnerabilities at launch | `npm audit` evidence |
+
+---
+
+## 20. Deployment testing
+
+| ID | Test | Expected result |
+|---|---|---|
+| DEP-T-01 | `npm run build` | Build succeeds |
+| DEP-T-02 | `npm run typecheck` | Type check succeeds |
+| DEP-T-03 | Cloudflare Functions deployed | `/api/health` responds on preview |
+| DEP-T-04 | Direct refresh `/dashboard` | SPA fallback serves app |
+| DEP-T-05 | Direct refresh all routes | All planned routes work |
+| DEP-T-06 | Firebase authorised domains | Auth works on preview/production origin |
+| DEP-T-07 | Firestore rules published | Correct rules in correct project |
+| DEP-T-08 | Gemini secret configured | AI endpoint works or falls back safely |
+| DEP-T-09 | Secret scan | Gemini key absent from bundle and Git |
+| DEP-T-10 | Error pages | No stack traces or internal paths |
+| DEP-T-11 | CORS | Only allowed origins accepted |
+| DEP-T-12 | Deployment URL | Recorded only after verification |
+
+---
+
+## 21. Test cases for all seven features
+
+### F1 — AI Recipe Generator
+
+| ID | Test case | Expected result |
+|---|---|---|
+| F1-T01 | Generate with valid ingredients and preferences | Structured recipe returned |
+| F1-T02 | Generate with unknown ingredient | No unsafe allergen claim |
+| F1-T03 | Generate with known allergy | Conflict excluded or replaced |
+| F1-T04 | Invalid Gemini JSON | Fallback or safe error |
+| F1-T05 | Check nutrition and cost | Recalculated locally and labelled estimates |
+| F1-T06 | Save recipe | Persisted via guest storage or Firestore |
+| F1-T07 | Regenerate | New valid result or fallback |
+| F1-T08 | Add to planner | Meal created without duplicate recipe |
+| F1-T09 | Launch Cook With Me | Stored instructions used |
+
+### F2 — Smart Budget Planner
+
+| ID | Test case | Expected result |
+|---|---|---|
+| F2-T01 | Create daily/weekly/monthly budget | Validated and stored |
+| F2-T02 | Grocery estimate | Uses catalogue and labels estimate |
+| F2-T03 | Duplicate ingredients | Combined |
+| F2-T04 | Missing price | Flagged deterministically |
+| F2-T05 | Actual purchase | Expense created with actual price |
+| F2-T06 | Remaining budget | Correct arithmetic |
+| F2-T07 | Over-budget warning | Warning/danger state shown |
+| F2-T08 | Currency mismatch | No invalid cross-currency sum |
+
+### F3 — Nutrition Tracker
+
+| ID | Test case | Expected result |
+|---|---|---|
+| F3-T01 | Set goals | Targets validated and stored |
+| F3-T02 | Manual food log | Created with valid nutrition |
+| F3-T03 | Recipe log after confirmation | Created with calculated nutrition |
+| F3-T04 | Planned meal only | No food log |
+| F3-T05 | Portion change | Nutrition scales correctly |
+| F3-T06 | Daily summary | Updates from logs |
+| F3-T07 | History chart | Uses real logs only |
+| F3-T08 | Invalid nutrition values | Rejected |
+
+### F4 — Weekly Meal Planner
+
+| ID | Test case | Expected result |
+|---|---|---|
+| F4-T01 | Seven-day grid | Correct slots present |
+| F4-T02 | Add/replace/remove meal | State updates correctly |
+| F4-T03 | Change servings | Cost and nutrition recalculate |
+| F4-T04 | Generate weekly plan | Seven-day structure |
+| F4-T05 | Fallback plan | Source labelled fallback |
+| F4-T06 | Grocery integration | Combined list updates |
+| F4-T07 | Complete meal | No food log created |
+
+### F5 — Student Survival Mode
+
+| ID | Test case | Expected result |
+|---|---|---|
+| F5-T01 | Budget preset | Filters/ranks suggestions |
+| F5-T02 | Equipment filter | Unavailable equipment excluded |
+| F5-T03 | Experience filter | Simpler recipes prioritised |
+| F5-T04 | Time filter | Recipes within time limit |
+| F5-T05 | Allergy filter | Known allergens excluded |
+| F5-T06 | Add suggestion to planner | Meal slot populated |
+
+### F6 — Cook With Me
+
+| ID | Test case | Expected result |
+|---|---|---|
+| F6-T01 | Open recipe | Stored steps shown; no Gemini call |
+| F6-T02 | Next/previous step | State updates |
+| F6-T03 | Ingredient checklist | Checked state persists |
+| F6-T04 | Timer start/pause/resume | Timer state correct |
+| F6-T05 | Pause/resume session | Same step and checklist restored |
+| F6-T06 | Completion | Completion screen and status stored |
+
+### F7 — Complete Progress Dashboard
+
+| ID | Test case | Expected result |
+|---|---|---|
+| F7-T01 | Empty dashboard | Empty states, no fake numbers |
+| F7-T02 | Budget card | Reflects real budget/expenses |
+| F7-T03 | Nutrition card | Reflects real food logs |
+| F7-T04 | Meal completion card | Reflects real plan state |
+| F7-T05 | Spending chart | Uses expense records |
+| F7-T06 | Nutrition trend | Uses food logs |
+| F7-T07 | Quick links | Navigate correctly |
+| F7-T08 | Duplicate records check | No dashboard-only authoritative data |
+
+---
+
+## 22. Edge cases
+
+| ID | Edge case | Expected behaviour |
+|---|---|---|
+| EDGE-01 | Empty ingredient input | Validation error; no request sent |
+| EDGE-02 | Invalid ingredient characters/type | Rejected by schema |
+| EDGE-03 | Unknown allergen name | Not treated as safe; warning or registry error |
+| EDGE-04 | Zero quantity | Rejected |
+| EDGE-05 | Negative quantity or budget | Rejected |
+| EDGE-06 | Missing grocery price | Flagged; deterministic total behaviour |
+| EDGE-07 | Currency mismatch | Blocked or warned; no mixed sum |
+| EDGE-08 | Duplicate grocery items | Combined by normalised name and compatible unit |
+| EDGE-09 | Invalid nutrition value | Rejected or recalculated; never trusted blindly |
+| EDGE-10 | API timeout | Retry/fallback/error state |
+| EDGE-11 | Gemini quota exhaustion | Fallback or `AI_QUOTA_EXCEEDED` |
+| EDGE-12 | Firestore permission denial | Safe access message; no crash |
+| EDGE-13 | localStorage unavailable | Warning; app remains usable |
+| EDGE-14 | Migration failure | Guest data preserved; retry available |
+| EDGE-15 | Duplicate migration retry | No duplicate records; no overwrite |
+| EDGE-16 | Corrupt guest JSON | Safe defaults |
+| EDGE-17 | Oversized API request | 413 |
+| EDGE-18 | Invalid JSON body | 400 or 415 |
+| EDGE-19 | Empty dashboard data | Empty state |
+| EDGE-20 | No fallback match | Safe error; no fabricated recipe |
+
+---
+
+## 23. Measurable coverage goals
+
+These are targets for a one-week MVP, not results.
+
+| Area | Goal |
+|---|---|
+| Pure calculation modules | 100% of defined numeric cases pass; 100% branch coverage for critical arithmetic where measurable |
+| Validation schemas | 100% of valid and invalid fixture cases pass |
+| Unit coverage | ≥80% lines/statements for `shared/lib` once it exists |
+| Component coverage | 100% state coverage for loading, error, empty and success on major flows |
+| API coverage | 100% of endpoints have valid, invalid, wrong-method and auth cases |
+| Firestore rules | 100% of DB-R-01 to DB-R-12 pass |
+| Auth flows | 100% of AUTH-T-01 to AUTH-T-12 pass where credentials are available |
+| Fallback triggers | 100% of FB-T-01 to FB-T-10 pass |
+| Feature test cases | 100% of F1–F7 critical cases pass |
+| E2E scenarios | 100% of E2E-01 to E2E-09 pass |
+| Route refresh | 100% of planned routes pass |
+| Responsive | 100% of major pages checked at 375/768/1280 px |
+| Accessibility | No known critical keyboard/label/contrast issues on critical flows |
+| Build | `npm run build` succeeds |
+| Type check | `npm run typecheck` succeeds |
+| Security | No secrets in Git or frontend bundle; cross-user tests pass |
+| Dependency audit | No unresolved critical vulnerabilities at launch |
+
+If any target cannot be met, record it as unmet or blocked rather than lowering the target silently.
+
+---
+
+## 24. Test execution commands and expected evidence
+
+Commands become available only after repository bootstrap and package scripts exist.
+
+| Check | Planned command | Expected evidence |
+|---|---|---|
+| Install dependencies | `npm install` | Command output and `package-lock.json` |
+| Type check | `npm run typecheck` or `npx tsc --noEmit` | Successful command log |
+| Unit tests | `npm run test:unit` or `npx vitest run` | Test summary and failure details if any |
+| Unit coverage | `npm run test:unit:coverage` | Coverage report |
+| Component tests | `npm run test:component` | Test summary |
+| API tests | `npm run test:api` | Test summary and API fixtures |
+| Firestore rules tests | `npm run test:rules` after `npx firebase emulators:start --only auth,firestore` | Rules test output |
+| E2E tests | `npm run test:e2e` or `npx playwright test` | Test report, screenshots/traces on failure |
+| Dependency audit | `npm audit` | Audit result |
+| Production build | `npm run build` | Build log and `dist/` output |
+| Preview server | `npm run preview` | Local URL smoke-test notes |
+| Cloudflare local functions | `<CLOUDFLARE_LOCAL_COMMAND>` | API smoke-test notes |
+| Deployment smoke test | Browser checks on `<PREVIEW_URL>` or `<PRODUCTION_URL>` | Screenshots and route-refresh results |
+| Secret scan | Approved repository scan | Scan result |
+| Accessibility scan | Optional `npx @axe-core/cli <url>` | Report plus manual keyboard notes |
+| Performance check | Browser DevTools or Lighthouse on real URL | Report file or screenshots |
+
+Evidence labels:
+
+- **Pass** — command executed successfully.
+- **Fail** — command executed and failed; failure retained.
+- **Not run** — command was not executed.
+- **Blocked** — missing credentials/configuration prevented execution.
+- **Configured, untested** — configuration exists but no successful verification evidence exists.
+
+---
+
+## 25. Acceptance criteria traceability
+
+Acceptance criterion IDs match `docs/PRD.md`.
 
 | Acceptance criterion | Test IDs |
 |---|---|
-| AC-GEN-01 | E2E-01, component tests |
-| AC-GEN-02 | API-G-01, U schema tests |
-| AC-GEN-03 | U-ALL-01, U-ALL-02, API-G-03 |
-| AC-GEN-04 | API-G-01, API-G-02, E2E-01 |
-| AC-GEN-05 | E2E-01, integration flow 1 |
-| AC-BUD-01 | E2E-02, component tests |
-| AC-BUD-02 | U-CAL-01/02/03, E2E-02 |
-| AC-BUD-03 | E2E-02, E2E-03 |
-| AC-BUD-04 | E2E-03 |
-| AC-NUT-01 | Component tests, E2E-04 |
-| AC-NUT-02 | E2E-04, integration flow 5 |
-| AC-NUT-03 | E2E-04 |
-| AC-NUT-04 | U-NUT-01, E2E-04 |
-| AC-MEAL-01 | E2E-04, component tests |
-| AC-MEAL-02 | Component tests, E2E-04 |
-| AC-MEAL-03 | Integration flow 2/3 |
-| AC-MEAL-04 | API-M-01/02 |
-| AC-STU-01 | E2E-08 |
-| AC-STU-02 | E2E-08, allergy unit tests |
-| AC-COOK-01 | E2E-09 |
-| AC-COOK-02 | E2E-09 |
-| AC-COOK-03 | E2E-09 |
-| AC-DASH-01 | E2E-03, E2E-10 |
-| AC-DASH-02 | E2E-10, code review |
-| AC-AUTH-01 | E2E-01, guest storage tests |
-| AC-AUTH-02 | E2E-05 |
-| AC-AUTH-03 | E2E-06 |
-| AC-AUTH-04 | E2E-07 |
-| AC-SEC-01 | DB-R-01 to DB-R-09 |
-| AC-API-01 | API tests |
-| AC-DEP-01 | E2E-11 |
+| AC-GEN-01 | F1-T01, E2E-01, component tests |
+| AC-GEN-02 | API-G-01, API-G-05, U schema tests, E2E-01 |
+| AC-GEN-03 | U-ALL-01, U-ALL-02, API-G-03, F1-T02, F1-T03 |
+| AC-GEN-04 | API-G-01, API-G-02, FB-T-08, E2E-01, E2E-07 |
+| AC-GEN-05 | F1-T06–F1-T09, E2E-01, E2E-02 |
+| AC-BUD-01 | F2-T01, E2E-04 |
+| AC-BUD-02 | U-CAL-01–U-CAL-04, F2-T02, F2-T03, E2E-03 |
+| AC-BUD-03 | F2-T07, E2E-04 |
+| AC-BUD-04 | F2-T05, E2E-04 |
+| AC-NUT-01 | F3-T01, E2E-05 |
+| AC-NUT-02 | F3-T04, F4-T07, E2E-05 |
+| AC-NUT-03 | F3-T02, F3-T03, E2E-05 |
+| AC-NUT-04 | U-NUT-01, F3-T06, F3-T07, E2E-05 |
+| AC-MEAL-01 | F4-T01, E2E-02 |
+| AC-MEAL-02 | F4-T02, F4-T03, E2E-02 |
+| AC-MEAL-03 | INT-02, INT-03, F4-T06, E2E-03, E2E-04 |
+| AC-MEAL-04 | API-M-01, API-M-02, F4-T04, F4-T05 |
+| AC-STU-01 | F5-T01–F5-T04, E2E-10 |
+| AC-STU-02 | F5-T05, E2E-10, allergy unit tests |
+| AC-COOK-01 | F6-T01, E2E-11 |
+| AC-COOK-02 | F6-T02–F6-T05, E2E-11 |
+| AC-COOK-03 | F6-T06, E2E-11 |
+| AC-DASH-01 | F7-T02–F7-T06, E2E-04, E2E-05, E2E-12 |
+| AC-DASH-02 | F7-T01, F7-T08, E2E-12 |
+| AC-AUTH-01 | G-T-01–G-T-10, E2E-01, E2E-02 |
+| AC-AUTH-02 | AUTH-T-01–AUTH-T-07, E2E-06 |
+| AC-AUTH-03 | MIG-T-01–MIG-T-10, E2E-06 |
+| AC-AUTH-04 | AUTH-T-11, AUTH-T-12, E2E-09 |
+| AC-SEC-01 | DB-R-01–DB-R-12, E2E-08, E2E-09 |
+| AC-API-01 | API tests, AUTH-T-09, AUTH-T-10, E2E-14 |
+| AC-DEP-01 | DEP-T-04, DEP-T-05, E2E-13 |
 
-## 8. Defect severity
+---
+
+## 26. Defect severity
 
 | Severity | Example | Action |
 |---|---|---|
-| Critical | Cross-user data exposure, secret leakage, allergy safety failure | Stop release until fixed |
-| High | Budget/nutrition calculation wrong, migration data loss | Fix before release |
-| Medium | Broken empty state, route error, auth UI issue | Fix if time permits before demo |
-| Low | Visual inconsistency, minor copy issue | Backlog |
+| Critical | Cross-user exposure, secret leak, allergy safety failure, auto-logging eaten food | Stop release until fixed |
+| High | Wrong budget/nutrition calculation, migration data loss, broken core feature | Fix before demo |
+| Medium | Broken empty state, route error, auth UI issue | Fix if time permits |
+| Low | Visual inconsistency or minor copy issue | Backlog |
 
-## 9. Test completion criteria
+---
 
-A phase or release is test-complete when:
+## 27. Evidence log template
 
-1. Planned tests for affected areas are executed.
-2. Results are recorded, including failures.
-3. Critical and high defects are fixed or explicitly accepted by the product owner.
-4. `tsc --noEmit` passes.
-5. `npm run build` passes.
-6. Previous core journeys still pass.
-7. Security-critical checks pass before deployment.
-8. Documentation status labels are updated.
+No results exist yet.
 
-## 10. Evidence log template
-
-No results exist yet. Use this template during development.
-
-| Date | Phase | Command/test | Result | Notes |
+| Date | Phase | Command/test | Result | Evidence |
 |---|---|---|---|---|
-| `<date>` | Bootstrap | `npm install` | `<pass/fail/not run>` | `<note>` |
-| `<date>` | Bootstrap | `npm run typecheck` | `<pass/fail/not run>` | `<note>` |
-| `<date>` | Bootstrap | `npm run build` | `<pass/fail/not run>` | `<note>` |
-| `<date>` | Auth | Firestore rules tests | `<pass/fail/not run>` | `<note>` |
-| `<date>` | Recipe | Gemini fallback test | `<pass/fail/not run>` | `<note>` |
-| `<date>` | Deployment | Production route refresh | `<pass/fail/not run>` | `<note>` |
+| `<date>` | Bootstrap | `npm install` | `<pass/fail/not run/blocked>` | `<log>` |
+| `<date>` | Bootstrap | `npm run typecheck` | `<pass/fail/not run/blocked>` | `<log>` |
+| `<date>` | Unit | `npm run test:unit` | `<pass/fail/not run/blocked>` | `<summary>` |
+| `<date>` | Component | `npm run test:component` | `<pass/fail/not run/blocked>` | `<summary>` |
+| `<date>` | API | `npm run test:api` | `<pass/fail/not run/blocked>` | `<summary>` |
+| `<date>` | Security | Firestore rules tests | `<pass/fail/not run/blocked>` | `<log>` |
+| `<date>` | AI | Gemini fallback test | `<pass/fail/not run/blocked>` | `<log>` |
+| `<date>` | E2E | `npm run test:e2e` | `<pass/fail/not run/blocked>` | `<report>` |
+| `<date>` | Build | `npm run build` | `<pass/fail/not run/blocked>` | `<log>` |
+| `<date>` | Deployment | Route refresh on real URL | `<pass/fail/not run/blocked>` | `<screenshot>` |
 
-## 11. Rules for reporting results
+---
+
+## 28. Rules for reporting results
 
 - Write **Pass** only after successful execution.
 - Write **Fail** with failure details.
 - Write **Not run** when no execution occurred.
-- Write **Blocked** when credentials/configuration are missing.
+- Write **Blocked** when credentials or configuration are missing.
 - Never infer success from code presence.
 - Never label an endpoint, integration or deployment tested without evidence.
+- Never hardcode fake test success.
+- Update this document with real evidence only after execution.
+
+---
+
+## 29. Final definition-of-done checklist
+
+A task or release is done only when every applicable item is true:
+
+- [ ] Functionality is implemented.
+- [ ] TypeScript checks passed.
+- [ ] Relevant tests executed.
+- [ ] Unit, component, API and E2E evidence recorded where applicable.
+- [ ] Firestore rules tests executed for private data and catalogue access.
+- [ ] Fallback behaviour executed with forced Gemini failure.
+- [ ] Migration tests executed, including duplicate retry and failure preservation.
+- [ ] No planned meal automatically created a food log in tested flows.
+- [ ] Build successful.
+- [ ] Errors found during checks are fixed or explicitly accepted.
+- [ ] Documentation updated to match implementation.
+- [ ] No secrets, private records or fake data found in reviewed outputs.
+- [ ] Responsive and accessibility checks completed for critical flows.
+- [ ] Deployment smoke tests executed if deployment was performed.
+- [ ] No known critical regressions.
+- [ ] Evidence labels are honest: Pass, Fail, Not run, Blocked or Configured/untested.
+- [ ] Status labels in documentation updated only after verification.
