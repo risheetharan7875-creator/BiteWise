@@ -1,82 +1,291 @@
 # BiteWise Design System
 
-Status: **Written**. Design tokens are **Adopted proposals** based on the project discussion and Master Prompt requirement to define a consistent brand. No UI is implemented yet.  
-Last reviewed: 2026-12-01
+Status: **Written**. Visual tokens are **Adopted proposals** for implementation. No UI has been implemented or visually verified yet.  
+Last reviewed: 2026-12-01  
+Source of truth: BiteWise Master Prompt, project discussion and `docs/PRD.md`.
+
+This document defines the single visual language for every BiteWise page. Every feature must use these tokens and components. Do not randomly choose different styles for individual features.
+
+---
 
 ## 1. Brand identity
 
 Product name: **BiteWise**  
 Tagline: **Eat Smart. Spend Less.**  
-Personality: friendly, intelligent, practical, trustworthy and student-friendly.
+Product category: AI-powered food, meal-planning and budgeting application.
 
-The app should feel like a real consumer food-tech product, not a basic student CRUD assignment. It should communicate:
+Brand identity statement:
 
-- Smart decision-making.
-- Affordability without feeling cheap.
-- Fresh food and balanced nutrition.
-- Calm guidance rather than overwhelming data.
-- Trust through clear estimates, sources and warnings.
+> BiteWise is a friendly but professional food-planning companion that helps students and everyday users make smarter choices about what they cook, what they spend and what they eat.
 
-### Brand direction
+The identity combines:
 
-| Element | Decision | Status |
+- Food warmth: cream, green and fresh lime.
+- Practical intelligence: clean layouts and clear data.
+- Trust: honest estimates, visible sources and calm warnings.
+- Student friendliness: simple language, lightweight interactions and non-intimidating visuals.
+
+The app should look like a real consumer food-tech product, not a basic university CRUD project.
+
+### Brand rationale before application
+
+| Brand element | Proposed choice | Rationale |
 |---|---|---|
-| Primary colour | Forest green | Adopted proposal |
-| Secondary colour | Warm cream | Adopted proposal |
-| Accent colour | Fresh lime | Adopted proposal |
-| Visual metaphor | Leaf, bowl, plate, simple food geometry | Adopted proposal |
-| Tone | Practical and encouraging | Adopted proposal |
-| Imagery | Real food photography or simple original illustrations | Adopted proposal |
+| Primary colour | Forest green | Suggests food, growth, balance and trust without feeling clinical |
+| Secondary surface | Warm cream | Feels homely and student-friendly while softer than pure white |
+| Accent | Fresh lime | Communicates freshness and smart recommendations; used sparingly |
+| Text | Dark green-black | Strong readability with a food/natural feel |
+| Visual metaphor | Leaf, bowl, plate and simple food geometry | Immediately communicates meal planning |
+| Tone | Calm, practical, encouraging | Supports budgeting and nutrition decisions without shame or pressure |
 
-## 2. Colour tokens
+---
 
-These tokens should be mapped to Tailwind theme variables and shadcn/ui CSS variables.
+## 2. Brand personality
 
-### 2.1 Core palette
+BiteWise should feel:
 
-| Token | Hex | Use |
-|---|---|---|
-| `brand.primary` | `#1B4332` | Main buttons, primary navigation accent, headings |
-| `brand.primaryHover` | `#163827` | Hover state for primary actions |
-| `brand.secondary` | `#FFF8ED` | Warm page background and soft surfaces |
-| `brand.accent` | `#A3E635` | Highlights, badges, small accents |
-| `brand.accentHover` | `#8FCC28` | Hover state for accent elements |
-| `ink.default` | `#17201B` | Primary text |
-| `ink.muted` | `#66736B` | Secondary text |
-| `surface.card` | `#FFFFFF` | Cards and dialogs |
-| `surface.subtle` | `#F4F7F2` | Muted backgrounds and table stripes |
-| `border.default` | `#DDE5DC` | Borders and dividers |
-| `status.success` | `#2F7D4F` | Success messages |
-| `status.warning` | `#B7791F` | Budget warnings and estimates |
-| `status.danger` | `#B42318` | Errors and allergy warnings |
-| `status.info` | `#2563EB` | Informational notes |
+| Trait | How it appears in UI |
+|---|---|
+| Friendly | Warm surfaces, plain-language labels, encouraging empty states |
+| Modern | Clean cards, generous spacing, consistent iconography |
+| Clean | Limited palette, restrained shadows, clear hierarchy |
+| Trustworthy | Source labels, estimate labels, honest warnings, no fake data |
+| Accessible | Strong contrast, visible focus, readable type |
+| Food-focused | Food imagery, green/cream palette, ingredient-oriented components |
+| Student-friendly | Simple forms, budget-first language, low-friction guest mode |
+| Professional | Consistent layout, predictable interactions, no gimmicks |
 
-### 2.2 Usage rules
+BiteWise must not feel:
 
-- Use forest green for primary actions and active navigation.
-- Use lime sparingly for highlights; do not use it for body text.
-- Use warm cream for page background, not for dense data surfaces.
-- Use red/orange consistently for warnings and allergy-related information.
-- Do not rely on colour alone; pair status colours with icons and text labels.
+- Clinical like a medical app.
+- Gamified like a diet challenge.
+- Cheap like a discount coupon site.
+- Overly technical like a developer tool.
+- Misleading like a live grocery price comparison service.
 
-### 2.3 Proposed shadcn/ui variable mapping
+---
+
+## 3. Design principles
+
+1. **Clarity before decoration** — users must understand cost, nutrition and safety quickly.
+2. **One system everywhere** — all pages use the same tokens and components.
+3. **Honest data** — estimates, sources and fallback labels are always visible where relevant.
+4. **Calm guidance** — the app helps users decide without overwhelming them.
+5. **Accessible by default** — keyboard, contrast and mobile behaviour are built in.
+6. **Reuse over reinvention** — shared components are preferred over page-specific styles.
+7. **Mobile-first practicality** — students will use the app on phones.
+8. **Progressive disclosure** — show the most important information first.
+9. **No fake success** — do not display invented charts or completed states.
+10. **Consistent feedback** — every meaningful action has a visible, honest response.
+
+---
+
+## 4. Primary colour palette
+
+Forest green is the primary brand colour. It is used for primary actions, active navigation, key headings and brand marks.
+
+| Token | Hex | Tailwind name | Use |
+|---|---|---|---|
+| `primary.900` | `#123627` | `primary-900` | Deepest brand accent, selected text backgrounds |
+| `primary.800` | `#1B4332` | `primary-800` | Primary buttons, brand header, active navigation |
+| `primary.700` | `#245842` | `primary-700` | Primary hover |
+| `primary.600` | `#2D6A4F` | `primary-600` | Links, secondary emphasis |
+| `primary.100` | `#D8EBE2` | `primary-100` | Selected rows, soft green surfaces |
+| `primary.50` | `#EFF7F3` | `primary-50` | Subtle page sections and hover backgrounds |
+
+Usage:
+
+- Use `primary.800` for the main call to action on each page.
+- Use `primary.700` on hover.
+- Use `primary.600` for links and inline emphasis.
+- Use `primary.100` and `primary.50` for selected or quiet surfaces.
+
+---
+
+## 5. Secondary colour palette
+
+Warm cream and fresh lime support the primary green.
+
+| Token | Hex | Tailwind name | Use |
+|---|---|---|---|
+| `secondary.cream` | `#FFF8ED` | `cream` | Page background |
+| `secondary.lime` | `#A3E635` | `lime` | Accent badges, small highlights |
+| `secondary.limeDark` | `#7CB518` | `lime-dark` | Lime hover, accent borders |
+| `secondary.mint` | `#D9F2E6` | `mint` | Nutrition/success-adjacent soft surfaces |
+| `secondary.peach` | `#FFE3C2` | `peach` | Warm promotional or tip surfaces |
+
+Usage:
+
+- Use cream as the global app background.
+- Use lime sparingly; never for body text.
+- Use dark text on lime surfaces.
+- Use mint for calm positive highlights, not as a replacement for semantic success.
+- Use peach for tips and guidance, not errors.
+
+---
+
+## 6. Neutral colours
+
+Neutral colours provide structure and readability.
+
+| Token | Hex | Tailwind name | Use |
+|---|---|---|---|
+| `neutral.ink` | `#17201B` | `ink` | Primary text |
+| `neutral.muted` | `#66736B` | `muted` | Secondary text |
+| `neutral.subtle` | `#8A968E` | `subtle` | Captions and disabled-like text |
+| `neutral.surface` | `#FFFFFF` | `surface` | Cards, dialogs, inputs |
+| `neutral.canvas` | `#F4F7F2` | `canvas` | Muted content background |
+| `neutral.border` | `#DDE5DC` | `border-soft` | Borders and dividers |
+| `neutral.borderStrong` | `#BFC9BF` | `border-strong` | Stronger input borders |
+
+Usage:
+
+- Use `ink` for headings and body text.
+- Use `muted` for supporting text.
+- Use `border-soft` for most card/input borders.
+- Use `border-strong` only where a boundary needs more emphasis.
+
+---
+
+## 7. Semantic colours
+
+Semantic colours communicate status and must always be paired with text or icons.
+
+| Token | Hex | Tailwind name | Use |
+|---|---|---|---|
+| `success.600` | `#2F7D4F` | `success` | Saved, completed, within budget |
+| `success.50` | `#E8F5EC` | `success-bg` | Success alert background |
+| `warning.600` | `#B7791F` | `warning` | Estimates, budget warnings |
+| `warning.50` | `#FFF4D6` | `warning-bg` | Warning alert background |
+| `danger.600` | `#B42318` | `danger` | Errors, allergy danger, over budget |
+| `danger.50` | `#FDECEA` | `danger-bg` | Error alert background |
+| `info.600` | `#2563EB` | `info` | Informational notes |
+| `info.50` | `#EAF2FF` | `info-bg` | Info alert background |
+
+Semantic rules:
+
+- Allergy conflicts use `danger`, never `warning` alone.
+- Estimated prices use `warning` styling with the word “Estimated”.
+- Budget overrun uses `danger`.
+- Budget nearing limit uses `warning`.
+- Fallback source uses `info` or neutral styling, never success.
+- Success is reserved for completed user actions or safe states.
+
+---
+
+## 8. Colour usage rules
+
+- Never rely on colour alone to communicate meaning.
+- Use primary green for the single most important action in a view.
+- Use lime only for small highlights and badges.
+- Use cream for page background, white for content surfaces.
+- Use semantic colours consistently across all features.
+- Keep body text on surfaces with sufficient contrast.
+- Use text labels such as “Estimated”, “Fallback”, “Saved” and “Over budget”.
+- Do not create feature-specific colours.
+
+### Tailwind token implementation
+
+```ts
+// tailwind.config.ts — proposed token structure
+export default {
+  theme: {
+    extend: {
+      colors: {
+        primary: {
+          50: "#EFF7F3",
+          100: "#D8EBE2",
+          600: "#2D6A4F",
+          700: "#245842",
+          800: "#1B4332",
+          900: "#123627",
+        },
+        cream: "#FFF8ED",
+        lime: {
+          DEFAULT: "#A3E635",
+          dark: "#7CB518",
+        },
+        mint: "#D9F2E6",
+        peach: "#FFE3C2",
+        ink: "#17201B",
+        muted: "#66736B",
+        subtle: "#8A968E",
+        surface: "#FFFFFF",
+        canvas: "#F4F7F2",
+        "border-soft": "#DDE5DC",
+        "border-strong": "#BFC9BF",
+        success: {
+          DEFAULT: "#2F7D4F",
+          bg: "#E8F5EC",
+        },
+        warning: {
+          DEFAULT: "#B7791F",
+          bg: "#FFF4D6",
+        },
+        danger: {
+          DEFAULT: "#B42318",
+          bg: "#FDECEA",
+        },
+        info: {
+          DEFAULT: "#2563EB",
+          bg: "#EAF2FF",
+        },
+      },
+      fontFamily: {
+        sans: ["Inter", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+      },
+      spacing: {
+        0: "0px",
+        px: "1px",
+        0.5: "2px",
+        1: "4px",
+        1.5: "6px",
+        2: "8px",
+        3: "12px",
+        4: "16px",
+        5: "20px",
+        6: "24px",
+        8: "32px",
+        10: "40px",
+        12: "48px",
+        16: "64px",
+      },
+      borderRadius: {
+        sm: "6px",
+        md: "10px",
+        lg: "14px",
+        xl: "20px",
+        "2xl": "28px",
+        full: "9999px",
+      },
+      boxShadow: {
+        card: "0 1px 2px rgba(23,32,27,0.05), 0 6px 18px rgba(23,32,27,0.06)",
+        raised: "0 8px 24px rgba(23,32,27,0.10)",
+        dialog: "0 20px 60px rgba(23,32,27,0.18)",
+      },
+    },
+  },
+};
+```
+
+### Proposed shadcn/ui CSS variables
 
 ```css
 :root {
-  --background: 60 100% 96%; /* warm cream approximation */
-  --foreground: 150 20% 11%; /* ink */
+  --background: 53 100% 97%;   /* cream */
+  --foreground: 151 16% 11%;   /* ink */
   --card: 0 0% 100%;
-  --card-foreground: 150 20% 11%;
+  --card-foreground: 151 16% 11%;
   --popover: 0 0% 100%;
-  --popover-foreground: 150 20% 11%;
-  --primary: 151 43% 18%; /* forest green */
+  --popover-foreground: 151 16% 11%;
+  --primary: 151 43% 18%;      /* forest green */
   --primary-foreground: 0 0% 100%;
   --secondary: 120 20% 95%;
-  --secondary-foreground: 150 20% 11%;
+  --secondary-foreground: 151 16% 11%;
   --muted: 120 20% 95%;
   --muted-foreground: 140 6% 43%;
-  --accent: 84 78% 55%; /* lime */
-  --accent-foreground: 150 25% 12%;
+  --accent: 84 78% 55%;        /* lime */
+  --accent-foreground: 151 25% 12%;
   --destructive: 4 70% 43%;
   --destructive-foreground: 0 0% 100%;
   --border: 120 15% 87%;
@@ -86,246 +295,665 @@ These tokens should be mapped to Tailwind theme variables and shadcn/ui CSS vari
 }
 ```
 
-Exact HSL values should be verified for contrast during implementation.
+Contrast must be verified during implementation, especially for accent and semantic background combinations.
 
-## 3. Typography
+---
 
-| Role | Font | Size | Weight | Use |
-|---|---|---|---|---|
-| Display | Inter or system sans | 32–40 px | 700 | Landing hero, page titles |
-| H1 | Inter or system sans | 28–32 px | 700 | Main page headings |
-| H2 | Inter or system sans | 20–24 px | 650 | Section headings |
-| H3 | Inter or system sans | 16–20 px | 600 | Card headings |
-| Body | Inter or system sans | 14–16 px | 400 | Paragraphs and forms |
-| Caption | Inter or system sans | 12–13 px | 500 | Metadata and labels |
-| Numeric | Inter or system sans with tabular numerals | 14–28 px | 600–700 | Budget, price and nutrition values |
+## 9. Typography
+
+Font family:
+
+- Preferred: Inter.
+- Fallback: system UI sans-serif stack.
+- Avoid multiple font families across features.
 
 Typography rules:
 
-- Use tabular numerals for money and nutrition numbers.
-- Keep line length comfortable for body text.
-- Avoid all-caps except short labels.
-- Use sentence case for buttons and headings.
+- Use sentence case for headings and buttons.
+- Use tabular numerals for money, dates and nutrition numbers.
+- Keep body text between 14 px and 16 px.
+- Avoid long paragraphs in dense dashboard cards.
+- Use semibold for labels that need emphasis.
 
-## 4. Spacing scale
+---
 
-Use a consistent 4px-based scale.
+## 10. Font hierarchy
 
-| Token | Value | Typical use |
+| Level | Token | Use |
 |---|---|---|
-| `space-1` | 4 px | Icon gaps |
-| `space-2` | 8 px | Small gaps |
-| `space-3` | 12 px | Form spacing |
+| Display | `text-display` | Welcome hero and marketing headline |
+| H1 | `text-h1` | Main page title |
+| H2 | `text-h2` | Major section heading |
+| H3 | `text-h3` | Card or subsection heading |
+| H4 | `text-h4` | Small group heading |
+| Body | `text-body` | Main content |
+| Body small | `text-body-sm` | Secondary paragraphs |
+| Label | `text-label` | Form labels and table headers |
+| Caption | `text-caption` | Metadata, timestamps and footnotes |
+| Numeric large | `text-number-lg` | Dashboard figures and budget totals |
+| Numeric medium | `text-number-md` | Card values and chart labels |
+
+---
+
+## 11. Font sizes and weights
+
+| Token | Size | Line height | Weight | Example use |
+|---|---:|---:|---:|---|
+| `text-display` | 40 px | 48 px | 700 | Landing hero |
+| `text-h1` | 32 px | 40 px | 700 | Page title |
+| `text-h2` | 24 px | 32 px | 650 | Section heading |
+| `text-h3` | 20 px | 28 px | 600 | Card heading |
+| `text-h4` | 16 px | 24 px | 600 | Small heading |
+| `text-body` | 16 px | 24 px | 400 | Paragraph |
+| `text-body-sm` | 14 px | 20 px | 400 | Secondary text |
+| `text-label` | 14 px | 20 px | 500–600 | Form labels |
+| `text-caption` | 12 px | 16 px | 500 | Metadata |
+| `text-number-lg` | 28–32 px | 36 px | 700 | Remaining budget |
+| `text-number-md` | 18–20 px | 28 px | 650 | Stat card values |
+
+Weight scale:
+
+- 400: body copy.
+- 500: labels and metadata.
+- 600: subheadings and active navigation.
+- 650/700: page headings and key numbers.
+
+---
+
+## 12. Spacing scale
+
+Use the 4 px-based scale in the Tailwind token block.
+
+| Token | Value | Use |
+|---|---:|---|
+| `space-1` | 4 px | Icon/text gap |
+| `space-2` | 8 px | Chip padding and tight gaps |
+| `space-3` | 12 px | Form field spacing |
 | `space-4` | 16 px | Card padding |
 | `space-5` | 20 px | Section spacing |
 | `space-6` | 24 px | Page block spacing |
 | `space-8` | 32 px | Major section spacing |
 | `space-10` | 40 px | Landing sections |
 | `space-12` | 48 px | Large vertical rhythm |
+| `space-16` | 64 px | Hero and landing separation |
 
-## 5. Radius, shadows and borders
+Spacing rules:
+
+- Use multiples of 4 px.
+- Keep consistent card padding: 16–24 px.
+- Keep form field vertical spacing at 12–16 px.
+- Use 24 px between dashboard cards on desktop.
+- Use 16 px between stacked cards on mobile.
+
+---
+
+## 13. Layout system
+
+Desktop layout:
+
+- Left sidebar navigation.
+- Top header with page title, guest/account status and primary action.
+- Content area with maximum width around 1200–1400 px.
+- 12-column conceptual grid.
+- Cards typically span 3, 4, 6 or 12 columns.
+
+Tablet layout:
+
+- Collapsible or icon-only sidebar.
+- Two-column grids where useful.
+- Forms may use two columns for short fields.
+
+Mobile layout:
+
+- Single-column content.
+- Bottom navigation or top app bar with menu.
+- Sticky primary action where useful.
+- Cards stacked vertically.
+
+Page structure:
+
+1. `AppShell`
+2. `PageHeader`
+3. Primary content region
+4. Supporting cards or tables
+5. Feedback area for alerts/toasts
+
+---
+
+## 14. Responsive breakpoints
+
+| Breakpoint | Width | Layout behaviour |
+|---|---:|---|
+| `sm` | 640 px | Small phones and large phones landscape |
+| `md` | 768 px | Tablets; two-column forms may appear |
+| `lg` | 1024 px | Desktop sidebar appears |
+| `xl` | 1280 px | Full dashboard grid |
+| `2xl` | 1536 px | Wide desktop, constrained content width |
+
+Rules:
+
+- Design mobile first.
+- Do not rely on hover for essential actions.
+- Collapse dense tables into cards on small screens.
+- Keep primary budget/nutrition numbers visible without horizontal scrolling.
+- Test every page at 375 px, 768 px and 1280 px widths where practical.
+
+---
+
+## 15. Border-radius scale
 
 | Token | Value | Use |
+|---|---:|---|
+| `rounded-sm` | 6 px | Inputs, small badges |
+| `rounded-md` | 10 px | Buttons, chips |
+| `rounded-lg` | 14 px | Cards |
+| `rounded-xl` | 20 px | Dialogs, hero cards |
+| `rounded-2xl` | 28 px | Large marketing panels |
+| `rounded-full` | 9999 px | Pills, avatars, progress dots |
+
+Rules:
+
+- Use `rounded-lg` for most cards.
+- Use `rounded-full` for status pills and avatars.
+- Do not mix sharp and heavily rounded surfaces in the same component group.
+
+---
+
+## 16. Shadows
+
+| Token | CSS value | Use |
 |---|---|---|
-| `radius.sm` | 6 px | Inputs and small badges |
-| `radius.md` | 10 px | Buttons and chips |
-| `radius.lg` | 14 px | Cards |
-| `radius.xl` | 20 px | Dialogs and hero cards |
-| `radius.full` | 9999 px | Pills and avatars |
-| `shadow.card` | subtle soft shadow | Cards |
-| `shadow.dialog` | stronger soft shadow | Dialogs and popovers |
+| `shadow-none` | none | Flat secondary surfaces |
+| `shadow-card` | soft small shadow | Standard cards |
+| `shadow-raised` | medium soft shadow | Hover cards and dropdowns |
+| `shadow-dialog` | strong soft shadow | Modals and popovers |
 
-Border width should usually be 1px using `border.default`. Avoid heavy borders.
+Rules:
 
-## 6. Layout system
+- Use shadows to establish hierarchy, not decoration.
+- Do not use heavy dark shadows.
+- Interactive cards may move from `shadow-card` to `shadow-raised` on hover.
+- Focus is shown with ring colour, not shadow.
 
-### 6.1 Desktop
+---
 
-- Left sidebar for main navigation.
-- Top header with page title, guest/account state and quick actions.
-- Content area with max width around 1200–1400 px.
-- Use a 12-column conceptual grid; cards typically span 3, 4, 6 or 12 columns.
+## 17. Icons
 
-### 6.2 Mobile
+Use **Lucide React** only.
 
-- Bottom navigation or top app bar with menu.
-- Single-column content.
-- Sticky primary actions where useful.
-- Forms stacked vertically.
-- Tables converted to cards where horizontal scrolling would be poor.
+| Context | Size | Stroke weight |
+|---|---:|---:|
+| Inline text | 14–16 px | 1.75–2 |
+| Buttons | 16–18 px | 2 |
+| Card headers | 20 px | 1.75–2 |
+| Empty states | 32–48 px | 1.5–1.75 |
 
-### 6.3 Main navigation
+Icon rules:
 
-Planned primary routes:
+- Use consistent icons for repeated concepts: leaf for nutrition, wallet for budget, calendar for planner, chef hat for cooking.
+- Always label icon-only buttons with `aria-label`.
+- Do not use emoji as functional interface icons.
+- Do not use different icon libraries per feature.
+- Pair status icons with text.
 
-- Dashboard
-- Recipes
-- Budget
-- Nutrition
-- Meal Planner
-- Student Mode
-- Cook With Me entry through selected recipe
+---
 
-Public routes:
+## 18. Buttons
 
-- `/`
-- `/login`
-- `/signup`
+Variants:
 
-## 7. Component system
+| Variant | Use | Style direction |
+|---|---|---|
+| Primary | Main action on the page | Forest green background, white text |
+| Secondary | Alternative action | Mint/primary-100 background, dark green text |
+| Outline | Lower-emphasis action | Transparent background, soft border |
+| Ghost | Navigation or toolbar action | Transparent, subtle hover background |
+| Accent | Special highlight | Lime background, dark ink text |
+| Destructive | Delete or irreversible action | Danger red background |
+| Link | Inline navigation | Primary green underlined on hover |
 
-### 7.1 Common components
+Sizes:
 
-| Component | Purpose |
+| Size | Height | Use |
+|---|---:|---|
+| Small | 32 px | Dense cards and tables |
+| Medium | 40 px | Standard forms |
+| Large | 48 px | Hero and primary actions |
+| Icon | 36–40 px | Icon-only controls |
+
+Button content:
+
+- Use sentence case.
+- Use a verb: “Generate recipe”, “Save plan”, “Add expense”.
+- Use an icon only when it adds clarity.
+- Show loading text such as “Generating…” during async work.
+
+---
+
+## 19. Inputs
+
+Input rules:
+
+- Every input must have a visible label.
+- Placeholders are examples, not labels.
+- Helper text appears below the input.
+- Error text appears below the field with an error icon.
+- Use `rounded-md`, 1 px border and 40 px height for standard inputs.
+- Use 16 px font size on mobile to prevent zoom.
+- Preserve entered values after validation failure.
+
+Input states:
+
+- Default: white surface, soft border.
+- Hover: slightly stronger border.
+- Focus: primary ring and darker border.
+- Filled: value visible with clear label.
+- Error: danger border, danger icon and message.
+- Disabled: muted background, reduced opacity, not focusable.
+- Loading: read-only with inline spinner if validation/search is running.
+
+---
+
+## 20. Selectors
+
+Selector types:
+
+- Select dropdown.
+- Checkbox group for ingredients, allergies and preferences.
+- Radio group for mutually exclusive choices.
+- Switch for boolean settings.
+- Chip selector for ingredients/tags.
+- Segmented control for small fixed choices such as daily/weekly/monthly.
+
+Rules:
+
+- Selected state must use more than colour: checkmark, fill or border change.
+- Checkbox/radio touch targets should be at least 44 px on mobile.
+- Ingredient chips must support add and remove.
+- Grouped selectors need a group label.
+- Disabled options must explain why where possible.
+
+---
+
+## 21. Cards
+
+Card structure:
+
+- Header: title, optional icon and action.
+- Content: primary data or form.
+- Footer: secondary action or metadata.
+
+Card rules:
+
+- Use `bg-surface`, `border-border-soft`, `rounded-lg` and `shadow-card`.
+- Use 16–24 px padding.
+- Use `text-h3` for card titles.
+- Use `text-caption` for metadata.
+- Only interactive cards get hover and focus states.
+- Do not make entire cards clickable if they contain nested buttons.
+
+Examples:
+
+- Recipe card.
+- Stat card.
+- Meal slot card.
+- Student preset card.
+- Dashboard chart card.
+
+---
+
+## 22. Modals
+
+Use modals for:
+
+- Confirming destructive actions.
+- Guest-to-account migration consent.
+- Important forms that need focus.
+- Detailed recipe or meal edit views where a page would be excessive.
+
+Rules:
+
+- Use overlay with reduced opacity.
+- Use `rounded-xl`, `shadow-dialog`.
+- Trap focus inside the modal.
+- Close with Escape and a visible close button.
+- Confirm button uses primary or destructive variant depending on action.
+- Never use a modal for routine navigation.
+- Do not stack multiple modals.
+
+---
+
+## 23. Navigation
+
+Navigation types:
+
+- Public top navigation on welcome/login/signup.
+- Sidebar navigation in the authenticated or guest app shell.
+- Bottom navigation on mobile.
+- In-page tabs for secondary navigation within a feature, where useful.
+
+Rules:
+
+- Active route uses primary green background tint, icon and text colour.
+- Navigation labels stay consistent: Dashboard, Recipes, Budget, Nutrition, Meal Planner, Student Mode.
+- Cook With Me is reached through a recipe, not a generic empty page.
+- Navigation must work after direct refresh.
+- No navigation item may be a placeholder.
+
+---
+
+## 24. Sidebar
+
+Desktop sidebar:
+
+| Element | Rule |
 |---|---|
-| `AppShell` | Sidebar/header/content layout |
-| `PageHeader` | Title, description and primary action |
-| `Card` | Surface for related content |
-| `StatCard` | Numeric summary with label and delta/context |
-| `Badge` | Source, status, tag or dietary label |
-| `Alert` | Info, success, warning and error feedback |
-| `EmptyState` | No data with helpful next action |
-| `LoadingState` | Skeleton or spinner with context |
-| `ErrorState` | Failure explanation and retry action |
-| `ConfirmDialog` | Destructive or important confirmation |
-| `ProgressRing` | Daily goal or completion progress |
-| `ProgressBar` | Linear progress for budgets or goals |
+| Width | About 240–260 px |
+| Background | White or primary-50 surface |
+| Border | Right border using `border-soft` |
+| Logo | BiteWise brand mark at top |
+| Groups | Main features, then quick links |
+| Active item | Primary-100 background, primary-800 text/icon |
+| Hover | Canvas or primary-50 background |
+| Collapsed state | Icon-only with tooltips |
 
-### 7.2 Form components
+Mobile:
 
-Built with React Hook Form and Zod, styled with shadcn/ui primitives:
+- Replace sidebar with bottom navigation or a drawer.
+- Keep no more than five primary bottom items.
+- Put remaining routes in a “More” menu if needed.
 
-- Input
-- Textarea
-- Select
-- Checkbox group
-- Radio group
-- Switch
-- Slider where useful
-- Date picker or native date input
-- FormField with inline validation message
-- Ingredient selector with add/remove chips
+---
 
-Validation display rules:
+## 25. Tables
 
-- Show errors near the field.
-- Use text plus icon, not red border alone.
-- Preserve user input after validation failure.
-- Disable submit only when appropriate; otherwise let Zod explain the issue.
+Desktop table rules:
 
-### 7.3 Feature-specific components
+- Use sticky header for long tables.
+- Use `border-soft` row dividers.
+- Use subtle zebra striping only if it improves scanning.
+- Align numeric columns right.
+- Use tabular numerals.
+- Show status badges instead of raw boolean values.
+- Provide row actions in a consistent final column.
 
-| Area | Components |
+Mobile table rules:
+
+- Convert rows into stacked cards.
+- Keep label/value pairs readable.
+- Avoid horizontal scrolling unless unavoidable.
+
+Tables used for:
+
+- Grocery list.
+- Expense history.
+- Nutrition history.
+- Saved recipes.
+
+---
+
+## 26. Charts
+
+Charts use Recharts and must show real data only.
+
+Chart palette order:
+
+1. `primary.800` — main series.
+2. `secondary.lime` — secondary series.
+3. `primary.600` — comparison series.
+4. `warning.600` — budget threshold.
+5. `danger.600` — over-budget series.
+
+Rules:
+
+- Use chart cards with title, subtitle and time range.
+- Show units in axis labels or legend, for example RM or kcal.
+- Use tooltips with clear labels.
+- Avoid too many gridlines.
+- Do not use gradients unless they improve readability.
+- Provide an empty chart state when no data exists.
+- Never display fake charts as real data.
+
+---
+
+## 27. Badges
+
+Badge types:
+
+| Type | Style | Example |
+|---|---|---|
+| Source | Info or neutral | `Gemini generated`, `Fallback recipe`, `Manual entry` |
+| Estimate | Warning background with text | `Estimated price` |
+| Status | Semantic colour plus text | `Saved`, `Over budget`, `Completed` |
+| Diet/allergy | Neutral or mint | `Vegetarian`, `Halal`, `Dairy-free` |
+| Allergy danger | Danger background plus icon | `Contains peanut` |
+
+Rules:
+
+- Use short labels.
+- Use icons where meaning improves safety.
+- Do not use a green badge for `fallback`.
+- Do not use badges as the only source of critical information.
+
+---
+
+## 28. Alerts
+
+Alert variants:
+
+| Variant | Use | Style |
+|---|---|---|
+| Info | Guidance or migration prompt | Info background, info icon |
+| Success | Confirmed save/completion | Success background, check icon |
+| Warning | Estimated price, nearing budget | Warning background, triangle icon |
+| Error | Failed request, validation, over budget | Danger background, alert icon |
+
+Rules:
+
+- Include a title and message.
+- Use plain language.
+- Dismissible for non-critical alerts.
+- Persistent inline alerts for form errors.
+- Provide retry action for errors where possible.
+- Never rely on colour alone.
+
+---
+
+## 29. Progress indicators
+
+Types:
+
+- Linear progress bar for budgets and macro targets.
+- Circular progress ring for daily calories or meal completion.
+- Step progress for Cook With Me.
+- Checklist progress for cooking ingredients.
+
+Rules:
+
+- Always show numeric label, for example `RM 30 of RM 80`.
+- Over-budget progress uses danger colour and explicit “Over budget” text.
+- Macro progress uses semantic restraint; do not imply medical precision.
+- Step progress shows current step and total steps.
+- Use `aria-valuenow`, `aria-valuemin` and `aria-valuemax` where applicable.
+
+---
+
+## 30. Loading states
+
+Loading patterns:
+
+| Context | Pattern |
 |---|---|
-| Recipes | RecipeCard, RecipeDetail, IngredientList, NutritionBreakdown, SourceBadge |
-| Budget | BudgetSummary, GroceryList, PurchaseRow, BudgetWarning, SpendingChart |
-| Nutrition | MacroProgress, FoodLogForm, DailySummary, NutritionTrendChart |
-| Meal planner | WeekGrid, MealSlot, MealCard, ServingControl |
-| Student mode | StudentPresetCard, EquipmentSelector, ExperienceSelector |
-| Cooking | StepCard, IngredientChecklist, CookingTimer, CompletionScreen |
-| Dashboard | DashboardOverview, QuickLinks, ChartCards |
+| Page load | Skeleton matching final layout |
+| Button action | Inline spinner and loading label |
+| Inline search | Small spinner or skeleton rows |
+| Modal action | Disabled confirm button with spinner |
+| Chart/data load | Placeholder card with skeleton bars |
 
-## 8. Component states
+Rules:
 
-Every interactive component should define these states:
+- Preserve layout to avoid jumping.
+- Do not block the whole app for small actions.
+- Show what is loading where possible.
+- Disable duplicate submissions.
+- Loading must be announced politely where appropriate.
 
-| State | Requirement |
-|---|---|
-| Default | Normal usable state |
-| Hover | Pointer feedback for actionable elements |
-| Focus | Visible keyboard focus ring |
-| Disabled | Clearly non-interactive with reason where useful |
-| Loading | Shows progress without hiding the page context |
-| Empty | Explains why and offers next action |
-| Error | Plain-language error and retry where possible |
-| Success | Confirms completed action |
-| Offline/unavailable | Explains that guest storage or API is unavailable where relevant |
+---
 
-## 9. Data presentation rules
+## 31. Empty states
 
-### Money
+Every empty state must include:
 
-- Default currency: RM.
-- Show currency explicitly: `RM 80.00`.
-- Show “estimated” beside catalogue-derived prices.
-- Show actual price separately from estimate.
-- Always show remaining budget and whether it is negative.
+1. Relevant icon or illustration.
+2. Clear title.
+3. Short explanation.
+4. Primary next action.
 
-### Nutrition
+Examples:
 
-- Use units clearly: kcal, g.
-- Label values as estimates.
-- Show per serving and total where relevant.
-- Do not imply medical precision.
-- Include disclaimer where nutrition appears prominently.
+- No saved recipes: “Generate your first recipe”.
+- No meal plan: “Plan your week”.
+- No expense history: “Record your first purchase”.
+- No food logs: “Log a meal you ate”.
+- No dashboard data: “Start with a recipe or budget”.
 
-### AI/fallback source
+Rules:
 
-Use badges:
+- Do not show fake sample data as real.
+- Do not shame the user for missing data.
+- Use friendly, practical language.
 
-- `Gemini generated`
-- `Fallback recipe`
-- `Manual entry`
-- `Reference estimate`
+---
 
-Never use vague labels like “smart suggestion” when the user needs to know the source.
+## 32. Error states
 
-### Dates
+Error state elements:
 
-- Use a consistent human-readable date format.
-- For grocery price estimates, show last-updated date where available.
+- Plain-language title.
+- Explanation of what failed.
+- Safe cause where known, such as network unavailable.
+- Retry button where meaningful.
+- Alternative action where possible.
 
-## 10. Accessibility rules
+Examples:
 
-- Meet WCAG AA contrast where practical.
+- Recipe generation failed: “We couldn’t generate a recipe right now. Try again or use a saved recipe.”
+- Storage unavailable: “Guest data cannot be saved in this browser session.”
+- Permission denied: “You do not have access to this record.”
+- Validation error: field-level message.
+
+Rules:
+
+- Do not expose stack traces.
+- Do not blame the user.
+- Do not silently fail.
+- Preserve user input.
+
+---
+
+## 33. Success states
+
+Success feedback:
+
+- Use a short toast, alert or inline status.
+- Confirm the specific action: “Recipe saved”, “Meal plan created”, “Expense recorded”.
+- Use success colour and check icon.
+- Provide “Undo” where practical for reversible actions.
+- Do not over-celebrate routine actions.
+- Do not show success if validation failed or persistence was not verified.
+
+---
+
+## 34. Accessibility rules
+
+- Target WCAG AA contrast where practical.
 - Use semantic HTML elements.
 - Ensure all controls are keyboard reachable.
-- Provide visible focus indicators.
-- Label icon-only buttons with `aria-label`.
+- Provide visible focus rings.
+- Label icon-only controls with `aria-label`.
+- Associate form errors with inputs using accessible descriptions.
 - Use `aria-live` for async status messages.
-- Associate form errors with inputs.
-- Do not use colour alone for warnings or status.
-- Provide text alternatives for meaningful images.
-- Keep touch targets comfortable on mobile.
-
-## 11. Motion and feedback
-
-- Use short transitions around 150–250 ms.
-- Avoid large animations that slow down repeated flows.
+- Do not communicate status by colour alone.
+- Provide alt text for meaningful images.
+- Keep touch targets at least 44 px on mobile.
 - Respect reduced-motion preferences.
-- Use toasts or alerts for small confirmations.
-- Use dialogs for destructive or migration-related confirmation.
-- Show immediate feedback for ingredient add/remove, checklist ticks and step navigation.
+- Use readable font sizes.
+- Ensure dialogs trap focus and can be closed by keyboard.
+- Test critical journeys with keyboard-only navigation.
 
-## 12. Imagery and iconography
+---
 
-- Use Lucide React icons consistently.
-- Prefer simple food-related illustrations or original images.
-- Avoid random stock-photo styles between pages.
-- Do not use images that imply live price integration.
-- If demo/sample imagery is used, label it as illustrative where needed.
+## 35. Mobile design rules
 
-## 13. Do not
+- Prioritise single-column layouts.
+- Use bottom navigation or a drawer.
+- Keep primary actions visible and reachable.
+- Stack cards vertically.
+- Convert tables to card lists.
+- Use large touch targets.
+- Avoid hover-dependent interactions.
+- Use 16 px input font size to avoid browser zoom.
+- Keep budget and calorie summaries above the fold where possible.
+- Avoid dense charts; simplify series on small screens.
+- Use skeleton loading rather than spinners that hide context.
+- Keep allergy and budget warnings prominent.
 
-- Do not randomly change colours between features.
-- Do not use placeholder buttons.
-- Do not present fake charts.
-- Do not use misleading urgency or gamification that hides costs.
-- Do not make allergy warnings subtle.
-- Do not use dense dashboards on mobile without adaptation.
-- Do not use AI-looking visual language that suggests certainty where data is estimated.
+---
 
-## 14. Implementation checklist
+## 36. Reusable component guidelines
 
-During UI implementation:
+### Shared component locations
 
-1. Add Tailwind theme tokens.
-2. Map shadcn/ui CSS variables.
-3. Build `AppShell` and navigation first.
-4. Build shared card, badge, alert and state components.
-5. Use `PageHeader` consistently.
-6. Build feature components from shared primitives.
-7. Verify desktop and mobile layouts.
-8. Verify keyboard navigation.
-9. Verify contrast.
-10. Document any token changes here.
+| Folder | Contents |
+|---|---|
+| `src/components/ui` | shadcn/ui primitives |
+| `src/components/common` | BiteWise shared components |
+| `src/components/layout` | App shell, sidebar, header, navigation |
+| Feature folders | Feature-specific compositions only |
+
+### Shared components to build first
+
+- `AppShell`
+- `PageHeader`
+- `Card`
+- `StatCard`
+- `Badge`
+- `Alert`
+- `Button`
+- `Input`
+- `Select`
+- `CheckboxGroup`
+- `Progress`
+- `EmptyState`
+- `LoadingState`
+- `ErrorState`
+- `SuccessToast`
+- `ConfirmDialog`
+
+### Component rules
+
+- Use tokens instead of arbitrary hex values.
+- Do not create one-off styles for a single feature.
+- Compose feature components from shared primitives.
+- Keep props typed with TypeScript.
+- Prefer composition over large prop arrays.
+- Keep state logic in hooks/services, not presentational components.
+- Reuse the same badge labels across pages.
+- Reuse the same empty/error/loading components everywhere.
+- Any new shared pattern must be documented here.
+
+### Required state contract for every interactive component
+
+| State | Required behaviour |
+|---|---|
+| Hover | Subtle background, border or shadow change; no layout shift |
+| Focus | Visible primary ring; keyboard focus must be obvious |
+| Active | Stronger pressed state or selected indicator; not colour alone |
+| Disabled | Non-interactive, muted style, clear reason where useful |
+| Loading | Spinner/skeleton, duplicate submissions prevented, context preserved |
+| Error | Field/alert-level danger message with icon and safe explanation |
+| Success | Temporary visible confirmation using success token and clear text |
+
+### Enforcement
+
+Every BiteWise page must use this design system. Do not randomly choose different styles for individual features. If a new visual requirement appears, extend this document first, then implement the token or component consistently across the application.
