@@ -1,40 +1,72 @@
-# BiteWise Architecture
+# BiteWise System Architecture
 
-Status: **Written**. Confirmed stack is documented; implementation is **Planned**.  
+Status: **Written**. The confirmed stack is documented; implementation is **Planned**.  
 Last reviewed: 2026-12-01  
-Source of truth: BiteWise Master Prompt.
+Source of truth: BiteWise Master Prompt.  
+Repository state: documentation exists; no frontend, backend, Firebase configuration or deployment has been implemented or tested.
 
-## 1. Architecture summary
+## 1. System overview
 
-BiteWise is a free-tier web application with four main runtime surfaces:
+BiteWise is a free-tier web application built around a React single-page application, browser-based guest persistence, Firebase Authentication and Cloud Firestore for registered users, and Cloudflare Pages Functions for backend API and AI operations.
 
-1. **React client application** running in the browser.
-2. **Guest storage** in the browser using versioned localStorage.
-3. **Firebase Authentication and Cloud Firestore** for registered users.
-4. **Cloudflare Pages Functions** for validated AI and search endpoints.
+**The Firebase client SDK accesses Firestore under Security Rules while Cloudflare Pages Functions handle backend API and AI operations.** The backend does not act as a general proxy for private user data writes. It validates requests, calls Gemini, applies fallback logic, verifies tokens where required and returns structured JSON.
 
-The client handles presentation, forms, routing, derived calculations and user interaction. The backend protects the Gemini key, communicates with Gemini and returns validated structured JSON. Firestore stores private user records under UID-owned paths. The dashboard aggregates from the same records used by the feature pages.
+Core runtime surfaces:
+
+1. React client running in the browser.
+2. Guest storage in versioned localStorage.
+3. Firebase Authentication and Cloud Firestore for registered users.
+4. Cloudflare Pages Functions at `/api/*`.
+5. Gemini API through Google AI Studio.
+6. Local seed catalogues for fallback recipes, nutrition references and grocery estimates.
+
+The dashboard aggregates from existing module records and does not maintain duplicate authoritative data.
+
+## 2. Architecture goals
+
+| Goal | How the architecture supports it |
+|---|---|
+| Free-tier operation | Firebase Spark, Cloudflare Pages free plan, free `pages.dev` domain, Gemini free quota |
+| Working MVP | Focused React SPA and small stateless API layer |
+| Connected features | Shared data models and calculation utilities across modules |
+| Guest access | localStorage behind a versioned schema |
+| Registered-user persistence | Firestore under UID-owned paths |
+| Private data protection | Firestore Security Rules and token verification for protected APIs |
+| AI reliability | Gemini with deterministic fallback dataset |
+| Accurate arithmetic | Budgets, nutrition and costs calculated in application code |
+| Security | Secrets only in Cloudflare, validated inputs, safe errors |
+| Maintainability | Modular components, services, shared types and documented decisions |
+| Deployability | GitHub to Cloudflare Pages with `npm run build` and `dist` output |
+
+## 3. High-level architecture diagram using Mermaid
 
 ```mermaid
 flowchart LR
-    U[User browser] --> R[React + Vite SPA]
+    U[User browser] --> SPA[React + Vite + TypeScript SPA]
 
-    R -->|Guest data| LS[localStorage bitewise_guest_v1]
-    R -->|Auth + private data| FB[Firebase Auth + Cloud Firestore]
-    R -->|AI and search API| CF[Cloudflare Pages Functions /api/*]
+    SPA -->|Guest records| LS[localStorage bitewise_guest_v1]
+    SPA -->|Firebase client SDK under Security Rules| FB[Firebase Auth + Cloud Firestore]
+    SPA -->|REST JSON over HTTPS| CF[Cloudflare Pages Functions /api/*]
 
-    CF -->|Gemini request| G[Gemini API]
-    CF -->|Fallback when needed| FR[Built-in fallback dataset]
-    CF -->|Reference lookup| CD[Food + grocery seed catalogues]
+    CF -->|Structured prompt| GEM[Gemini API]
+    CF -->|Fallback recipes| FBK[Built-in fallback dataset]
+    CF -->|Reference data| CAT[Food + grocery seed catalogues]
 
-    CF --> R
+    CF -->|Validated JSON with source| SPA
 
-    R --> D[Dashboard aggregation from existing module data]
+    SPA --> CALC[Shared deterministic calculations]
+    CALC --> BUD[Budget and grocery summaries]
+    CALC --> NUT[Nutrition summaries]
+    CALC --> DASH[Dashboard aggregation]
+
+    GH[GitHub repository] --> CP[Cloudflare Pages build and hosting]
+    CP --> SPA
+    CP --> CF
 ```
 
-## 2. Confirmed technology stack
+## 4. Confirmed technology stack
 
-### 2.1 Frontend
+### 4.1 Frontend
 
 | Area | Technology | Status |
 |---|---|---|
@@ -49,7 +81,7 @@ flowchart LR
 | Charts | Recharts | Confirmed |
 | Icons | Lucide React | Confirmed |
 
-### 2.2 Authentication and database
+### 4.2 Authentication and database
 
 | Area | Technology | Status |
 |---|---|---|
@@ -59,72 +91,343 @@ flowchart LR
 | Email verification | Optional Firebase feature | Confirmed as optional |
 | Database | Cloud Firestore | Confirmed |
 | Access control | Firestore Security Rules | Confirmed |
-| Anonymous Firebase auth | Not used | Confirmed |
+| Firebase Anonymous Authentication | Not used | Confirmed |
 
-### 2.3 Backend
+### 4.3 Backend
 
 | Area | Technology | Status |
 |---|---|---|
 | Runtime | Cloudflare Pages Functions | Confirmed |
 | Language | TypeScript | Confirmed |
 | Location | Root-level `/functions` directory | Confirmed |
-| API key storage | Cloudflare secret `GEMINI_API_KEY` | Confirmed |
+| Secret | `GEMINI_API_KEY` as Cloudflare encrypted secret | Confirmed |
 | Model configuration | Backend environment setting | Confirmed |
-| Paid backend services | Not used | Confirmed |
+| Firebase Cloud Functions | Not used | Confirmed |
+| Firebase App Hosting | Not used | Confirmed |
+| Paid backend infrastructure | Not used | Confirmed |
 
-### 2.4 AI and data
+### 4.4 AI and reference data
 
 | Area | Technology/source | Status |
 |---|---|---|
 | AI provider | Gemini API via Google AI Studio | Confirmed |
 | Fallback | Built-in recipe dataset | Confirmed |
 | Nutrition references | MyFCD and USDA FoodData Central where useful | Confirmed |
-| Grocery prices | Manual seed catalogue and user-entered prices | Confirmed |
+| Grocery price data | Manual seed catalogue and user-entered prices | Confirmed |
 | Live grocery pricing | Not implemented | Confirmed |
 
-### 2.5 Hosting
+### 4.5 Hosting
 
 | Area | Technology | Status |
 |---|---|---|
 | Source control | GitHub | Confirmed |
 | Hosting | Cloudflare Pages | Confirmed |
-| Functions | Cloudflare Pages Functions | Confirmed |
+| Backend API | Cloudflare Pages Functions | Confirmed |
 | Domain | Free `pages.dev` subdomain | Confirmed |
 | Build command | `npm run build` | Confirmed |
 | Output directory | `dist` | Confirmed |
 
-## 3. Component responsibilities
+## 5. Frontend architecture
 
-### 3.1 React client
+The frontend is a React SPA responsible for presentation, routing, form handling, guest state, registered-user Firestore access through the Firebase client SDK, deterministic calculations and display of API results.
 
-Responsibilities:
+### 5.1 Frontend layers
 
-- Render all pages and reusable components.
-- Manage client-side routing and protected route behaviour.
-- Handle guest and registered user state.
+| Layer | Responsibility |
+|---|---|
+| Pages | Route-level screens such as `/recipes`, `/budget`, `/dashboard` |
+| Layout components | App shell, sidebar, mobile navigation, header |
+| Feature components | Recipe, budget, nutrition, planner, student, cooking and dashboard UI |
+| Common components | Cards, badges, alerts, dialogs, progress bars, empty/loading/error states |
+| UI primitives | shadcn/ui components |
+| Context/hooks | Auth state, guest mode state, reusable client behaviour |
+| Services | Firebase, Firestore, guest storage, API client and domain-specific services |
+| Shared logic | Pure types, validation and calculations used by frontend and Functions |
+
+### 5.2 Frontend responsibilities
+
+- Render all UI and states.
+- Manage React Router navigation and protected routes.
 - Validate forms with React Hook Form and Zod.
-- Read and write registered-user records through Firebase client SDK.
+- Read and write registered-user Firestore records with the Firebase client SDK.
 - Read and write guest records through safe localStorage helpers.
-- Call Cloudflare API endpoints for AI and search.
-- Calculate budget, nutrition, grocery and dashboard summaries in application code.
-- Display loading, error, empty and success states.
+- Call Cloudflare API endpoints for AI generation and reference search.
+- Compute budget, nutrition, grocery and dashboard summaries.
+- Display source labels, estimate labels and disclaimers.
+- Clear private in-memory state on logout.
 
-The client must not contain:
+### 5.3 Frontend restrictions
+
+The frontend must not contain:
 
 - Gemini API keys.
 - Firebase service account credentials.
-- Private server tokens.
-- Hard-coded personal user data.
+- Backend tokens.
+- Private user data hard-coded into source.
+- Live price claims.
+- Fake chart data presented as real.
 
-Firebase web app configuration is public by design and is acceptable in client configuration when protected by Security Rules.
+Firebase web app configuration is public by design. Data protection comes from Firestore Security Rules, not from hiding the web config.
 
-### 3.2 Guest storage
+## 6. Backend architecture
 
-Guest data is stored under a versioned key:
+The backend consists of Cloudflare Pages Functions under the root-level `/functions` directory. It is stateless apart from local catalogue files and shared pure logic bundled with the functions.
 
-`bitewise_guest_v1`
+Responsibilities:
 
-Planned guest record groups:
+- Provide REST endpoints under `/api/*`.
+- Validate request bodies and query parameters.
+- Apply CORS and request-size controls.
+- Verify Firebase ID tokens for protected endpoints.
+- Call Gemini with a bounded structured prompt.
+- Parse and validate Gemini output.
+- Apply deterministic allergen checks.
+- Select fallback recipes/plans when appropriate.
+- Recalculate cost and nutrition from seed data.
+- Return consistent JSON responses and safe errors.
+- Apply timeouts and best-effort rate limits.
+
+The backend does not:
+
+- Serve the full SPA.
+- Store private user records in its own database.
+- Write Firestore records on behalf of the client for normal feature flows.
+- Use Firebase Cloud Functions.
+- Use a paid server or container platform.
+
+## 7. Firebase Authentication architecture
+
+Firebase Authentication is selected because it provides email/password registration, login, password reset and Google sign-in on the free Spark plan with a mature client SDK.
+
+### 7.1 Supported flows
+
+- Email/password registration.
+- Email/password login.
+- Google sign-in.
+- Password reset.
+- Optional email verification.
+- Logout.
+- ID token issuance for backend authentication.
+
+### 7.2 Client responsibilities
+
+- Initialise Firebase in `src/services/firebase.ts`.
+- Expose auth methods through `authService.ts`.
+- Subscribe to auth state changes.
+- Hold the current user in client context.
+- Attach ID tokens to protected API calls.
+- Clear private in-memory state on logout.
+
+### 7.3 Protected API usage
+
+When a backend endpoint requires authentication, the client sends:
+
+`Authorization: Bearer <firebase_id_token>`
+
+The function verifies the token before processing the request.
+
+### 7.4 Why Firebase Spark was selected
+
+Firebase Spark was selected because:
+
+- It provides the required authentication methods without payment.
+- It includes Cloud Firestore with Security Rules.
+- It supports Google sign-in through configured providers.
+- It provides a client SDK suitable for the React frontend.
+- It avoids building a custom authentication system during a one-week hackathon.
+
+## 8. Firestore architecture
+
+Registered-user data is stored in Cloud Firestore. The client SDK accesses Firestore directly under Security Rules.
+
+### 8.1 Private data path
+
+```text
+users/{uid}
+  profile/details
+  recipes/{recipeId}
+  budgets/{budgetId}
+  expenses/{expenseId}
+  mealPlans/{planId}
+    meals/{mealId}
+  foodLogs/{logId}
+  nutritionGoals/current
+  cookingSessions/{sessionId}
+```
+
+### 8.2 Reference collections
+
+```text
+foodCatalog/{foodId}
+groceryCatalog/{itemId}
+```
+
+Reference collections are read-only to normal users.
+
+### 8.3 Security model
+
+- Private records require `request.auth.uid == uid`.
+- Users cannot read or write another UID’s records.
+- Catalogues allow read and deny client writes.
+- Firestore web config is public; Security Rules enforce access.
+
+### 8.4 Why Firestore was selected
+
+Firestore was selected because:
+
+- It integrates with Firebase Authentication.
+- It supports per-document Security Rules based on UID.
+- It scales without server management.
+- It supports subcollections for meal plans and meals.
+- It fits the free Spark plan for hackathon usage.
+
+## 9. Cloudflare Pages Functions architecture
+
+Cloudflare Pages Functions are selected to keep the backend close to the static hosting layer while protecting the Gemini key.
+
+### 9.1 Route mapping
+
+| File | Endpoint |
+|---|---|
+| `functions/api/health.ts` | `GET /api/health` |
+| `functions/api/recipes/generate.ts` | `POST /api/recipes/generate` |
+| `functions/api/meal-plans/generate.ts` | `POST /api/meal-plans/generate` |
+| `functions/api/substitutions/suggest.ts` | `POST /api/substitutions/suggest` |
+| `functions/api/cooking/generate-steps.ts` | `POST /api/cooking/generate-steps` |
+| `functions/api/foods/search.ts` | `GET /api/foods/search` |
+| `functions/api/groceries/search.ts` | `GET /api/groceries/search` |
+
+### 9.2 Internal library modules
+
+Planned `functions/lib` modules:
+
+- `gemini.ts` — model request and timeout handling.
+- `fallback.ts` — fallback matching and assembly.
+- `auth.ts` — Firebase ID token verification.
+- `validate.ts` — request/response schemas.
+- `response.ts` — standard JSON responses.
+- `rateLimit.ts` — best-effort request limits.
+- `allergens.ts` — deterministic allergy checks.
+
+### 9.3 Why Cloudflare Pages Functions were selected
+
+Cloudflare Pages Functions were selected because:
+
+- They deploy with the same Cloudflare Pages project as the SPA.
+- They keep the Gemini key out of frontend code.
+- They are stateless and suitable for JSON API endpoints.
+- They avoid introducing Firebase Cloud Functions or App Hosting.
+- They support the confirmed free-tier hosting plan.
+
+Rejected: Firebase Cloud Functions, Firebase App Hosting, paid Node servers and container hosting.
+
+## 10. Gemini integration
+
+Gemini is the primary generative provider. It is used only where generation adds value.
+
+### 10.1 Appropriate uses
+
+- Recipe generation.
+- Weekly meal-plan idea generation.
+- Ingredient substitution ideas.
+- Optional extra cooking-step guidance if stored steps are insufficient.
+
+### 10.2 Prohibited uses
+
+Gemini must not be used for:
+
+- Budget arithmetic.
+- Nutrition calculations.
+- Cost calculation.
+- Allergy safety decisions.
+- Timers.
+- Meal completion state.
+- Dashboard aggregation.
+- Authoritative food price data.
+
+### 10.3 Prompt boundaries
+
+Requests to Gemini include only structured, necessary fields:
+
+- Ingredient names.
+- Dietary preferences.
+- Allergies.
+- Cuisine.
+- Goal.
+- Time.
+- Servings.
+- Strict output schema.
+
+Requests must not include:
+
+- Firebase tokens.
+- Emails.
+- UIDs.
+- Private Firestore documents.
+- Secret values.
+
+### 10.4 Model configuration
+
+The model name must be configurable through backend environment settings, for example `GEMINI_MODEL_NAME`. The app must not hardcode assumptions about a free model remaining available.
+
+## 11. Nutrition data integration
+
+Nutrition values are derived from reference food data, not generated by Gemini.
+
+### 11.1 Sources
+
+- Malaysian Food Composition Database where available and usable.
+- USDA FoodData Central where useful.
+- Documented seed catalogue entries with `dataSource` and `lastUpdated`.
+
+### 11.2 Calculation model
+
+- Store values per 100 g or defined serving unit.
+- Scale nutrition by quantity and portion.
+- Calculate recipe nutrition per serving.
+- Calculate food log totals from consumed portion.
+- Label values as estimates.
+
+### 11.3 Safety rule
+
+Gemini may help suggest ingredient combinations, but it must not supply authoritative calorie or macronutrient values. The application recalculates all nutrition from reference data.
+
+## 12. Grocery catalogue architecture
+
+Grocery prices come from a manually maintained seed catalogue and user-entered actual prices.
+
+### 12.1 Catalogue fields
+
+- Item name.
+- Category.
+- Unit.
+- Estimated price.
+- Currency.
+- Country.
+- Price source.
+- Last-updated date.
+- `estimated: true`.
+
+### 12.2 Actual purchase separation
+
+Actual purchase prices belong to expense records, not the public catalogue. The UI must distinguish:
+
+- Catalogue estimate.
+- User-entered actual purchase price.
+
+### 12.3 Search architecture
+
+`GET /api/groceries/search` returns public catalogue estimates with a disclaimer. The endpoint must not claim live supermarket pricing.
+
+## 13. Guest-mode architecture
+
+Guest mode allows the main application to work without an account.
+
+### 13.1 Storage
+
+Versioned key: `bitewise_guest_v1`
+
+Guest groups:
 
 - Profile preferences.
 - Saved recipes.
@@ -135,334 +438,578 @@ Planned guest record groups:
 - Nutrition goals.
 - Cooking sessions.
 
-Rules:
+### 13.2 Rules
 
-- Use unique IDs and `updatedAt` timestamps.
-- Handle storage unavailable, quota exceeded and corrupt JSON cases.
-- Never store passwords, API keys, auth tokens or private credentials.
-- Guest storage is device/browser-specific and not encrypted.
-- UI must clearly state that guest data can be lost.
+- Validate data before use.
+- Use unique IDs and `updatedAt`.
+- Handle unavailable storage, quota errors and corrupt JSON.
+- Never store passwords, API keys or tokens.
+- Do not use Firebase Anonymous Authentication.
+- Guests cannot read private Firestore records.
+- UI must state that guest data is temporary and device-specific.
 
-### 3.3 Firebase Authentication
+## 14. Registered-user architecture
 
-Responsibilities:
+Registered users authenticate with Firebase and store private data in Firestore through the Firebase client SDK.
 
-- Email/password registration and login.
-- Google sign-in.
-- Password reset.
-- Optional email verification.
-- Logout.
-- Provide ID tokens for protected backend requests.
+### 14.1 Characteristics
 
-Logout must clear private in-memory state so another account cannot see previous account data.
+- Cross-device access.
+- UID-owned records.
+- Security Rules enforcement.
+- Firestore persistence for profiles, recipes, budgets, expenses, meal plans, food logs, goals and cooking sessions.
+- ID tokens for protected backend endpoints.
 
-### 3.4 Cloud Firestore
+### 14.2 Client-to-Firestore rule
 
-Private user data path:
+The client reads and writes Firestore directly. Cloudflare Pages Functions do not proxy normal Firestore CRUD operations.
 
-`users/{uid}/...`
+## 15. Guest-to-account migration
 
-Planned collections:
+Guest migration transfers supported local records into Firestore after explicit permission.
 
-- `users/{uid}/profile/details`
-- `users/{uid}/recipes/{recipeId}`
-- `users/{uid}/budgets/{budgetId}`
-- `users/{uid}/expenses/{expenseId}`
-- `users/{uid}/mealPlans/{planId}`
-- `users/{uid}/mealPlans/{planId}/meals/{mealId}`
-- `users/{uid}/foodLogs/{logId}`
-- `users/{uid}/nutritionGoals/current`
-- `users/{uid}/cookingSessions/{sessionId}`
-
-Reference collections:
-
-- `foodCatalog/{foodId}`
-- `groceryCatalog/{itemId}`
-
-Reference collections must be read-only to normal users.
-
-### 3.5 Cloudflare Pages Functions
-
-Responsibilities:
-
-- Validate request bodies and query parameters.
-- Apply CORS and request-size controls.
-- Verify Firebase ID tokens for protected endpoints where required.
-- Call Gemini with a limited structured prompt.
-- Parse and validate Gemini output.
-- Apply deterministic allergy checks.
-- Use fallback recipes when Gemini is unavailable or output invalid.
-- Return structured JSON with source indicators.
-- Apply timeouts, basic rate limits and safe error handling.
-- Never return private keys or internal stack traces.
-
-### 3.6 Gemini integration
-
-Gemini is used only where generative assistance is valuable:
-
-- Recipe generation.
-- Weekly meal-plan idea generation.
-- Substitution suggestions.
-- Optional cooking-step generation only if stored recipe instructions are insufficient.
-
-Gemini must not be used for:
-
-- Budget arithmetic.
-- Nutrition calculations.
-- Timers.
-- Meal completion state.
-- Dashboard aggregation.
-- Allergy safety decisions.
-- Authoritative cost data.
-
-### 3.7 Fallback system
-
-Fallback behaviour:
-
-- Triggered on HTTP 429, quota exhaustion, HTTP 5xx, timeout, invalid JSON, invalid schema or allergen validation failure.
-- Uses a built-in recipe dataset.
-- Matches user ingredients, cuisine, diet, time and restrictions where possible.
-- Assembles weekly plans from suitable dataset recipes.
-- Recalculates cost and nutrition using application data.
-- Returns `source: "fallback"`.
-
-Fallback recipes must never be described as AI-generated.
-
-### 3.8 Shared calculation layer
-
-A small `shared/` directory is adopted as a proposal so the client and Functions can share pure logic:
-
-- Type definitions.
-- Cost calculations.
-- Nutrition calculations.
-- Validation helpers.
-- ID helpers.
-- Seed catalogues.
-
-This avoids duplicated arithmetic between frontend and backend.
-
-## 4. Data flows
-
-### 4.1 Guest flow
-
-1. User selects “Continue as Guest”.
-2. Client creates or loads `bitewise_guest_v1`.
-3. Guest performs recipe, budget, meal plan and nutrition actions.
-4. Client writes changes to localStorage through safe storage helpers.
-5. UI labels data as temporary and device-specific.
-
-### 4.2 Registered-user flow
-
-1. User signs in with email/password or Google.
-2. Firebase returns a user and ID token.
-3. Client reads/writes Firestore records under `users/{uid}`.
-4. Security Rules allow only UID-owned access.
-5. Client clears in-memory user state on logout.
-
-### 4.3 Recipe generation flow
-
-1. User submits validated recipe preferences.
-2. Client calls `POST /api/recipes/generate` with optional bearer token.
-3. Function validates input.
-4. Function constructs a limited structured prompt.
-5. Function calls configured Gemini model with timeout.
-6. Function parses and validates response schema.
-7. Function checks allergens deterministically.
-8. Function calculates cost and nutrition from reference data.
-9. Function returns structured recipe JSON with source.
-10. Client displays result and supports save/meal-plan/cook actions.
-
-### 4.4 Meal plan to grocery list flow
-
-1. Client reads planned meals for the selected week.
-2. Client expands each recipe into ingredient quantities adjusted by servings.
-3. Client combines duplicate ingredients.
-4. Client looks up estimated prices from the grocery catalogue or user-entered prices.
-5. Client calculates estimated total and cost per serving.
-6. Client compares total with active budget.
-7. Budget page and dashboard consume the derived result.
-
-### 4.5 Explicit eaten-meal logging flow
-
-1. User plans a meal.
-2. No food log is written.
-3. User confirms they ate the meal.
-4. User may adjust portion size.
-5. Client calculates nutrition from reference food data.
-6. Client writes a food log to localStorage or Firestore depending on mode.
-7. Nutrition tracker and dashboard update.
-
-### 4.6 Guest-to-account migration flow
-
-1. Guest signs up or logs in.
-2. Client asks permission to import guest data.
-3. Client validates guest records.
-4. Client maps each supported record type to Firestore documents with deterministic IDs.
-5. Client writes in batches within Firestore limits.
-6. Client verifies successful transfer.
-7. Local guest data is cleared only after verification.
-8. On failure, local data remains and retry is available.
-9. Existing user records are never silently overwritten.
-
-## 5. Proposed API surface
-
-All endpoints are **Planned** and not yet implemented.
-
-| Endpoint | Purpose | Auth |
-|---|---|---|
-| `GET /api/health` | Basic service health check | Public |
-| `POST /api/recipes/generate` | Generate recipe with Gemini or fallback | Guest allowed with rate limit; authenticated optional |
-| `POST /api/meal-plans/generate` | Generate weekly plan ideas | Guest allowed with rate limit; authenticated optional |
-| `POST /api/substitutions/suggest` | Suggest cheaper ingredient alternatives | Guest allowed with rate limit |
-| `POST /api/cooking/generate-steps` | Optional extra cooking-step assistance | Protected/planned |
-| `GET /api/foods/search?q=egg` | Search reference food catalogue | Public |
-| `GET /api/groceries/search?q=rice&country=MY` | Search grocery estimate catalogue | Public |
-
-Detailed contracts are in [API_SPEC.md](./API_SPEC.md).
-
-## 6. Key architecture decisions
-
-| Decision | Status | Reason |
-|---|---|---|
-| React + Vite + TypeScript SPA | Confirmed | Fast, familiar, suitable for hackathon |
-| Tailwind + shadcn/ui | Confirmed | Consistent modern UI without paid design system |
-| Guest localStorage instead of anonymous Firebase auth | Confirmed | Meets user requirement and avoids anonymous account complexity |
-| Firebase Auth + Firestore for registered users | Confirmed | Cross-device persistence and UID rules |
-| Cloudflare Pages Functions instead of Firebase Functions | Confirmed | Aligns with hosting stack and keeps separate backend layer |
-| Gemini key only as Cloudflare secret | Confirmed | Keeps private key out of frontend and GitHub |
-| Built-in fallback dataset | Confirmed | Keeps app usable when Gemini unavailable |
-| Deterministic cost/nutrition calculations | Confirmed | Accuracy and auditability |
-| Web Crypto token verification rather than Firebase Admin SDK assumption | Adopted proposal | Better fit for Cloudflare Workers; must be tested |
-| Shared pure logic directory | Adopted proposal | Prevents duplicated calculations |
-| Free pages.dev domain | Confirmed | No custom domain cost |
-
-## 7. Environments
-
-### 7.1 Local development
-
-- Vite dev server.
-- Firebase project used for local auth/Firestore testing.
-- Cloudflare Functions tested locally if supported by the chosen tooling.
-- Placeholder environment values documented; real secrets kept outside source control.
-
-### 7.2 Cloudflare preview deployments
-
-- Created automatically from GitHub branches if configured.
-- Separate Firebase authorised domain required if preview uses Firebase.
-- Backend secrets must be configured for preview if AI testing is needed.
-
-### 7.3 Production
-
-- Cloudflare Pages production branch connected to GitHub.
-- Production Firebase project or production-mode configuration.
-- Gemini secret configured in Cloudflare.
-- Firestore rules and indexes published.
-- Direct route refresh verified.
-
-## 8. Repository structure
-
-The current repository contains only `README.md`. The planned structure is:
-
-```text
-SmartBite/
-  public/
-    _redirects
-    images/
-
-  src/
-    components/
-      common/
-      layout/
-      auth/
-      recipes/
-      budget/
-      nutrition/
-      meal-planner/
-      student-mode/
-      cooking/
-      dashboard/
-      ui/
-    pages/
-    services/
-    hooks/
-    context/
-    data/
-    utils/
-    types/
-    App.tsx
-    main.tsx
-    index.css
-
-  shared/
-    types/
-    data/
-      fallbackRecipes.json
-      foodCatalog.json
-      groceryCatalog.json
-    lib/
-
-  functions/
-    api/
-      health.ts
-      recipes/generate.ts
-      meal-plans/generate.ts
-      substitutions/suggest.ts
-      cooking/generate-steps.ts
-      foods/search.ts
-      groceries/search.ts
-    lib/
-
-  docs/
-  firestore.rules
-  firestore.indexes.json
-  .env.example
-  .gitignore
-  package.json
-  tsconfig.json
-  vite.config.ts
-  tailwind.config.ts
-  README.md
+```mermaid
+flowchart TD
+    A[Guest uses app and stores data locally] --> B[Guest signs up or logs in]
+    B --> C{User accepts migration prompt?}
+    C -->|No| D[Keep guest data and continue]
+    C -->|Yes| E[Validate guest records]
+    E --> F[Map records to Firestore paths with deterministic IDs]
+    F --> G[Check for existing user records]
+    G --> H[Write in safe batches]
+    H --> I{Verification successful?}
+    I -->|Yes| J[Clear local guest data]
+    I -->|No| K[Preserve local guest data and allow retry]
 ```
 
-The repository name remains `SmartBite`; application branding is BiteWise unless the product owner approves a repository rename.
+Migration requirements:
 
-## 9. Technical risks and mitigations
+- Ask explicit permission.
+- Use deterministic IDs based on guest record IDs.
+- Avoid duplicate records on retry.
+- Respect Firestore batch limits.
+- Verify successful transfer.
+- Clear local data only after verification.
+- Never silently overwrite existing user records.
 
-| Risk | Status | Mitigation |
+## 16. Application routing
+
+Planned routes:
+
+| Route | Purpose |
+|---|---|
+| `/` | Welcome page |
+| `/login` | Login |
+| `/signup` | Registration |
+| `/dashboard` | Main dashboard |
+| `/recipes` | AI Recipe Generator |
+| `/budget` | Smart Budget Planner |
+| `/nutrition` | Nutrition Tracker |
+| `/meal-planner` | Weekly Meal Planner |
+| `/student-mode` | Student Survival Mode |
+| `/cook/:recipeId` | Cook With Me |
+
+All routes must work when directly refreshed. Cloudflare Pages needs SPA fallback handling, planned as `public/_redirects` with a rewrite to `/index.html`.
+
+## 17. Component architecture
+
+### 17.1 Component groups
+
+| Group | Examples |
+|---|---|
+| Layout | `AppShell`, sidebar, mobile navigation, header |
+| Common | `Card`, `Badge`, `Alert`, `EmptyState`, `LoadingState`, `ErrorState`, `Progress` |
+| Auth | Login form, signup form, migration prompt |
+| Recipes | Ingredient selector, recipe card, recipe detail, nutrition breakdown |
+| Budget | Budget form, grocery list, expense row, spending chart |
+| Nutrition | Goal form, food log form, macro progress, trend chart |
+| Meal planner | Week grid, meal slot, meal card, serving control |
+| Student mode | Preset cards, equipment selector, experience selector |
+| Cooking | Step card, ingredient checklist, timer, completion screen |
+| Dashboard | Summary cards, quick links, charts |
+
+### 17.2 Component rules
+
+- Reuse shared components instead of duplicating layouts.
+- Keep business calculations outside presentational components.
+- Use consistent shadcn/ui primitives.
+- Define loading, error, empty and success states.
+- Use clear source and estimate badges.
+
+## 18. Service-layer architecture
+
+Planned services:
+
+| Service | Responsibility |
+|---|---|
+| `firebase.ts` | Firebase app initialisation and exported SDK instances |
+| `authService.ts` | Signup, login, Google sign-in, reset, logout, token access |
+| `firestoreService.ts` | Generic UID-owned Firestore CRUD operations |
+| `guestStorage.ts` | Safe versioned localStorage read/write/validation |
+| `migrationService.ts` | Guest data validation, transfer and verification |
+| `apiService.ts` | Cloudflare API calls and response handling |
+| `nutritionService.ts` | Reference-data nutrition calculations |
+| `budgetService.ts` | Budget arithmetic and warnings |
+| `groceryService.ts` | Grocery aggregation, estimates and quantity combination |
+
+Service rules:
+
+- Services own side effects.
+- Components call services rather than handling SDK/storage details directly.
+- Pure calculations live in shared logic where possible.
+- Sensitive operations stay out of UI components.
+
+## 19. Data flow diagrams
+
+The primary data flows are:
+
+| Diagram | Section |
+|---|---|
+| Overall system | Section 3 |
+| Guest and registered-user data flows | Below |
+| Recipe generation | Section 22 |
+| Meal planner to grocery list to budget | Section 24 |
+| Guest migration | Section 15 |
+
+### Guest and registered-user data flows
+
+```mermaid
+flowchart TD
+    U[User opens BiteWise] --> M{Choose mode}
+
+    M -->|Continue as guest| G[Guest session]
+    G --> GL[Load bitewise_guest_v1]
+    GL --> GV[Validate guest data]
+    GV --> GC[Guest feature services]
+    GC --> GW[Write validated records back to localStorage]
+
+    M -->|Sign up or log in| R[Firebase Authentication]
+    R --> RT[Receive user and ID token]
+    RT --> FS[Firebase client SDK accesses Firestore under Security Rules]
+    FS --> RU[Read/write users/{uid} records]
+    RT --> API[Cloudflare API calls with bearer token where required]
+```
+
+## 20. API communication flow
+
+```mermaid
+sequenceDiagram
+    participant UI as React client
+    participant API as Cloudflare Pages Function
+    participant AUTH as Firebase Auth
+    participant GEM as Gemini API
+    participant FB as Fallback dataset
+
+    UI->>API: POST /api/recipes/generate with optional bearer token
+    API->>API: Validate request body and size
+    opt Protected endpoint
+        API->>AUTH: Verify ID token signature and claims
+    end
+    API->>GEM: Structured prompt with timeout
+    alt Valid Gemini response
+        GEM-->>API: JSON recipe suggestion
+        API->>API: Validate schema and allergens
+        API-->>UI: Recipe with source gemini
+    else Failure or invalid response
+        API->>FB: Find matching fallback recipe
+        FB-->>API: Fallback recipe
+        API->>API: Recalculate cost and nutrition
+        API-->>UI: Recipe with source fallback
+    end
+```
+
+API rules:
+
+- All requests are JSON over HTTPS.
+- Inputs are validated with Zod or equivalent schema.
+- Protected endpoints verify tokens.
+- Responses use consistent error shapes.
+- No stack traces or secrets are returned.
+
+## 21. Authentication flow
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant UI as React client
+    participant FA as Firebase Authentication
+    participant FS as Firestore
+    participant API as Cloudflare Function
+
+    U->>UI: Enter credentials or choose Google
+    UI->>FA: Sign in
+    FA-->>UI: User object and ID token
+    UI->>FS: Read/write UID-owned records via client SDK
+    FS-->>UI: Data allowed by Security Rules
+    UI->>API: Protected request with bearer token
+    API->>API: Verify token claims and expiry
+    API-->>UI: API response
+    U->>UI: Log out
+    UI->>FA: Sign out
+    UI->>UI: Clear private in-memory state
+```
+
+Logout must clear user-specific data from memory so it cannot appear in another account session.
+
+## 22. Recipe generation flow
+
+```mermaid
+flowchart TD
+    A[User selects ingredients and preferences] --> B[Client Zod validation]
+    B --> C[POST /api/recipes/generate]
+    C --> D[Function validates request]
+    D --> E[Check allergy registry and normalise inputs]
+    E --> F[Build limited structured prompt]
+    F --> G[Call configured Gemini model with timeout]
+    G --> H{Valid JSON schema?}
+    H -->|Yes| I[Validate allergens deterministically]
+    H -->|No| J[Select fallback recipe]
+    I --> K{Allergen safe?}
+    K -->|Yes| L[Calculate nutrition from food catalogue]
+    K -->|No| J
+    J --> L
+    L --> M[Calculate cost from grocery catalogue]
+    M --> N[Return recipe with source gemini or fallback]
+    N --> O[Display recipe detail]
+    O --> P[Save, regenerate, add to planner or Cook With Me]
+```
+
+Generation rules:
+
+- Unknown ingredients are not marked safe.
+- Allergen checks do not rely on AI statements.
+- Nutrition and cost are recalculated locally.
+- Fallback is never labelled AI-generated.
+
+## 23. Weekly meal planning flow
+
+1. User opens the meal planner and selects a week.
+2. User chooses manual planning or generated plan.
+3. For manual planning, user adds recipes or manual meals to slots.
+4. For generated planning, client calls `POST /api/meal-plans/generate`.
+5. Backend validates preferences and calls Gemini.
+6. If Gemini fails, backend assembles a plan from fallback recipes.
+7. Backend returns a structured seven-day plan with source.
+8. Client shows plan preview.
+9. User confirms saving the plan.
+10. Client writes plan to guest storage or Firestore under `users/{uid}`.
+11. Grocery list and budget summaries are derived from the saved plan.
+
+Rules:
+
+- Planned meals do not create food logs.
+- Serving changes recalculate ingredient quantities and nutrition.
+- Plan source is preserved.
+- The plan is written only after user confirmation.
+
+## 24. Grocery and budget calculation flow
+
+```mermaid
+flowchart LR
+    A[Weekly meal plan] --> B[Expand each meal ingredients by servings]
+    B --> C[Normalise ingredient names and units]
+    C --> D[Combine duplicate ingredients]
+    D --> E[Lookup grocery catalogue estimates]
+    E --> F[Estimated grocery cost]
+    F --> G[Compare with active budget]
+    G --> H[Remaining budget and warnings]
+    H --> I[Cheaper alternatives]
+    J[Actual purchase records] --> K[Actual spending]
+    K --> G
+    F --> L[Dashboard spending overview]
+    K --> L
+```
+
+Calculation rules:
+
+- Application code performs all arithmetic.
+- Estimates and actual prices remain separate.
+- Budget warnings are derived state, not separate records.
+- Duplicate dashboard records are not created.
+- Cost per serving is derived from planned servings.
+
+## 25. Nutrition logging flow
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant MP as Meal Planner
+    participant UI as Nutrition UI
+    participant CALC as Nutrition service
+    participant ST as Guest storage or Firestore
+
+    U->>MP: Plan a recipe
+    MP-->>ST: Save meal only
+    Note over ST: No food log created
+    U->>UI: Confirm I ate this meal
+    UI->>U: Ask portion size
+    U-->>UI: Portion quantity
+    UI->>CALC: Calculate nutrition from reference data
+    CALC-->>UI: Calories and macros
+    UI->>ST: Create food log
+    ST-->>UI: Updated log list
+    UI->>UI: Update daily summary and dashboard
+```
+
+Rules:
+
+- Planning a meal never logs nutrition.
+- Marking a meal completed never logs nutrition.
+- Only explicit eating confirmation creates a food log.
+- Nutrition values are estimates and are labelled.
+
+## 26. Deployment architecture
+
+```mermaid
+flowchart LR
+    DEV[Local development] --> GH[GitHub repository main branch]
+    GH --> CF[Cloudflare Pages project]
+    CF --> BUILD[npm run build]
+    BUILD --> DIST[dist static SPA]
+    CF --> FN[functions directory Pages Functions]
+    CF --> DOMAIN[free pages.dev domain]
+    SECRET[Cloudflare GEMINI_API_KEY secret] --> FN
+    CONFIG[GEMINI_MODEL_NAME config] --> FN
+    FA[Firebase Auth domains] --> DOMAIN
+    FS[Firestore rules and indexes] --> DOMAIN
+```
+
+Deployment requirements:
+
+- Build command `npm run build`.
+- Output directory `dist`.
+- Root-level `/functions`.
+- `public/_redirects` for SPA route refresh.
+- Cloudflare secret `GEMINI_API_KEY`.
+- Firebase authorised domains for local, preview and production.
+- Published Firestore rules and indexes.
+
+## 27. Development, staging and production environments
+
+| Environment | Source | Purpose | Status |
+|---|---|---|---|
+| Development | Local working copy | Feature implementation, unit tests, Firebase emulator if used | Planned |
+| Staging/preview | Cloudflare Pages preview deployment | Integration testing with preview URL | Planned, not configured |
+| Production | `main` branch deployed by Cloudflare Pages | Public hackathon demo | Planned, not configured |
+
+Environment rules:
+
+- Use placeholders for project IDs and URLs.
+- Configure Firebase authorised domains per environment.
+- Configure Gemini secret for environments that test AI.
+- Do not use production user data for testing.
+- Publish correct Firestore rules to each Firebase project.
+- Verify preview/production route refresh.
+
+The free `pages.dev` domain is the production default. A custom domain is deferred and not required.
+
+## 28. Error handling
+
+### 28.1 Client errors
+
+- Form validation errors beside fields.
+- Loading states during async work.
+- Empty states for no data.
+- Error states with retry actions.
+- Success feedback after writes.
+- Safe guest storage fallback when localStorage fails.
+
+### 28.2 API errors
+
+Consistent error shape:
+
+```json
+{
+  "error": {
+    "code": "INVALID_REQUEST",
+    "message": "The request body is invalid.",
+    "details": []
+  }
+}
+```
+
+Expected codes include `INVALID_REQUEST`, `UNAUTHORIZED`, `FORBIDDEN`, `RATE_LIMITED`, `PAYLOAD_TOO_LARGE`, `AI_UNAVAILABLE`, `FALLBACK_UNAVAILABLE`, `ALLERGEN_CONFLICT` and `INTERNAL_ERROR`.
+
+### 28.3 Firebase errors
+
+- Show permission-denied errors as clear access messages.
+- Do not expose raw Firestore error internals.
+- Log out or reauthenticate when auth state is invalid.
+
+### 28.4 Logging
+
+- Log generic status codes and error categories.
+- Do not log tokens, API keys, emails or private user records.
+- Do not return stack traces to clients.
+
+## 29. Fallback architecture
+
+Fallback is required for reliability.
+
+### 29.1 Trigger conditions
+
+- Gemini HTTP 429 or quota exhaustion.
+- Gemini HTTP 5xx.
+- Network timeout.
+- Invalid JSON.
+- Invalid response schema.
+- Deterministic allergen validation failure.
+
+### 29.2 Fallback behaviour
+
+- Match fallback recipes by ingredients, cuisine, diet, restrictions and time.
+- Assemble weekly plans from suitable fallback recipes.
+- Recalculate cost and nutrition locally.
+- Return `source: "fallback"`.
+- Never describe fallback as AI-generated.
+
+### 29.3 If fallback fails
+
+Return a safe error such as `FALLBACK_UNAVAILABLE` or `ALLERGEN_CONFLICT`. Do not fabricate a recipe or mark an unknown ingredient safe.
+
+## 30. Scalability considerations
+
+- The SPA is static and served by Cloudflare’s edge network.
+- Pages Functions are stateless and can scale horizontally within platform limits.
+- Firestore scales document reads/writes without server management.
+- Public catalogues are read-only and small enough for seed JSON/search.
+- Shared pure logic reduces inconsistent calculations as features grow.
+- Quiz-free rate limits are best-effort because Worker memory is not globally shared.
+- Future durable rate limiting would require additional infrastructure and approval.
+- Gemini quota remains the main scaling bottleneck; fallback preserves basic functionality.
+- Dashboard aggregation should avoid unbounded client-side history rendering.
+
+## 31. Technical limitations
+
+| Limitation | Impact |
+|---|---|
+| Gemini free quota can be exhausted | AI generation may fail; fallback required |
+| Gemini model names can change | Model must be configurable |
+| Firebase Spark quotas can be exceeded | Auth/Firestore operations may be throttled or paused |
+| Cloudflare Pages Functions have CPU/time limits | Functions must remain small and fast |
+| In-memory rate limits are not globally consistent | Cannot claim strict distributed rate limiting |
+| Firebase Admin SDK may not fit Workers | Token verification should use Web Crypto or tested compatible approach |
+| Grocery prices are manual estimates | No live market price claims |
+| Nutrition data is reference-based | Values are estimates, not medical advice |
+| Guest localStorage is unencrypted and device-specific | Data can be lost or cleared |
+| No automated backups assumed | Manual export before risky operations |
+| No custom domain assumed | Use free `pages.dev` domain |
+| One-week timeline | Supporting features must be focused |
+
+## 32. Architecture decisions and rationale
+
+| Decision | Rationale | Status |
 |---|---|---|
-| Gemini free quota exhausted | Planned mitigation | Fallback dataset and explicit source label |
-| Gemini model availability changes | Planned mitigation | Backend model setting, not frontend hardcoding |
-| Firebase Admin SDK incompatibility with Workers | Open implementation risk | Verify Web Crypto JWT approach early |
-| In-memory rate limits are not globally consistent | Known free-tier limitation | Document as best effort; do not claim strong distributed limiting |
-| Firestore rules misconfiguration | Security risk | Rules review and tests before launch |
-| Guest migration retries | Data integrity risk | Deterministic IDs and verification |
-| localStorage corruption | Reliability risk | Safe parsing and validation with recovery defaults |
-| Price data staleness | Trust risk | Source and last-updated metadata |
-| Route refresh failure on hosting | Deployment risk | `public/_redirects` and post-deploy route checks |
-| One-week schedule pressure | Delivery risk | Core features first; no fake functionality |
+| React + Vite + TypeScript SPA | Fast development, strong typing, confirmed stack | Confirmed |
+| Tailwind + shadcn/ui | Consistent UI without paid design tooling | Confirmed |
+| Guest localStorage instead of anonymous Firebase auth | Explicit user requirement and simpler guest model | Confirmed |
+| Firebase Auth + Firestore | Managed auth/database with UID rules on free tier | Confirmed |
+| Firebase client SDK accesses Firestore directly | Uses Security Rules and avoids unnecessary backend proxying | Confirmed |
+| Cloudflare Pages Functions for API/AI | Keeps Gemini key server-side and matches hosting stack | Confirmed |
+| Gemini for generation | Suitable structured recipe/plan generation | Confirmed |
+| Built-in fallback dataset | Reliability when AI quota or response fails | Confirmed |
+| Deterministic cost/nutrition calculations | Accuracy and auditability | Confirmed |
+| Web Crypto token verification | Better fit for Cloudflare Workers than assuming Firebase Admin SDK | Adopted proposal, must be tested |
+| Shared pure logic directory | Avoids duplicated calculations across client and Functions | Adopted proposal |
+| Free `pages.dev` domain | No domain cost | Confirmed |
+| No Firebase Cloud Functions or paid backend | Cost and scope constraint | Confirmed |
 
-## 10. Implementation order
+## 33. Architecture Decision Records
 
-1. Repository bootstrap, configuration and documentation.
-2. Design system, layout, routing and landing page.
-3. Shared types, seed data and safe guest storage.
-4. Firebase Auth, Firestore services, rules and migration.
-5. Recipe Generator plus backend AI/fallback.
-6. Budget Planner and grocery engine.
-7. Nutrition Tracker.
-8. Weekly Meal Planner and integrations.
-9. Student Survival Mode, Cook With Me and Dashboard.
-10. Security verification, tests, production build and deployment.
+### ADR-001 — Use a React SPA with Vite and TypeScript
 
-## 11. Architecture review checklist
+- **Decision:** Build the frontend as a React SPA using Vite and TypeScript.
+- **Rationale:** Fast iteration, component reuse, strong typing and compatibility with the confirmed stack.
+- **Alternatives rejected:** Server-rendered framework, plain JavaScript SPA, native mobile app.
+- **Consequences:** Direct route refresh requires SPA fallback configuration on Cloudflare Pages.
 
-Before each phase, verify:
+### ADR-002 — Use Firebase Authentication on the Spark plan
 
-- The phase does not change the confirmed stack.
-- No paid service is introduced.
-- New dependencies are necessary and documented.
-- Reusable components are used instead of duplicated UI.
-- Shared calculations are used instead of repeated arithmetic.
-- Guest and registered-user paths remain separate and clear.
-- Sensitive values remain outside frontend source.
-- Documentation status labels are updated after the phase.
+- **Decision:** Use Firebase Authentication for email/password, Google sign-in and password reset.
+- **Rationale:** Meets authentication requirements without building a custom auth system or paying.
+- **Alternatives rejected:** Custom JWT auth, Auth0, paid identity providers.
+- **Consequences:** Requires authorised domain configuration and careful client state clearing on logout.
+
+### ADR-003 — Use Cloud Firestore with UID ownership rules
+
+- **Decision:** Store registered-user data in Firestore under `users/{uid}`.
+- **Rationale:** Integrates with Firebase Auth and supports per-user Security Rules.
+- **Alternatives rejected:** Client-side database only for registered users, custom SQL database, paid managed database.
+- **Consequences:** Security Rules must be tested; data structure must avoid duplicate records.
+
+### ADR-004 — Use localStorage for guest mode
+
+- **Decision:** Store guest data in `bitewise_guest_v1`.
+- **Rationale:** Explicit user requirement; no account needed; no Firebase Anonymous Authentication.
+- **Alternatives rejected:** Firebase Anonymous Authentication, account required for all usage.
+- **Consequences:** Data is temporary, unencrypted and device-specific; UI must disclose this.
+
+### ADR-005 — Use Cloudflare Pages Functions for backend API
+
+- **Decision:** Implement `/api/*` endpoints with Cloudflare Pages Functions at root-level `/functions`.
+- **Rationale:** Same hosting platform as SPA, serverless free tier, keeps secrets out of frontend.
+- **Alternatives rejected:** Firebase Cloud Functions, Firebase App Hosting, paid Node server, container backend.
+- **Consequences:** Functions must remain lightweight; in-memory rate limits are best-effort.
+
+### ADR-006 — Keep Gemini key as Cloudflare secret
+
+- **Decision:** Store `GEMINI_API_KEY` only as an encrypted Cloudflare secret.
+- **Rationale:** Prevents key exposure in GitHub, frontend bundles and localStorage.
+- **Alternatives rejected:** Vite environment variable, frontend constant, repository secret file.
+- **Consequences:** Local AI testing requires configured Cloudflare/local secret handling.
+
+### ADR-007 — Use Gemini with deterministic fallback
+
+- **Decision:** Use Gemini for generation and a built-in dataset when generation fails.
+- **Rationale:** Provides an AI attraction while keeping the app usable on free quota limits.
+- **Alternatives rejected:** AI-only generation, static recipes only, paid AI provider.
+- **Consequences:** Source labels and fallback validation are mandatory.
+
+### ADR-008 — Do not let AI calculate nutrition, cost or allergy safety
+
+- **Decision:** Calculate nutrition and cost from seed data; check allergies deterministically.
+- **Rationale:** AI output is not authoritative for numerical or safety-critical values.
+- **Alternatives rejected:** Accepting Gemini nutrition/cost values as final, trusting AI allergen statements.
+- **Consequences:** Reference catalogues and allergen metadata must be maintained.
+
+### ADR-009 — Use shared pure logic between client and Functions
+
+- **Decision:** Add a small `shared/` directory for types, validation and calculations.
+- **Rationale:** Prevents duplicated arithmetic and inconsistent schemas.
+- **Alternatives rejected:** Copying logic into frontend and backend separately.
+- **Consequences:** Shared modules must remain dependency-light and compatible with both environments.
+
+### ADR-010 — Use Web Crypto token verification approach
+
+- **Decision:** Plan Firebase ID token verification in Cloudflare Functions using Web Crypto and public signing keys.
+- **Rationale:** Better fit for Cloudflare Workers than assuming Firebase Admin SDK compatibility.
+- **Alternatives rejected:** Firebase Admin SDK without compatibility testing, skipping token verification.
+- **Consequences:** Must be tested before any protected endpoint is claimed operational.
+
+### ADR-011 — Free `pages.dev` domain only
+
+- **Decision:** Use the free Cloudflare Pages domain.
+- **Rationale:** No cost and sufficient for hackathon submission.
+- **Alternatives rejected:** Paid custom domain.
+- **Consequences:** Firebase authorised domains must include the exact deployment domain.
+
+### ADR-012 — No Firebase Cloud Functions or paid backend infrastructure
+
+- **Decision:** Do not introduce Firebase Cloud Functions, Firebase App Hosting, paid servers or containers.
+- **Rationale:** Confirmed architecture and free-tier constraint.
+- **Alternatives rejected:** Firebase Functions, Node hosting providers, container platforms.
+- **Consequences:** Backend features must fit Pages Functions limits.
+
+## 34. Architecture review checklist
+
+Before each implementation phase:
+
+- Confirm no confirmed stack element was changed.
+- Confirm no paid infrastructure was introduced.
+- Confirm frontend and backend responsibilities remain separated as documented.
+- Confirm Firebase client SDK remains the Firestore access path for registered users.
+- Confirm Cloudflare Functions remain responsible for API and AI operations.
+- Confirm private data paths remain UID-owned.
+- Confirm fallback and source labels are preserved.
+- Confirm no AI authoritative calculation was introduced.
+- Update this document when architecture changes.
