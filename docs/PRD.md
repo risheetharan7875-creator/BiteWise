@@ -1,394 +1,1131 @@
 # BiteWise Product Requirements Document
 
-Status: **Written**. Product capabilities are **Planned** unless explicitly marked otherwise.  
+Status: **Written**. All product capabilities are **Planned** unless explicitly marked otherwise.  
 Last reviewed: 2026-12-01  
-Source of truth: BiteWise Master Prompt.
+Source of truth: BiteWise Master Prompt.  
+Implementation evidence: no application functionality has been implemented or tested in the repository at the time of this review.
 
-## 1. Document control
-
-| Field | Value |
+| Document control | Value |
 |---|---|
 | Product name | BiteWise |
 | Tagline | Eat Smart. Spend Less. |
 | Product category | AI-powered budget meal planner and nutrition management web application |
+| Delivery context | One-week university hackathon MVP |
+| Cost constraint | Free-tier technologies only |
 | Primary market | Malaysia first, with international usability in mind |
 | Default currency | Malaysian Ringgit, MYR/RM |
-| Delivery context | One-week university hackathon MVP |
-| Budget constraint | Free-tier technologies only |
-| Current implementation status | Not implemented in repository except documentation and initial Git setup |
+| Current status | Documentation implemented; product features planned and not implemented |
 
-## 2. Product overview
+---
 
-BiteWise helps users answer one practical question:
+## 1. Product overview
+
+BiteWise is a connected web application that helps users answer:
 
 > What can I cook with the ingredients I already have, within my available budget, while meeting my nutritional goals?
 
-It combines recipe generation, budget planning, grocery management, weekly meal planning, nutrition tracking, student-focused recommendations, guided cooking and a progress dashboard into one connected web application.
+It combines recipe generation, budget planning, grocery management, weekly meal planning and nutrition tracking with three supporting experiences: Student Survival Mode, Cook With Me and a progress dashboard.
 
-BiteWise is not intended to be a collection of unrelated recipe, budget and calorie tools. Each module shares relevant information with the others:
+BiteWise must not feel like several unrelated tools placed on one website. Information flows between modules:
 
-- Recipes can be added to the meal planner.
-- Meal plans generate grocery lists.
-- Grocery lists feed budget estimates.
-- Budget constraints influence substitutions and affordable suggestions.
-- Eaten meals can be logged into the nutrition tracker only after explicit user confirmation.
-- Cook With Me uses stored recipe instructions.
+- A generated or saved recipe can be added to the weekly meal planner.
+- The meal planner combines ingredient quantities into a grocery list.
+- The grocery list feeds estimated costs into the budget planner.
+- Budget constraints influence affordable suggestions and substitutions.
+- A planned meal does not become consumed food unless the user explicitly confirms eating it.
+- Cook With Me uses stored recipe instructions rather than repeated AI calls.
 - The dashboard aggregates real data from the other modules.
 
-## 3. Problem statement
+The application supports two user modes:
 
-Students and young adults often struggle to:
+1. **Guest mode** — local browser persistence with no account.
+2. **Registered-user mode** — Firebase Authentication and Firestore persistence with cross-device access.
 
-- Decide what to cook using ingredients already at home.
-- Prepare affordable and nutritious meals.
-- Manage weekly and monthly grocery expenses.
-- Plan meals according to a fixed budget.
-- Understand the nutritional value of meals.
-- Reduce unnecessary grocery purchases and food waste.
-- Find recipes that match cooking skill, equipment and available time.
+## 2. Background and problem statement
 
-Existing recipe applications often emphasise discovery without properly integrating budget, ingredient availability and nutrition planning.
+University students and young adults often manage food decisions with limited money, time, kitchen equipment and cooking experience. They may know what ingredients they have at home but still struggle to turn those ingredients into affordable, nutritious meals.
 
-## 4. Product goals
+Existing recipe applications usually optimise for recipe discovery. They rarely connect recipe suggestions to a real grocery budget, current pantry ingredients, a seven-day meal plan and nutrition tracking in one workflow. As a result, users still manually calculate costs, combine grocery quantities, estimate nutrition and decide whether a meal fits their goals.
 
-1. Generate useful recipes based on available ingredients and user preferences.
+BiteWise was conceived as a practical hackathon product for a real user need: help someone eat better, spend less and waste less food. The first release targets Malaysian students, while the data model is designed so other countries, currencies and catalogues can be added later.
+
+## 3. Problems being solved
+
+BiteWise addresses these specific problems:
+
+- Users do not know what to cook from ingredients they already have.
+- Users struggle to plan meals within a fixed weekly or monthly grocery budget.
+- Estimated grocery costs are difficult to calculate manually.
+- Duplicate ingredients across meals are difficult to combine.
+- Users often buy unnecessary groceries, causing food waste.
+- Nutrition tracking is tedious when started from scratch.
+- Beginner cooks need simple, step-by-step guidance.
+- Students may have limited equipment, time and budget.
+- Users cannot easily see budget, nutrition and meal progress in one place.
+- Guest users should be able to try the product before registering.
+- Registered users need persistent, private history across devices.
+
+## 4. Product vision
+
+BiteWise will become a trusted food-planning assistant that makes affordable, nutritious eating practical for everyday users.
+
+The long-term vision is a system that recommends meals based on a person's ingredients, money, dietary needs, culture, skills and goals, while keeping users in control of their data. The product should reduce the mental effort of deciding what to eat and make the cost and nutrition consequences of food choices visible before purchase and consumption.
+
+For the hackathon MVP, the vision is narrowed to a reliable, presentable implementation of the four core features, with all seven features represented and usefully connected.
+
+## 5. Product goals
+
+1. Generate structured recipes from available ingredients and user preferences.
 2. Estimate recipe and grocery costs using deterministic application logic.
-3. Help users create affordable weekly meal plans.
-4. Monitor daily calorie and macronutrient intake.
-5. Help users manage grocery spending.
-6. Make cooking easier through guided instructions.
-7. Provide a student-friendly experience for users with limited budgets, equipment and experience.
-8. Support guest usage while offering registered users persistent cloud storage.
+3. Help users build affordable weekly meal plans.
+4. Help users monitor daily calorie and macronutrient intake.
+5. Help users manage grocery spending and record actual purchases.
+6. Make cooking easier through guided step-by-step instructions.
+7. Provide student-focused recommendations for limited budgets and equipment.
+8. Provide a dashboard that aggregates real information from connected modules.
+9. Support guest access and registered-user persistence.
+10. Keep all identified prices and nutrition values clearly labelled as estimates where appropriate.
+11. Fail safely when Gemini is unavailable by using a clearly labelled fallback dataset.
 
-## 5. Target users
+## 6. Target users and user personas
 
-Primary audience:
+### 6.1 Primary users
 
 - University and college students.
 - Young working adults living independently.
 
-Secondary audiences:
+### 6.2 Secondary users
 
 - Individuals managing limited food budgets.
 - Beginners learning how to cook.
 - People interested in balanced eating.
 - Households planning meals and grocery expenses.
-- People with dietary restrictions or allergies.
+- Users with dietary preferences or allergies.
 
-### Personas
+### 6.3 User personas
 
-| Persona | Need | BiteWise value |
+| Persona | Context | Main need | BiteWise value |
+|---|---|---|---|
+| Student with RM50–RM80 weekly budget | Lives in a hostel or shared house, limited equipment | Make groceries last | Budget planner, cheap recipes, grocery list, student presets |
+| Busy young worker | Limited time after work | Decide dinner quickly | Ingredient filters, time limits, quick recipes |
+| Beginner cook | Few cooking skills | Follow clear steps | Cook With Me and simple instructions |
+| Fitness-focused user | Tracks calories and macros | Understand intake | Nutrition goals, food logging, progress indicators |
+| Allergy-aware user | Must avoid specific ingredients | Safe recipe filtering | Deterministic allergen checks and warnings |
+| Household planner | Cooks for several people | Plan and shop efficiently | Serving sizes, combined grocery quantities, spending history |
+
+## 7. Target market and geographical scope
+
+### 7.1 Initial market
+
+Malaysia is the initial priority. The MVP should support:
+
+- Malaysian Ringgit as the default currency.
+- Malaysian ingredients and familiar meals.
+- Malaysian and international cuisines.
+- Local grocery price estimates where available in the manual seed catalogue.
+- Reference nutrition data using MyFCD where available and USDA FoodData Central where useful.
+
+### 7.2 International usability
+
+The data model must not hardcode Malaysia as the only possible market. Country, currency, cuisine and catalogue entries should be configurable so future releases can support additional markets.
+
+### 7.3 Pricing truthfulness
+
+The application must not claim live supermarket pricing. Grocery catalogue prices are manually maintained estimates. Each estimate should carry source and last-updated metadata where available. Actual user-entered purchase prices must be visually distinguished from estimates.
+
+## 8. Value proposition
+
+BiteWise gives users one place to:
+
+- Turn existing ingredients into meal ideas.
+- See estimated cost before shopping.
+- Plan all meals for a week.
+- Generate a consolidated grocery list.
+- Track actual spending against a budget.
+- Understand estimated nutrition.
+- Log eaten meals only when they choose to.
+- Cook with guided instructions.
+- View real progress in a dashboard.
+
+The value is not just recipe discovery. BiteWise connects food decisions to money, nutrition and behaviour.
+
+## 9. Main unique selling proposition
+
+**BiteWise decides what you can realistically cook by combining the ingredients you already have, your budget, your dietary restrictions and your nutrition goals in one connected workflow.**
+
+The main differentiator is the closed loop:
+
+`available ingredients → recipe → meal plan → grocery list → budget → eaten-food log → nutrition summary → dashboard`
+
+Fallback reliability is part of the USP: if Gemini is unavailable, BiteWise continues working with clearly labelled built-in recipes instead of failing.
+
+## 10. User needs and pain points
+
+| User need | Pain point | BiteWise response |
 |---|---|---|
-| Student on a weekly RM budget | Stretch groceries across seven days | Budget planner, cheap recipes, grocery list, student mode |
-| Busy young worker | Decide dinner quickly | Ingredient-based recipe generation and time filters |
-| Beginner cook | Simple instructions and limited equipment | Cook With Me and equipment-based suggestions |
-| Fitness-focused user | Track calories and macros | Nutrition tracker and explicit eaten-meal logging |
-| Household planner | Coordinate meals and purchases | Weekly planner, combined grocery quantities, spending tracker |
+| Decide meals quickly | Too many choices and no clear starting point | ingredient-based recipe generation |
+| Spend within budget | Costs are unknown until checkout | estimated costs and remaining budget |
+| Avoid waste | Existing ingredients are forgotten | available-ingredient filters and grocery list reuse |
+| Eat balanced meals | Nutrition is hard to estimate | reference-data nutrition breakdown |
+| Track intake | Manual calorie logging is tedious | log from recipes after explicit confirmation |
+| Cook confidently | Instructions can be unclear | Cook With Me step flow |
+| Manage student life | Low budget, limited equipment and time | Student Survival Mode |
+| Preserve history | Guest data is temporary | optional account registration and migration |
+| Trust outputs | AI and estimates can be wrong | validation, source labels and disclaimers |
 
-## 6. Scope
+## 11. User journeys
 
-### 6.1 Confirmed MVP features
+### 11.1 Journey A — Generate a recipe from available ingredients
 
-| ID | Feature | Status |
+1. User opens `/recipes`.
+2. Selects eggs, rice, tofu and broccoli as available ingredients.
+3. Selects optional purchasable ingredients.
+4. Chooses Indian cuisine, balanced diet and a 20-minute maximum cooking time.
+5. Sets servings to 2.
+6. Submits the request.
+7. Backend validates the request and calls Gemini.
+8. If Gemini is unavailable or invalid, backend returns a suitable fallback recipe.
+9. App displays recipe name, ingredients, instructions, cost, nutrition and source label.
+10. User saves the recipe, regenerates it, adds it to the meal planner or launches Cook With Me.
+
+### 11.2 Journey B — Plan RM80 weekly groceries
+
+1. User sets a weekly budget of RM80 in `/budget`.
+2. User opens `/meal-planner`.
+3. User generates or manually builds a seven-day plan.
+4. App combines ingredient quantities into a grocery list.
+5. App estimates total cost from the grocery catalogue.
+6. If estimated spending exceeds RM80, app shows a warning and cheaper alternatives.
+7. User marks items purchased and enters actual prices.
+8. Dashboard updates remaining budget and spending chart.
+
+### 11.3 Journey C — Log an eaten recipe
+
+1. User plans a recipe for lunch.
+2. No food log is created at planning time.
+3. After eating, user selects “I ate this”.
+4. User adjusts portion size if needed.
+5. App calculates nutrition from reference data.
+6. App creates a food log.
+7. Nutrition tracker and dashboard update.
+
+### 11.4 Journey D — Guest migrates to an account
+
+1. Guest uses BiteWise and accumulates local data.
+2. Guest signs up or logs in.
+3. App asks: “Would you like to import your guest data into your account?”
+4. User accepts.
+5. App validates guest data and transfers supported records to Firestore using deterministic IDs.
+6. App verifies the transfer.
+7. Local guest data is cleared only after verified success.
+8. If migration fails, local data remains and retry is available.
+
+### 11.5 Journey E — Cook With Me
+
+1. User opens a saved recipe.
+2. User launches Cook With Me.
+3. App shows ingredient checklist and recipe overview.
+4. User ticks prepared ingredients and moves through steps.
+5. User starts a timer for a timed step.
+6. User pauses/resumes if needed.
+7. Final step shows completion screen and updates cooking session state.
+
+## 12. Functional requirements
+
+These global functional requirements apply across the product.
+
+| ID | Functional requirement | Status |
 |---|---|---|
-| F1 | AI Recipe Generator | Planned |
-| F2 | Smart Budget Planner | Planned |
-| F3 | Nutrition Tracker | Planned |
-| F4 | Weekly Meal Planner | Planned |
-| F5 | Student Survival Mode | Planned |
-| F6 | Cook With Me | Planned |
-| F7 | Complete Progress Dashboard | Planned |
-| A1 | Guest mode with localStorage | Planned |
+| FR-01 | The app must provide routes for welcome, login, signup, dashboard, recipes, budget, nutrition, meal planner, student mode and Cook With Me. | Planned |
+| FR-02 | Guest data must persist locally using `bitewise_guest_v1`. | Planned |
+| FR-03 | Registered-user data must persist in Firestore under `users/{uid}`. | Planned |
+| FR-04 | All external inputs must be validated. | Planned |
+| FR-05 | All money, nutrition and grocery aggregation must be calculated by application code. | Planned |
+| FR-06 | AI responses must be schema-validated before display or persistence. | Planned |
+| FR-07 | Known allergens must be filtered deterministically. | Planned |
+| FR-08 | Planned meals must not create food logs automatically. | Planned |
+| FR-09 | Major flows must have loading, error, empty and success states. | Planned |
+| FR-10 | User actions must update connected modules without duplicate records. | Planned |
+| FR-11 | The dashboard must aggregate from existing module data. | Planned |
+| FR-12 | The app must label fallback recipes, estimated prices and nutrition estimates clearly. | Planned |
+
+## 13. All seven confirmed features
+
+### 13.1 Core features
+
+These four features are the highest MVP priority.
+
+| ID | Feature | Priority | Status |
+|---|---|---|---|
+| F1 | AI Recipe Generator | Core | Planned |
+| F2 | Smart Budget Planner | Core | Planned |
+| F3 | Nutrition Tracker | Core | Planned |
+| F4 | Weekly Meal Planner | Core | Planned |
+
+### 13.2 Supporting features
+
+These features complete the experience and must be represented in the final product, but they follow the core features in implementation priority.
+
+| ID | Feature | Priority | Status |
+|---|---|---|---|
+| F5 | Student Survival Mode | Supporting | Planned |
+| F6 | Cook With Me | Supporting | Planned |
+| F7 | Complete Progress Dashboard | Supporting | Planned |
+
+### 13.3 Cross-cutting capabilities
+
+| ID | Capability | Status |
+|---|---|---|
+| A1 | Guest mode with versioned localStorage | Planned |
 | A2 | Firebase email/password and Google authentication | Planned |
 | A3 | Guest-to-account migration | Planned |
 | A4 | Firestore persistence for registered users | Planned |
 | A5 | Gemini API with fallback recipe dataset | Planned |
 
-### 6.2 In scope for the four core features
-
-- Ingredient selection and generated recipe results.
-- Allergy, diet, cuisine, fitness goal, time and serving filters.
-- Recipe detail with ingredients, steps, nutrition and cost.
-- Daily, weekly and monthly budgets.
-- Grocery list generation and actual purchase tracking.
-- Nutrition profile, targets, manual logs and trends.
-- Seven-day meal planner with four meal slots per day.
-
-### 6.3 In scope for supporting features
-
-- Student budget presets, equipment and experience filters.
-- Beginner-friendly, one-pot and batch-cooking suggestions.
-- Step-by-step cooking assistant with checklist, timer and completion screen.
-- Dashboard with budget, nutrition, meal plan and spending summaries.
-
-### 6.4 Out of scope for MVP
-
-- Live supermarket price integration.
-- Medical or clinical nutrition advice.
-- Barcode scanning.
-- Fridge photo ingredient detection.
-- Social sharing or community recipes.
-- Paid subscriptions.
-- Native mobile applications.
-- Custom domain purchase.
-- Advanced loyalty or promotion features.
-
-### 6.5 Deferred to post-hackathon
-
-- Additional countries and currencies beyond the initial data model support.
-- International grocery catalogue expansion.
-- More detailed MyFCD coverage.
-- Durable distributed rate limiting.
-- Offline-first sync.
-- Push notifications.
-- Multi-user household accounts.
-
-## 7. Detailed feature requirements
+## 14. Feature descriptions and components
 
 ### F1 — AI Recipe Generator
 
-Purpose: generate structured recipes from ingredients and preferences.
+**Category:** Core feature  
+**Status:** Planned
 
-User inputs:
+#### Feature objective
 
-- Available ingredients.
-- Ingredients the user is willing to purchase.
-- Allergies.
-- Dietary preferences.
-- Cuisine.
-- Fitness or food goal.
-- Maximum cooking time.
-- Serving size.
-- Optional budget constraint.
+Generate a structured, safe and affordable recipe using ingredients the user already has, optional purchasable ingredients and personal preferences.
 
-Outputs:
+#### User story
 
-- Recipe name and short description.
+As a user with a few ingredients at home, I want a recipe that fits my allergies, diet, cuisine, time and serving size so that I can cook something suitable without guessing.
+
+#### Functional requirements
+
+- Accept available ingredients and optional purchasable ingredients.
+- Accept allergies, dietary preferences, cuisine, fitness goal, time limit and servings.
+- Call Gemini through the backend with a limited structured prompt.
+- Validate response structure before display.
+- Apply deterministic allergen checks.
+- Treat unknown ingredients as unsafe for allergy filtering.
+- Use fallback recipes when Gemini fails or returns invalid output.
+- Calculate nutrition and costs locally.
+- Allow save, regenerate, add to meal planner and Cook With Me launch.
+
+#### Inputs
+
+- `availableIngredients`
+- `purchasableIngredients`
+- `allergies`
+- `dietaryPreferences`
+- `cuisine`
+- `fitnessGoal`
+- `maxCookingMinutes`
+- `servings`
+- `country`
+- `currency`
+- optional budget constraint
+
+#### Outputs
+
+- Recipe name and description.
 - Cuisine and diet tags.
-- Ingredient list with quantities and units.
+- Structured ingredient list with quantity and unit.
 - Step-by-step instructions.
-- Preparation time and cooking time.
+- Preparation and cooking time.
 - Servings.
-- Nutrition per serving derived from reference data.
-- Estimated total cost and cost per serving derived by application code.
-- Allergen tags.
+- Nutrition per serving from reference data.
+- Estimated total cost and cost per serving.
+- Structured allergen tags.
+- Safety warnings.
 - `source: "gemini"` or `source: "fallback"`.
 
-Required behaviour:
+#### User interactions
 
-- Structured output must be validated before display.
-- Allergy checks must be deterministic and must not rely on AI statements alone.
-- Unknown ingredients must never be marked safe.
-- Fallback recipes must never be labelled AI-generated.
-- Users can save, regenerate, add to meal planner and launch Cook With Me.
+- Add/remove ingredient chips.
+- Select filters.
+- Submit generation request.
+- View loading state.
+- View recipe detail.
+- Save or unsave favourite.
+- Regenerate.
+- Add to meal planner.
+- Launch Cook With Me.
+
+#### Components
+
+- Ingredient selector.
+- Preference filter panel.
+- Recipe result card.
+- Recipe detail page.
+- Ingredient list.
+- Nutrition breakdown.
+- Cost summary.
+- Source badge.
+- Regenerate and save controls.
+
+#### Dependencies
+
+- Cloudflare `POST /api/recipes/generate`.
+- Gemini API configured on backend.
+- Fallback recipe dataset.
+- Food and grocery catalogues.
+- Guest storage or Firestore save service.
+- Meal planner and Cook With Me routes.
+
+#### Acceptance criteria
+
+- AC-GEN-01, AC-GEN-02, AC-GEN-03, AC-GEN-04, AC-GEN-05.
+- Given a known allergen is selected, when a recipe containing that allergen is produced, the app must reject or replace it before display.
+- Given Gemini returns invalid JSON, when generation is requested, the app must return a fallback recipe or a safe error.
+- Given a fallback recipe is displayed, the UI must not describe it as AI-generated.
+
+---
 
 ### F2 — Smart Budget Planner
 
-Purpose: help users plan and track grocery spending.
+**Category:** Core feature  
+**Status:** Planned
 
-Inputs:
+#### Feature objective
 
-- Daily, weekly or monthly budget amount.
-- Currency and country.
+Help users set and manage a grocery budget, estimate grocery spending from meal plans and track actual purchases.
+
+#### User story
+
+As a student with RM80 for groceries this week, I want to know what my meal plan will cost and whether I am still within budget so that I can adjust before shopping.
+
+#### Functional requirements
+
+- Support daily, weekly and monthly budgets.
+- Capture currency, country, household size and date range.
+- Generate grocery estimates from meal plan ingredients.
+- Combine duplicate ingredients and quantities.
+- Calculate estimated total spending and cost per serving.
+- Calculate actual spending from recorded expenses.
+- Calculate remaining budget.
+- Show warnings when estimated or actual spending exceeds budget.
+- Suggest cheaper alternatives from the grocery catalogue.
+- Record purchased items, actual prices, quantity, unit, store and date.
+- Display spending history.
+
+#### Inputs
+
+- Budget amount.
+- Duration.
+- Start and end dates.
 - Household size.
-- Budget dates.
-- Actual purchase price, quantity and store where available.
+- Country and currency.
+- Grocery list derived from meal plan.
+- Actual purchase records.
 
-Outputs:
+#### Outputs
 
-- Estimated grocery spending.
+- Estimated spending.
 - Actual spending.
 - Remaining budget.
-- Budget warnings.
+- Budget warning state.
 - Cost per serving.
-- Cheaper ingredient alternatives.
+- Cheaper alternative suggestions.
 - Spending history and chart.
+- Purchase overview.
 
-Required behaviour:
+#### User interactions
 
-- All arithmetic is performed by application code.
-- Estimated prices come from the seed grocery catalogue or user-entered prices.
-- Prices must be labelled estimates unless entered as actual purchase prices.
-- Each catalogue price must include source and last-updated metadata.
-- Budget overrun must offer practical adjustment suggestions.
+- Create/edit budget.
+- View grocery list.
+- Mark item purchased.
+- Enter actual price.
+- View warnings and alternatives.
+- View spending history chart.
+
+#### Components
+
+- Budget form.
+- Budget summary cards.
+- Grocery list.
+- Purchase row.
+- Budget warning alert.
+- Alternative suggestion list.
+- Spending chart.
+
+#### Dependencies
+
+- Meal planner grocery aggregation.
+- Grocery catalogue.
+- Substitution API.
+- Guest storage or Firestore.
+- Dashboard aggregation.
+
+#### Acceptance criteria
+
+- AC-BUD-01, AC-BUD-02, AC-BUD-03, AC-BUD-04.
+- Given a weekly budget of RM80 and actual spending of RM30, the app must display RM50 remaining.
+- Given estimated grocery cost exceeds the budget, the app must display a warning.
+- Given a price comes from the catalogue, the app must label it as estimated and show source metadata where available.
+
+---
 
 ### F3 — Nutrition Tracker
 
-Purpose: monitor daily intake against user goals.
+**Category:** Core feature  
+**Status:** Planned
 
-Inputs:
+#### Feature objective
 
-- Nutrition profile and goal.
-- Daily calorie, protein, carbohydrate and fat targets.
-- Manual food entry or eaten recipe.
+Allow users to monitor estimated calorie and macronutrient intake against personal goals.
+
+#### User story
+
+As a user working toward a fitness or balanced-eating goal, I want to log foods I actually ate and see my daily calorie and macro progress so that I can understand my habits.
+
+#### Functional requirements
+
+- Capture nutrition profile and goal type.
+- Set daily calorie, protein, carbohydrate and fat targets.
+- Support manual food logging.
+- Support logging from BiteWise recipes after explicit confirmation.
+- Support meal category selection.
+- Support portion calculator.
+- Compute totals from reference food data.
+- Display daily and historical summaries.
+- Display progress indicators and trends.
+- Show nutrition disclaimer.
+
+#### Inputs
+
+- Nutrition profile.
+- Daily targets.
+- Food name or recipe ID.
 - Meal category.
-- Quantity and portion.
+- Quantity and unit.
+- Portion size.
+- Confirmation that food was eaten.
 
-Outputs:
+#### Outputs
 
-- Daily calorie and macro totals.
+- Daily calorie total.
+- Protein, carbohydrate and fat totals.
+- Remaining calories and macros.
 - Progress indicators.
-- Nutrition history and trends.
-- Remaining calories and macros for the day.
+- Food log history.
+- Nutrition trend chart.
+- Estimate labels and disclaimer.
 
-Required behaviour:
+#### User interactions
 
-- Adding a recipe to a meal plan must not create a food log.
-- Food is logged only after the user explicitly confirms eating it.
-- Nutrition values are estimates from reference food data, not medical advice.
-- Portion changes must recalculate nutrition deterministically.
+- Create/edit nutrition goals.
+- Add manual food log.
+- Confirm eaten recipe.
+- Adjust portion.
+- View daily summary.
+- View history and trends.
+
+#### Components
+
+- Nutrition goal form.
+- Food log form.
+- Meal category selector.
+- Portion control.
+- Daily summary card.
+- Macro progress bars.
+- Nutrition trend chart.
+
+#### Dependencies
+
+- Food catalogue.
+- Recipe nutrition data.
+- Meal planner confirmation flow.
+- Guest storage or Firestore.
+- Dashboard aggregation.
+
+#### Acceptance criteria
+
+- AC-NUT-01, AC-NUT-02, AC-NUT-03, AC-NUT-04.
+- Given a meal is added to the planner, when no eating confirmation occurs, the app must not create a food log.
+- Given a user confirms eating one serving of a 300 kcal recipe, the app must add approximately 300 kcal using reference-data calculation.
+- Given nutrition values are displayed, the app must identify them as estimates.
+
+---
 
 ### F4 — Weekly Meal Planner
 
-Purpose: organise meals for seven days.
+**Category:** Core feature  
+**Status:** Planned
 
-Inputs:
+#### Feature objective
 
-- Seven-day calendar.
-- Breakfast, lunch, dinner and snack slots.
-- Recipes or manual meal entries.
-- Serving counts.
-- Optional AI plan generation preferences.
+Allow users to organise meals for seven days and connect those meals to grocery and budget planning.
 
-Outputs:
+#### User story
 
-- Weekly meal calendar.
-- Estimated weekly meal cost.
-- Estimated meal nutrition.
+As a user planning my week, I want to place recipes into breakfast, lunch, dinner and snack slots so that I can generate a grocery list and know the expected cost.
+
+#### Functional requirements
+
+- Display a seven-day calendar.
+- Provide breakfast, lunch, dinner and snack slots.
+- Add meals manually.
+- Add meals from generated or saved recipes.
+- Generate a weekly plan using Gemini or fallback.
+- Remove and replace meals.
+- Adjust serving sizes.
+- Mark meals completed.
+- Combine ingredients into grocery list.
+- Calculate estimated weekly cost and meal nutrition.
+- Feed budget planner.
+- Keep meal completion separate from food logs.
+
+#### Inputs
+
+- Week start date.
+- Meal slots.
+- Recipe or manual meal details.
+- Serving size.
+- Generation preferences.
+- Budget constraints.
+
+#### Outputs
+
+- Seven-day meal calendar.
+- Meal cards with cost and nutrition.
 - Combined grocery list.
+- Estimated weekly cost.
+- Estimated meal nutrition.
 - Meal completion status.
+- Plan source indicator.
 
-Required behaviour:
+#### User interactions
 
-- Supports add, remove, replace and serving adjustments.
-- Grocery list combines duplicate ingredients and quantities.
-- Grocery list feeds the budget planner.
-- Planned meals do not automatically become logged as eaten.
-- AI-generated and fallback plans must be labelled by source.
+- Navigate week.
+- Add/replace/remove meal.
+- Adjust servings.
+- Generate weekly plan.
+- Open recipe.
+- Mark complete.
+- View grocery list.
+
+#### Components
+
+- Week grid.
+- Meal slot.
+- Meal card.
+- Serving control.
+- Plan generation form.
+- Grocery list preview.
+- Source badge.
+
+#### Dependencies
+
+- Recipe generator.
+- Saved recipes.
+- Grocery catalogue.
+- Budget planner.
+- Nutrition tracker boundary rules.
+- Gemini/fallback weekly plan API.
+
+#### Acceptance criteria
+
+- AC-MEAL-01, AC-MEAL-02, AC-MEAL-03, AC-MEAL-04.
+- Given two planned meals use the same ingredient, when the grocery list is generated, duplicate quantities must be combined.
+- Given a meal is marked completed, when no explicit eaten confirmation is given, the app must not create a food log.
+- Given a generated plan uses fallback recipes, the plan must display a fallback source label.
+
+---
 
 ### F5 — Student Survival Mode
 
-Purpose: provide practical affordable meals for students.
+**Category:** Supporting feature  
+**Status:** Planned
 
-Inputs:
+#### Feature objective
 
-- Student budget preset.
-- Available equipment.
-- Cooking experience.
+Provide affordable, simple and practical meals for students with limited money, equipment and cooking experience.
+
+#### User story
+
+As a beginner student with one pot and RM50, I want cheap meal suggestions I can actually cook so that I can eat properly without buying lots of equipment or ingredients.
+
+#### Functional requirements
+
+- Provide student budget presets.
+- Capture available equipment.
+- Capture cooking experience level.
+- Capture maximum cooking time.
+- Respect allergies and dietary restrictions.
+- Prioritise affordable ingredients.
+- Prioritise one-pot and batch-cooking meals.
+- Generate student-focused weekly plan.
+- Show student budget overview.
+
+#### Inputs
+
+- Budget preset.
+- Equipment list.
+- Experience level.
 - Maximum cooking time.
-- Dietary restrictions.
+- Allergies and dietary preferences.
 
-Outputs:
+#### Outputs
 
-- Beginner-friendly recipe suggestions.
+- Ranked affordable recipe suggestions.
 - One-pot and batch-cooking recommendations.
 - Student weekly meal plan.
-- Student-focused budget overview.
+- Student budget overview.
 
-Required behaviour:
+#### User interactions
 
-- Prioritise affordability, simple methods and accessible ingredients.
-- Respect allergies and dietary restrictions.
-- Reuse recipe, budget and meal-plan components.
+- Select preset.
+- Select equipment.
+- Select experience.
+- Generate suggestions.
+- Add suggestion to meal planner.
+- View recipe.
+
+#### Components
+
+- Student preset cards.
+- Equipment selector.
+- Experience selector.
+- Budget slider or input.
+- Suggestion cards.
+- Student budget summary.
+
+#### Dependencies
+
+- Recipe dataset.
+- Recipe generator logic.
+- Meal planner.
+- Budget planner.
+- Allergy filters.
+
+#### Acceptance criteria
+
+- AC-STU-01, AC-STU-02.
+- Given a user selects only one pot, suggested recipes must not require unavailable equipment.
+- Given a user selects an allergy, suggestions must not contain known aliases of that allergen.
+- Given a budget preset is selected, suggestions must be ranked primarily by estimated affordability.
+
+---
 
 ### F6 — Cook With Me
 
-Purpose: guide the user while cooking.
+**Category:** Supporting feature  
+**Status:** Planned
 
-Inputs:
+#### Feature objective
+
+Guide users through cooking using stored recipe instructions without unnecessary AI calls.
+
+#### User story
+
+As a beginner cook, I want a simple step-by-step cooking screen so that I can follow a recipe while preparing food.
+
+#### Functional requirements
+
+- Show recipe overview.
+- Show ingredient checklist.
+- Show numbered steps.
+- Provide previous and next controls.
+- Provide cooking timer.
+- Provide measurement guide.
+- Provide cooking tips where available.
+- Show progress indicator.
+- Support pause and resume.
+- Show completion screen.
+- Persist cooking session for registered users.
+
+#### Inputs
 
 - Selected recipe.
+- Checklist state.
 - Current step.
 - Timer state.
-- Ingredient checklist state.
+- Session status.
 
-Outputs:
+#### Outputs
 
-- Recipe overview.
+- Cooking session view.
+- Updated checklist.
+- Current step display.
+- Timer state.
+- Progress indicator.
+- Completion state.
+
+#### User interactions
+
+- Tick ingredients.
+- Move previous/next.
+- Start/pause/resume timer.
+- Pause/resume session.
+- Complete session.
+
+#### Components
+
+- Recipe overview card.
 - Ingredient checklist.
-- Step-by-step instructions.
-- Previous/next controls.
-- Timer, measurement guide and tips.
+- Step card.
+- Step navigation.
+- Cooking timer.
+- Measurement guide.
 - Progress indicator.
 - Completion screen.
 
-Required behaviour:
+#### Dependencies
 
-- Use stored recipe instructions.
-- Do not call Gemini for navigation, timers or checklist state.
-- Support pause and resume for cooking sessions.
-- Registered users can persist cooking sessions in Firestore.
+- Stored recipe instructions.
+- Cooking session storage.
+- Guest storage or Firestore.
+- No Gemini call for basic navigation or timer functions.
+
+#### Acceptance criteria
+
+- AC-COOK-01, AC-COOK-02, AC-COOK-03.
+- Given a recipe has five stored steps, when Cook With Me opens, the app must show those five steps without calling Gemini.
+- Given a user pauses a session, when the user resumes, the same step and checklist state must be restored.
+- Given the final step is completed, the app must show a completion screen and record session status as completed.
+
+---
 
 ### F7 — Complete Progress Dashboard
 
-Purpose: provide a connected overview of progress.
+**Category:** Supporting feature  
+**Status:** Planned
 
-Outputs:
+#### Feature objective
 
-- Welcome section.
-- Current budget overview.
-- Remaining grocery budget.
-- Daily calorie summary.
-- Macronutrient summary.
-- Weekly meal completion.
-- Grocery purchase overview.
-- Weekly spending chart.
+Give users a central, truthful overview of budget, nutrition, meal plan and spending progress.
+
+#### User story
+
+As a user of BiteWise, I want one dashboard showing my budget, nutrition and meal progress so that I do not need to check every module separately.
+
+#### Functional requirements
+
+- Show welcome section.
+- Show current budget overview.
+- Show remaining grocery budget.
+- Show daily calorie summary.
+- Show macronutrient summary.
+- Show weekly meal completion.
+- Show grocery purchase overview.
+- Show weekly spending chart.
+- Show nutrition trend chart.
+- Show goal progress.
+- Provide quick navigation shortcuts.
+- Aggregate from existing records only.
+
+#### Inputs
+
+- Budgets.
+- Expenses.
+- Meal plans.
+- Food logs.
+- Nutrition goals.
+- Cooking sessions.
+
+#### Outputs
+
+- Dashboard cards.
+- Spending chart.
 - Nutrition trend chart.
-- Goal progress.
-- Quick navigation shortcuts.
+- Goal progress indicators.
+- Quick links.
+- Empty states where data is unavailable.
 
-Required behaviour:
+#### User interactions
 
-- Aggregate from existing module data.
-- Do not maintain duplicate dashboard-only records.
-- Use empty states when data is unavailable.
-- Never display invented demo data as real user data.
+- View dashboard.
+- Navigate to module via shortcut.
+- Refresh data.
+- View empty state.
 
-## 8. User journeys
+#### Components
 
-### Journey A — Generate a recipe from available ingredients
+- Dashboard overview card.
+- Budget summary card.
+- Nutrition summary card.
+- Meal completion card.
+- Grocery purchase card.
+- Spending chart.
+- Nutrition trend chart.
+- Quick-links panel.
 
-1. User opens `/recipes`.
-2. Selects eggs, rice, tofu and broccoli as available ingredients.
-3. Chooses Indian cuisine, balanced diet and a 20-minute limit.
-4. Submits the request.
-5. Backend validates input, requests Gemini and validates the result.
-6. If Gemini fails, backend returns a suitable fallback recipe.
-7. App displays recipe, cost, nutrition and source label.
-8. User saves the recipe or adds it to the weekly planner.
+#### Dependencies
 
-### Journey B — Plan RM80 weekly groceries
+- Budget planner data.
+- Meal planner data.
+- Nutrition tracker data.
+- Expense records.
+- No dashboard-only duplicate collections.
 
-1. User sets a weekly budget of RM80 in `/budget`.
-2. User generates or opens a weekly meal plan.
-3. App combines ingredient quantities into a grocery list.
-4. App estimates total cost from the grocery catalogue.
-5. If estimated cost exceeds RM80, app displays a warning and cheaper alternatives.
-6. User marks items purchased and records actual prices.
-7. Dashboard updates remaining budget and spending chart.
+#### Acceptance criteria
 
-### Journey C — Log an eaten recipe
+- AC-DASH-01, AC-DASH-02.
+- Given no data exists, the dashboard must show empty states rather than invented numbers.
+- Given an expense is recorded, when the dashboard is opened, spending summary and chart must reflect that record.
+- Given a nutrition food log exists, when the dashboard is opened, daily calorie summary must reflect that log.
 
-1. User plans a recipe for lunch.
-2. No food log is created.
-3. After eating, user opens the meal or recipe and confirms “I ate this”.
-4. User adjusts portion size.
-5. App calculates nutrition from reference data and creates a food log.
-6. Nutrition summary and dashboard update.
+## 15. Feature integration requirements
 
-### Journey D — Guest migrates to an account
+These integrations are mandatory for BiteWise to behave as one system.
 
-1. Guest uses BiteWise and accumulates local data.
-2. Guest signs up or logs in.
-3. App asks whether to import guest data.
-4. If accepted, app validates guest records and transfers them to Firestore with deterministic IDs.
-5. App verifies the transfer.
-6. Local guest data is cleared only after verified success.
-7. If transfer fails, local data remains and retry is available.
+| ID | Integration | Required behaviour | Status |
+|---|---|---|---|
+| INT-01 | Recipe Generator → Meal Planner | User can add generated/saved recipe to a meal slot. | Planned |
+| INT-02 | Meal Planner → Grocery List | Ingredients from planned meals are combined into one list. | Planned |
+| INT-03 | Grocery List → Budget Planner | Estimated grocery cost updates budget overview. | Planned |
+| INT-04 | Budget Planner → Recipe Generator | Budget constraints influence suggestions/affordable alternatives. | Planned |
+| INT-05 | Recipe Generator → Nutrition Tracker | Recipe nutrition can be logged only after explicit eaten confirmation. | Planned |
+| INT-06 | Meal Planner → Nutrition Tracker | Planned meals never auto-log as eaten food. | Planned |
+| INT-07 | Recipe Generator → Cook With Me | User can launch guided cooking from a recipe. | Planned |
+| INT-08 | All Modules → Dashboard | Dashboard aggregates existing records without duplicate storage. | Planned |
 
-## 9. Acceptance criteria
+Rules:
 
-All criteria below are **Planned** and should be verified in the phase indicated.
+- Derived values may be recomputed for display but must not create duplicate authoritative records.
+- meal completion and food consumption are different states.
+- Estimated and actual values must remain distinguishable.
+- Source labels must survive save/migration where applicable.
+
+## 16. Guest and registered-user experiences
+
+### 16.1 Guest experience
+
+Guests can access main application features without registration.
+
+Guest capabilities:
+
+- Generate and view recipes.
+- Save recipes locally.
+- Set budgets.
+- Build grocery lists.
+- Plan meals.
+- Log food.
+- Use Student Survival Mode.
+- Use Cook With Me.
+- View dashboard.
+
+Guest storage rules:
+
+- Use `bitewise_guest_v1`.
+- Store preferences and feature records with unique IDs and `updatedAt`.
+- Handle storage errors safely.
+- Never store passwords, API keys or tokens.
+- Clearly state that guest data is temporary, unencrypted and device/browser-specific.
+- Guests cannot access private Firestore user records.
+
+### 16.2 Registered-user experience
+
+Registered users can:
+
+- Register with email and password.
+- Log in with email and password.
+- Sign in with Google.
+- Reset password.
+- Optionally verify email.
+- Save data to Firestore.
+- Access data across devices.
+- Log out.
+
+Private data must be stored under `users/{uid}` and protected by UID ownership rules.
+
+### 16.3 Guest-to-account migration
+
+When a guest signs up or logs in, the app must ask:
+
+> Would you like to import your guest data into your account?
+
+Migration requirements:
+
+- Ask explicit permission.
+- Validate guest records.
+- Use deterministic document IDs based on guest record IDs.
+- Avoid duplicate records on retry.
+- Respect Firestore batch limits.
+- Verify successful transfer.
+- Clear local guest data only after verification.
+- Preserve local data on failure.
+- Never silently overwrite existing user records.
+
+### 16.4 Logout behaviour
+
+Logout must clear private in-memory state so one account’s data cannot appear in another account’s session.
+
+## 17. Non-functional requirements
+
+### 17.1 Performance
+
+- Keep the initial client bundle reasonable for a student-facing app.
+- Avoid unnecessary Gemini calls.
+- Use explicit API timeouts.
+- Recompute derived summaries efficiently.
+
+### 17.2 Reliability
+
+- Use fallback when Gemini is unavailable or invalid.
+- Handle localStorage unavailable, quota and corruption cases.
+- Handle network errors with retry actions.
+- Provide loading, empty, error and success states.
+- Make retries safe where writes are involved.
+
+### 17.3 Security
+
+- Protect private records with Firestore UID rules.
+- Verify Firebase ID tokens for protected backend endpoints.
+- Keep Gemini key as Cloudflare secret only.
+- Validate API inputs and output.
+- Do not expose secrets in errors, logs or frontend code.
+- Do not send private tokens, emails or UIDs to Gemini.
+
+### 17.4 Accuracy and trust
+
+- Nutrition values are estimates from reference data.
+- Grocery catalogue prices are estimates, not live prices.
+- Show source and last-updated metadata where available.
+- Label fallback recipes clearly.
+- Show packaging/cross-contamination reminders.
+- Do not present medical claims.
+
+### 17.5 Usability and accessibility
+
+- Mobile-responsive layouts.
+- Consistent design system.
+- Plain-language labels.
+- Keyboard-accessible controls.
+- Visible focus states.
+- Labelled forms and error messages.
+- Status not conveyed by colour alone.
+
+### 17.6 Maintainability
+
+- Modular services and components.
+- Shared types and calculation utilities.
+- No duplicated business logic.
+- Documentation updated after each phase.
+
+## 18. MVP scope
+
+### 18.1 Must be implemented in MVP
+
+- Guest mode.
+- Firebase email/password and Google sign-in.
+- Firestore persistence for registered users.
+- Guest-to-account migration.
+- AI Recipe Generator with Gemini and fallback.
+- Smart Budget Planner with grocery list and actual spending.
+- Nutrition Tracker with explicit eaten logging.
+- Weekly Meal Planner with seven-day slots.
+- Student Survival Mode.
+- Cook With Me.
+- Progress Dashboard.
+- Core integrations INT-01 through INT-08.
+- Responsive UI.
+- Loading, error, empty and success states.
+- API validation and safe error handling.
+- Production build and Cloudflare Pages deployment.
+
+### 18.2 MVP priority order
+
+1. Repository bootstrap and documentation.
+2. Design system, layout and routing.
+3. Guest storage and shared data types.
+4. Firebase auth, Firestore and migration.
+5. F1 Recipe Generator and backend AI/fallback.
+6. F2 Budget Planner and grocery engine.
+7. F3 Nutrition Tracker.
+8. F4 Weekly Meal Planner and integrations.
+9. F5 Student Mode, F6 Cook With Me and F7 Dashboard.
+10. Hardening, tests, build and deployment.
+
+### 18.3 MVP quality bar
+
+- No placeholder buttons that do nothing.
+- No fake charts or invented sample data presented as real.
+- No unlabelled fallback recipes.
+- No automatic nutrition logging from meal plans.
+- No claimed tests or integrations without evidence.
+
+## 19. Out-of-scope features
+
+The following are excluded from the hackathon MVP:
+
+- Live supermarket price integration.
+- Barcode scanning.
+- Fridge photo ingredient recognition.
+- Medical or clinical dietary advice.
+- Paid subscriptions.
+- Native mobile applications.
+- Social sharing or community recipe feed.
+- Multi-user household accounts.
+- Advanced loyalty or gamification.
+- Custom domain purchase.
+- Automated backups.
+- Push notifications.
+- Offline-first sync.
+- Full international grocery catalogue expansion.
+
+Deferred but not rejected:
+
+- Additional countries and currencies.
+- Durable distributed rate limiting.
+- More extensive MyFCD coverage.
+- Detailed export/import tools.
+- Account deletion workflow.
+
+## 20. Assumptions and dependencies
+
+### 20.1 Assumptions
+
+- Firebase Spark, Cloudflare Pages free tier and Gemini free quota are sufficient for a hackathon demonstration.
+- The first audience is Malaysian students and young adults.
+- Grocery prices are manually maintained estimates.
+- MyFCD/USDA reference values can be seeded with source metadata where legally and practically available.
+- The four core features deliver primary product value.
+- Supporting features must be present but can use simpler implementations.
+- No paid service will be introduced without approval.
+
+### 20.2 External dependencies
+
+| Dependency | Needed for | Status |
+|---|---|---|
+| GitHub repository | Source control | Remote exists |
+| Firebase project | Auth and Firestore | Not configured |
+| Google sign-in provider | Google authentication | Not configured |
+| Gemini API key | AI generation | Not configured |
+| Cloudflare Pages | Hosting and Functions | Not configured |
+| Food reference data | Nutrition estimates | Not seeded |
+| Grocery catalogue | Cost estimates | Not seeded |
+| Fallback recipe dataset | AI fallback | Not seeded |
+
+### 20.3 Configuration placeholders
+
+Use placeholders until real values exist:
+
+- `<FIREBASE_PROJECT_ID>`
+- `<FIREBASE_WEB_API_KEY_PUBLIC_CONFIG>`
+- `<GEMINI_MODEL_NAME>`
+- `<PAGES_PROJECT_NAME>`
+- `<PRODUCTION_URL>`
+
+`GEMINI_API_KEY` must be stored only as a Cloudflare secret.
+
+## 21. Risks and constraints
+
+| Risk/constraint | Impact | Mitigation |
+|---|---|---|
+| One-week timeline | Incomplete implementation | Build four core features first; keep supporting features real but focused |
+| Gemini quota exhaustion | Generation failure | fallback recipe dataset and clear source label |
+| Gemini model changes | API failures | configurable model name |
+| Allergy mistakes | Safety issue | deterministic checks, aliases, unknown ingredients not safe, packaging warning |
+| Firestore rules error | Data exposure | UID rules, emulator tests, cross-user denial tests |
+| Guest migration duplication | Data integrity issue | deterministic IDs, validation, verification, no silent overwrite |
+| Price staleness | Misleading budgets | source and last-updated metadata |
+| Nutrition estimate misuse | User may treat estimates as exact | disclaimers and reference-data labels |
+| localStorage failure | Guest data loss | safe storage handling and UI warning |
+| Cloudflare Worker limitations | Rate-limit/CPU constraints | document best-effort limits and keep functions lightweight |
+| Missing credentials | Blocked integration work | use labelled placeholders and implement credential-independent logic first |
+
+## 22. Acceptance criteria
+
+All criteria are **Planned** and testable. These IDs are shared with the Test Plan.
 
 | ID | Acceptance criterion | Feature/area | Phase |
 |---|---|---|---|
@@ -424,84 +1161,67 @@ All criteria below are **Planned** and should be verified in the phase indicated
 | AC-API-01 | API inputs are validated and protected endpoints verify Firebase ID tokens. | Backend | Recipe/auth phases |
 | AC-DEP-01 | Direct refresh of all React Router routes works on Cloudflare Pages. | Deployment | Deployment phase |
 
-## 10. Non-functional requirements
+## 23. Success metrics
 
-### 10.1 Performance
+Metrics are proposed demonstration and product-quality targets, not measured results.
 
-- Keep initial bundle reasonable for a student-facing web app.
-- Avoid unnecessary Gemini calls.
-- Use memoised selectors or derived calculations for dashboard summaries where appropriate.
-- API calls must have explicit timeouts.
+### 23.1 Hackathon demo metrics
 
-### 10.2 Reliability
-
-- Gemini failures must degrade to fallback where possible.
-- Guest storage access must handle unavailable/full/corrupt storage.
-- Firestore writes should be idempotent where retries are possible.
-- Loading, empty, error and success states must exist for major flows.
-
-### 10.3 Usability
-
-- Mobile responsive navigation.
-- Consistent design system.
-- Plain-language labels.
-- Visible estimate and source labels for prices and nutrition.
-- Clear warnings for allergies and cross-contamination.
-
-### 10.4 Accessibility
-
-- Sufficient contrast.
-- Keyboard-accessible controls.
-- Labelled form fields and error messages.
-- Semantic headings and buttons.
-
-### 10.5 Data integrity
-
-- One source of truth per record.
-- No duplicated dashboard-only records.
-- Deterministic IDs for migration.
-- Updated timestamps on mutable records.
-
-## 11. Success criteria for the hackathon MVP
-
-The MVP is successful if:
-
-1. A guest can use the main flows without registration.
-2. A registered user can authenticate and persist data to Firestore.
-3. Recipe generation works with Gemini or clearly labelled fallback.
-4. Budget and grocery calculations are deterministic and correct.
-5. A weekly meal plan can generate a grocery list.
-6. Nutrition is logged only after explicit confirmation.
-7. All seven features are represented with real behaviour.
-8. Production build succeeds.
-9. Security rules and API validation are documented and reviewed.
-10. A live Cloudflare Pages deployment is tested before submission.
-
-## 12. Assumptions
-
-- Firebase Spark, Cloudflare Pages free tier and Gemini free quota are sufficient for demonstration.
-- Reference food data will be seeded from legally usable public/reference sources.
-- Grocery prices are manual estimates, not live market data.
-- The initial audience is Malaysian students, but data structures support future countries/currencies.
-- No paid service will be introduced without explicit approval.
-
-## 13. Risks
-
-| Risk | Product impact | Mitigation |
+| Metric | Target | Status |
 |---|---|---|
-| Gemini quota exhaustion | Recipe generation unavailable | Built-in fallback dataset and clear source label |
-| Incorrect allergy handling | Safety issue | Deterministic checks, unknown ingredients not safe, packaging warning |
-| Firestore rules mistake | Private data exposure | UID ownership rules, security test checklist |
-| Guest migration duplication | Incorrect user history | Deterministic IDs, validation, verification, retry-safe writes |
-| Price data staleness | Misleading budget | Source and last-updated metadata on every price |
-| Scope pressure | Incomplete features | Four core features and integrations first; supporting features second |
+| Core features implemented | F1–F4 present with working flows | Planned |
+| All features represented | F1–F7 present | Planned |
+| Recipe fallback demonstrated | Gemini failure produces labelled fallback | Planned |
+| Guest flow | Guest can complete recipe-to-plan-to-budget journey | Planned |
+| Registered flow | User can sign up and persist data | Planned |
+| Explicit eating rule | No auto food log from meal plan | Planned |
+| Production build | `npm run build` succeeds | Not run |
+| Deployment | Production route refresh works | Not deployed |
 
-## 14. Open questions for the product owner
+### 23.2 Product-quality metrics
 
-None block documentation generation. Before implementation, confirm when practical:
+| Metric | Definition | Target |
+|---|---|---|
+| Calculation accuracy | Budget/nutrition numerical test pass rate | 100% of defined unit cases |
+| Validation coverage | API endpoints with request validation | 100% |
+| Source transparency | AI/fallback/estimate labels present where required | 100% |
+| Safety coverage | Known allergens blocked before display | 100% of defined test cases |
+| Data isolation | Cross-user Firestore access denied | 100% of rule test cases |
+| State coverage | Major flows have empty/error/loading/success states | 100% |
+| Route availability | Direct refresh works for all planned routes | 100% |
 
-1. Keep the GitHub repository name `SmartBite` or rename it to `BiteWise`.
-2. Accept the proposed design tokens in `DESIGN_SYSTEM.md`.
-3. Accept the proposed API rate-limit defaults in `API_SPEC.md`.
-4. Accept the proposed testing libraries in `TEST_PLAN.md`.
-5. Provide Firebase and Gemini configuration before credential-dependent phases.
+### 23.3 User experience signals
+
+After deployment and real user testing, future evaluation can include:
+
+- Time to generate first recipe.
+- Completion of weekly plan.
+- Grocery estimate accuracy feedback.
+- Nutrition log frequency.
+- Guest-to-account conversion.
+- Fallback usage rate.
+- Reported confusion around estimates or labels.
+
+No user metrics exist yet.
+
+## 24. Future improvements
+
+Post-hackathon improvements may include:
+
+- Additional country and currency catalogues.
+- Verified local grocery price sources where legitimately available.
+- Expanded MyFCD-derived food catalogue.
+- Barcode or receipt import.
+- Ingredient expiry tracking and “use first” suggestions.
+- Household or shared meal plans.
+- Offline-first guest storage with background sync.
+- Push reminders for meal prep and grocery shopping.
+- More advanced substitution engine.
+- Durable distributed API rate limiting.
+- Automated backups and account export.
+- Accessibility audit with assistive technology.
+- User feedback loop for generated recipe quality.
+- Optional nutritionist-reviewed recipe dataset.
+- Custom domain after the free deployment phase.
+
+All items in this section are **Deferred** unless explicitly added to a future MVP scope by the product owner.
