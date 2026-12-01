@@ -1,79 +1,247 @@
 # BiteWise Security Checklist
 
-Status: **Written**. Security controls are **Planned** unless marked Verified.  
-Last reviewed: 2026-12-01
+Status: **Written**. This document defines required security controls. No control is claimed as operational or verified.  
+Last reviewed: 2026-12-01  
+Source of truth: BiteWise Master Prompt, `docs/ARCHITECTURE.md`, `docs/AI_AGENT_RULES.md` and the current repository state.
 
-This checklist defines the required security posture for BiteWise. It does not claim that any control is operational. At the time of review, no Firebase project, Cloudflare deployment, backend endpoint or secret has been configured.
+## Status and scope legend
 
-## 1. Security principles
+Use only these status values in this checklist:
 
-1. Private user data belongs only to the authenticated UID that created it.
-2. Guest data stays in the browser and never enters private Firestore paths.
-3. Secrets stay on Cloudflare, not in source control or the browser.
-4. Nothing from the client is trusted without validation.
-5. Hiding a UI element is not access control.
-6. Fallback and AI output must be sanitised and schema-validated.
-7. Allergy safety must be deterministic and conservative.
-8. Logs and errors must not expose secrets or private user records.
-9. No security feature is claimed verified until tested.
-
-## 2. Current security state
-
-| Area | Current state |
+| Status | Meaning |
 |---|---|
-| Firebase Authentication | Not configured |
-| Firestore database | Not configured |
-| Firestore Security Rules | Not written or published |
-| Firebase ID token verification | Not implemented |
-| Cloudflare API endpoints | Not implemented |
-| Gemini secret | Not created or configured |
-| Guest storage | Not implemented |
-| Guest-to-account migration | Not implemented |
-| CORS/request-size controls | Not implemented |
-| Rate limiting | Not implemented |
-| Production deployment | Not configured |
-| Security tests | Not run |
+| Not started | Work has not been implemented or configured. |
+| In progress | Work has begun but is incomplete or unverified. |
+| Implemented | Code or configuration exists, but no verification evidence has been recorded. |
+| Verified | Implementation was executed and passed a documented test or inspection. |
+| Not applicable | The control is excluded from the MVP or deliberately not used. |
 
-## 3. Authentication controls
+Scope indicates where a control belongs:
 
-### 3.1 Required controls
+| Scope | Meaning |
+|---|---|
+| Code | Frontend, shared logic, or Cloudflare Pages Functions source. |
+| Dashboard | Firebase Console, Cloudflare Dashboard, Google Cloud Console or GitHub configuration. |
+| Both | Requires code and dashboard configuration. |
+| Process | Manual review, operational procedure or documented decision. |
 
-| ID | Control | Status |
+No security control in this document is currently marked Verified. The repository has no implemented application security controls, no configured Firebase project, no configured Cloudflare deployment and no executed security tests at the time of review.
+
+---
+
+## 1. Security overview
+
+BiteWise must protect user data, secrets and API access while remaining a free-tier hackathon MVP.
+
+### 1.1 Security principles
+
+1. Private data belongs only to the authenticated Firebase UID that owns it.
+2. Guest data stays in the browser and must never be treated as secure storage.
+3. Secrets stay on Cloudflare; frontend code must never contain API keys or service account credentials.
+4. All external inputs and AI outputs must be validated.
+5. UI hiding is not access control.
+6. Allergy safety is deterministic and conservative.
+7. Budget, nutrition and cost values are calculated by application code, not Gemini.
+8. Errors and logs must not expose secrets, tokens or private records.
+9. A control is Verified only after a documented test or inspection.
+10. The app must minimise personal information sent to third parties, especially Gemini.
+
+### 1.2 Current security state
+
+| Area | Scope | Status |
 |---|---|---|
-| AUTH-01 | Email/password registration through Firebase Authentication | Planned |
-| AUTH-02 | Email/password login | Planned |
-| AUTH-03 | Google sign-in | Planned |
-| AUTH-04 | Password reset | Planned |
-| AUTH-05 | Optional email verification | Planned |
-| AUTH-06 | Secure logout | Planned |
-| AUTH-07 | No Firebase Anonymous Authentication | Confirmed |
-| AUTH-08 | ID token sent as `Authorization: Bearer <token>` for protected endpoints | Planned |
-| AUTH-09 | Client clears private in-memory state on logout/user switch | Planned |
-| AUTH-10 | Protected routes do not render private records before auth state is resolved | Planned |
+| Firebase Authentication configuration | Dashboard | Not started |
+| Firestore database and rules | Dashboard | Not started |
+| Frontend auth state handling | Code | Not started |
+| Guest localStorage implementation | Code | Not started |
+| Cloudflare Pages Functions | Code | Not started |
+| Gemini secret configuration | Dashboard | Not started |
+| Firebase ID token verification | Code | Not started |
+| CORS, request-size and rate-limit controls | Code | Not started |
+| Security tests | Code | Not started |
+| Production deployment security review | Both | Not started |
 
-### 3.2 Logout requirements
+---
 
-On logout, the client must:
+## 2. Authentication
 
-1. Sign out from Firebase Authentication.
-2. Clear user-specific in-memory caches.
-3. Reset service-layer user context.
-4. Navigate to a public page.
-5. Prevent previous account data from appearing for another user.
-
-## 4. Firestore Security Rules
-
-### 4.1 Required access model
-
-| Collection/path | Read | Write | Status |
+| ID | Required control | Scope | Status |
 |---|---|---|---|
-| `users/{uid}/**` | Only matching `request.auth.uid == uid` | Only matching `request.auth.uid == uid` | Planned |
-| `foodCatalog/{foodId}` | Any user, including unauthenticated if exposed publicly | Admin/console only | Planned |
-| `groceryCatalog/{itemId}` | Any user, including unauthenticated if exposed publicly | Admin/console only | Planned |
+| AUTH-01 | Use Firebase Authentication for all registered-user identity operations. | Both | Not started |
+| AUTH-02 | Enable email/password authentication. | Dashboard | Not started |
+| AUTH-03 | Enable Google sign-in. | Both | Not started |
+| AUTH-04 | Support password reset through Firebase. | Both | Not started |
+| AUTH-05 | Treat email verification as optional unless explicitly required later. | Dashboard | Not started |
+| AUTH-06 | Do not build a custom password store or custom session database. | Code | Not applicable |
+| AUTH-07 | Do not use Firebase Anonymous Authentication. | Dashboard | Not applicable |
+| AUTH-08 | Use Firebase UID as the ownership key for all private records. | Code | Not started |
+| AUTH-09 | Resolve auth state before rendering private data. | Code | Not started |
 
-### 4.2 Proposed rule structure
+---
 
-This is a proposed pattern, not a published rule set. It must be adapted and tested before deployment.
+## 3. Email/password authentication
+
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| EMAIL-01 | Registration must use Firebase Authentication SDK methods only. | Code | Not started |
+| EMAIL-02 | Login errors must be shown with safe, non-sensitive messages. | Code | Not started |
+| EMAIL-03 | Password reset must use Firebase reset flows. | Code | Not started |
+| EMAIL-04 | Password reset responses must not reveal whether an email is registered beyond Firebase's standard behaviour. | Code | Not started |
+| EMAIL-05 | The client must never store passwords in localStorage, Firestore or analytics. | Code | Not started |
+| EMAIL-06 | Password fields must use appropriate input types and autocomplete attributes. | Code | Not started |
+| EMAIL-07 | Email/password provider must be enabled in the correct Firebase project. | Dashboard | Not started |
+
+---
+
+## 4. Google authentication
+
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| GOOGLE-01 | Enable the Google provider in Firebase Authentication. | Dashboard | Not started |
+| GOOGLE-02 | Configure OAuth consent details using approved project information only. | Dashboard | Not started |
+| GOOGLE-03 | Request only the minimum standard scopes needed for sign-in. | Dashboard | Not started |
+| GOOGLE-04 | Configure authorised domains for local, preview and production origins. | Dashboard | Not started |
+| GOOGLE-05 | Handle popup closed, network and provider errors safely. | Code | Not started |
+| GOOGLE-06 | Do not store Google access tokens in localStorage or Firestore. | Code | Not started |
+| GOOGLE-07 | Test sign-in only after real credentials/project configuration exist. | Both | Not started |
+
+Use placeholders until configuration exists:
+
+- `<FIREBASE_PROJECT_ID>`
+- `<FIREBASE_WEB_API_KEY_PUBLIC_CONFIG>`
+- `<PRODUCTION_ORIGIN>`
+- `<PREVIEW_ORIGIN>`
+- `<LOCAL_DEV_ORIGIN>`
+
+---
+
+## 5. Session handling
+
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| SESSION-01 | Use Firebase SDK-managed auth state rather than a custom session store. | Code | Not started |
+| SESSION-02 | Never place Firebase ID tokens or refresh tokens in localStorage. | Code | Not started |
+| SESSION-03 | Attach ID tokens only to protected Cloudflare API requests. | Code | Not started |
+| SESSION-04 | Refresh or retrieve current ID tokens through the Firebase SDK. | Code | Not started |
+| SESSION-05 | Clear user-specific caches when auth identity changes. | Code | Not started |
+| SESSION-06 | Prevent stale account data from rendering during sign-in or sign-out transitions. | Code | Not started |
+| SESSION-07 | Protected routes must redirect or show a safe state when authentication is unavailable. | Code | Not started |
+
+---
+
+## 6. Guest-mode limitations
+
+Guest mode is a convenience mode, not a secure account mode.
+
+Explicit limitations:
+
+- Guest data is stored only in the current browser.
+- Guest data is **not encrypted** by BiteWise.
+- Guest data is readable by scripts executing on the same origin and may be affected by browser extensions, device sharing, cache clearing or storage failure.
+- Guest data does not sync across devices.
+- Guest data is not protected by Firebase UID Security Rules because it is not in Firestore.
+- Guests must not be able to read private Firestore records.
+- Guest mode must not imply account-level security or permanence.
+
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| GUEST-01 | Show a UI notice that guest data is temporary and device-specific. | Code | Not started |
+| GUEST-02 | Do not describe guest storage as secure or encrypted. | Code | Not applicable |
+| GUEST-03 | Do not allow guests to access `users/{uid}` data. | Code | Not started |
+| GUEST-04 | Do not store passwords, API keys or tokens in guest storage. | Code | Not started |
+| GUEST-05 | Keep guest data separate from authenticated-user Firestore data until explicit migration. | Code | Not started |
+| GUEST-06 | Handle storage quota, unavailable storage and corrupt data safely. | Code | Not started |
+
+---
+
+## 7. localStorage security
+
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| LS-01 | Use the versioned key `bitewise_guest_v1`. | Code | Not started |
+| LS-02 | Validate the stored shape with Zod or equivalent before use. | Code | Not started |
+| LS-03 | Use unique record IDs and `updatedAt` timestamps. | Code | Not started |
+| LS-04 | Catch JSON parse failures without crashing the app. | Code | Not started |
+| LS-05 | Quota errors must produce a visible warning and preserve user input where possible. | Code | Not started |
+| LS-06 | Never store secrets, auth tokens or passwords. | Code | Not started |
+| LS-07 | Avoid storing sensitive personal or medical details beyond required product fields. | Code | Not started |
+| LS-08 | Clear guest data only after verified successful migration or explicit user action. | Code | Not started |
+
+**Security statement:** localStorage is unencrypted browser storage. BiteWise must not present it as secure storage.
+
+---
+
+## 8. Guest-to-account migration security
+
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| MIG-01 | Ask explicit user permission before migration. | Code | Not started |
+| MIG-02 | Validate every guest record before writing to Firestore. | Code | Not started |
+| MIG-03 | Map guest records to the authenticated user's UID only. | Code | Not started |
+| MIG-04 | Use deterministic document IDs derived from guest record IDs. | Code | Not started |
+| MIG-05 | Check for existing user records before writing. | Code | Not started |
+| MIG-06 | Never silently overwrite existing user records. | Code | Not started |
+| MIG-07 | Use Firestore batch writes within documented limits. | Code | Not started |
+| MIG-08 | Verify writes before clearing localStorage. | Code | Not started |
+| MIG-09 | Preserve guest data on failure and allow retry. | Code | Not started |
+| MIG-10 | Display an honest migration result with failed-record details where safe. | Code | Not started |
+| MIG-11 | Do not send auth tokens or private user documents to Gemini during migration. | Code | Not applicable |
+
+Migration security tests:
+
+| Test ID | Test | Expected result | Status |
+|---|---|---|---|
+| MIG-T01 | Start migration with existing destination record ID conflict. | Existing record is not overwritten; conflict is reported. | Not started |
+| MIG-T02 | Interrupt migration midway and retry. | Retry creates no duplicate authoritative records. | Not started |
+| MIG-T03 | Force a write failure. | Guest localStorage remains intact. | Not started |
+| MIG-T04 | Force successful migration. | Local data clears only after verification. | Not started |
+
+---
+
+## 9. Firebase ID token verification
+
+Cloudflare Pages Functions must verify Firebase ID tokens for protected endpoints.
+
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| TOKEN-01 | Require `Authorization: Bearer <firebase_id_token>` for protected endpoints. | Code | Not started |
+| TOKEN-02 | Reject missing, malformed or expired tokens. | Code | Not started |
+| TOKEN-03 | Verify signature using Google/Firebase public signing keys. | Code | Not started |
+| TOKEN-04 | Verify issuer, audience, expiry, issued-at and subject claims. | Code | Not started |
+| TOKEN-05 | Do not trust client-supplied UID fields as authority. | Code | Not started |
+| TOKEN-06 | Do not log raw tokens. | Code | Not started |
+| TOKEN-07 | Test Firebase Admin SDK compatibility before using it in Cloudflare Workers. | Code | Not started |
+| TOKEN-08 | Use a Web Crypto-compatible verification approach if Admin SDK is incompatible. | Code | Not started |
+| TOKEN-09 | Do not expose Firebase service account credentials in frontend, source control or Cloudflare configuration. | Process | Not applicable |
+
+The confirmed architecture does not require a Firebase service account. Service account credentials must not be created, committed or exposed for this MVP.
+
+---
+
+## 10. Firestore Security Rules
+
+### 10.1 Access matrix
+
+| Path | Read | Write | Scope | Status |
+|---|---|---|---|---|
+| `users/{uid}/**` | Only matching authenticated UID | Only matching authenticated UID | Dashboard | Not started |
+| `foodCatalog/{foodId}` | Public read if exposed through app | Client write denied | Dashboard | Not started |
+| `groceryCatalog/{itemId}` | Public read if exposed through app | Client write denied | Dashboard | Not started |
+
+### 10.2 Required rule properties
+
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| FS-01 | Require `request.auth != null` for all private records. | Dashboard | Not started |
+| FS-02 | Require `request.auth.uid == uid` for every private document and subcollection. | Dashboard | Not started |
+| FS-03 | Deny client writes to reference catalogues. | Dashboard | Not started |
+| FS-04 | Avoid rules that rely on client-supplied owner fields. | Dashboard | Not started |
+| FS-05 | Publish rules only to the correct Firebase project. | Dashboard | Not started |
+| FS-06 | Test rules before publishing. | Dashboard | Not started |
+
+### 10.3 Proposed rule pattern
+
+This is a proposed pattern, not a published or verified rule set. It must be adapted to the final schema and tested.
 
 ```text
 rules_version = '2';
@@ -100,255 +268,416 @@ service cloud.firestore {
 }
 ```
 
-### 4.3 Rule requirements
+### 10.4 Specific unauthorised-access tests
 
-Before launch:
+These tests must be executed with the Firebase emulator or a dedicated test project. Never use production user data.
 
-- Validate rule syntax.
-- Test owner read/write success.
-- Test different UID read/write denial.
-- Test unauthenticated private access denial.
-- Test catalogue read access.
-- Test catalogue write denial from clients.
-- Publish rules to the correct Firebase project.
-- Record publishing date and project ID in deployment notes.
+| Test ID | Test description | Expected result | Status |
+|---|---|---|---|
+| FS-T01 | User A reads own `users/{uidA}/recipes/{recipeId}`. | Allowed. | Not started |
+| FS-T02 | User B reads `users/{uidA}/recipes/{recipeId}`. | Denied with permission-denied. | Not started |
+| FS-T03 | User B lists `users/{uidA}/mealPlans/{planId}/meals`. | Denied with permission-denied. | Not started |
+| FS-T04 | Unauthenticated client reads `users/{uidA}/profile/details`. | Denied with permission-denied. | Not started |
+| FS-T05 | User B creates a document under `users/{uidA}/expenses`. | Denied with permission-denied. | Not started |
+| FS-T06 | User B updates another user's `nutritionGoals/current`. | Denied with permission-denied. | Not started |
+| FS-T07 | User B deletes another user's `foodLogs/{logId}`. | Denied with permission-denied. | Not started |
+| FS-T08 | User B submits a batch containing one own-path write and one other-UID write. | Entire batch denied; no unauthorised write persists. | Not started |
+| FS-T09 | Any signed-in or unauthenticated client writes to `foodCatalog/{foodId}`. | Denied with permission-denied. | Not started |
+| FS-T10 | Any signed-in or unauthenticated client writes to `groceryCatalog/{itemId}`. | Denied with permission-denied. | Not started |
+| FS-T11 | Unauthenticated client reads a public catalogue document. | Allowed, if catalogue read access is intended. | Not started |
+| FS-T12 | User B uses a crafted client UID field to access User A records. | Denied; rules rely on `request.auth.uid`, not request body. | Not started |
 
-## 5. Backend API security
+---
 
-| ID | Control | Status |
-|---|---|---|
-| API-01 | Validate all request bodies with Zod or equivalent schema | Planned |
-| API-02 | Validate query parameters for search endpoints | Planned |
-| API-03 | Enforce allowed HTTP methods | Planned |
-| API-04 | Apply CORS allow-list appropriate to local/preview/production origins | Planned |
-| API-05 | Enforce request-size limits | Planned |
-| API-06 | Apply request timeouts to Gemini calls | Planned |
-| API-07 | Return consistent error JSON without stack traces | Planned |
-| API-08 | Verify Firebase ID tokens for protected endpoints | Planned |
-| API-09 | Use best-effort rate limits for guest and authenticated requests | Planned |
-| API-10 | Do not expose Gemini prompt internals or secrets in responses | Planned |
-| API-11 | Sanitise and schema-validate Gemini JSON before returning it | Planned |
-| API-12 | Apply deterministic allergen checks after generation | Planned |
-| API-13 | Log only non-sensitive diagnostics | Planned |
+## 11. User data ownership
 
-### 5.1 Token verification requirements
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| OWN-01 | All private records live under `users/{uid}`. | Code | Not started |
+| OWN-02 | No private record is stored in a global or shared collection. | Code | Not started |
+| OWN-03 | Dashboard reads only the signed-in user's records. | Code | Not started |
+| OWN-04 | Derived dashboard values create no duplicate authoritative records. | Code | Not started |
+| OWN-05 | Guest-to-account migration targets only the authenticated UID. | Code | Not started |
+| OWN-06 | Logout clears user-specific in-memory state. | Code | Not started |
+| OWN-07 | Account switching cannot display previous user data. | Code | Not started |
+| OWN-08 | Catalogue data is public reference data, not private user data. | Dashboard | Not started |
 
-The planned Cloudflare-compatible approach is to verify Firebase ID tokens with Web Crypto by:
+---
 
-1. Reading the `Authorization: Bearer` header.
-2. Ensuring the token exists and is a JWT.
-3. Verifying the signature against Google/Firebase public certificates.
-4. Checking issuer, audience, expiry and issued-at claims.
-5. Confirming the token subject is a valid UID.
-6. Rejecting invalid or expired tokens with a safe error.
+## 12. API endpoint protection
 
-Firebase Admin SDK compatibility with Cloudflare Workers must be tested before being used. The chosen approach must not weaken token verification.
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| API-01 | Reject unsupported HTTP methods. | Code | Not started |
+| API-02 | Validate all request bodies and query parameters. | Code | Not started |
+| API-03 | Verify Firebase ID tokens on protected endpoints. | Code | Not started |
+| API-04 | Allow guest requests only on explicitly planned endpoints. | Code | Not started |
+| API-05 | Apply CORS restrictions. | Code | Not started |
+| API-06 | Apply request-size limits. | Code | Not started |
+| API-07 | Apply Gemini timeouts. | Code | Not started |
+| API-08 | Return consistent JSON error responses. | Code | Not started |
+| API-09 | Do not expose stack traces, secrets, prompts with private data or internal paths. | Code | Not started |
+| API-10 | Sanitise and schema-validate Gemini output before returning it. | Code | Not started |
+| API-11 | Apply deterministic allergen checks after generation. | Code | Not started |
+| API-12 | Apply best-effort rate limits. | Code | Not started |
 
-### 5.2 Rate-limit defaults
+---
 
-These are proposed defaults, not implemented values:
+## 13. Gemini API key management
 
-| Request type | Proposed limit |
-|---|---|
-| Guest AI generation | 30 requests per hour per IP |
-| Authenticated AI generation | 120 requests per hour per UID |
-| Search endpoints | 120 requests per hour per IP |
-| Health check | Minimal or no explicit limit |
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| GEM-01 | Store `GEMINI_API_KEY` only as a Cloudflare encrypted secret. | Dashboard | Not started |
+| GEM-02 | Never use a `VITE_` variable for the Gemini key. | Code | Not started |
+| GEM-03 | Never commit the key to GitHub. | Process | Not started |
+| GEM-04 | Never store the key in localStorage, Firestore or logs. | Code | Not started |
+| GEM-05 | Configure a separate secret value for each environment that needs AI. | Dashboard | Not started |
+| GEM-06 | Use a configurable model name such as `<GEMINI_MODEL_NAME>`. | Dashboard | Not started |
+| GEM-07 | Rotate the key if exposure is suspected. | Process | Not started |
+| GEM-08 | Verify absence from the production frontend bundle. | Code | Not started |
 
-Cloudflare Workers have distributed short-lived isolates, so in-memory counters are best-effort only. The documentation must not claim globally strict rate limiting unless a durable mechanism is implemented.
+The public Firebase web configuration is not the Gemini key and must not be confused with secret storage.
 
-## 6. Secrets management
+---
 
-| Secret/config | Location | Status |
-|---|---|---|
-| `GEMINI_API_KEY` | Cloudflare Pages encrypted secret | Planned |
-| Gemini model name | Backend environment setting | Planned |
-| Firebase web config | Frontend environment config, public by design | Planned |
-| Firebase service account/private key | Not used in frontend; avoid unless strictly required | Confirmed preference |
-| GitHub tokens | Only in CI/deployment configuration if needed | Planned |
+## 14. Cloudflare encrypted secrets
 
-### 6.1 Never store secrets in
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| CF-SEC-01 | Create `GEMINI_API_KEY` through Cloudflare secret configuration. | Dashboard | Not started |
+| CF-SEC-02 | Configure backend-only environment settings, including the model name. | Dashboard | Not started |
+| CF-SEC-03 | Do not inline secret values in `wrangler.toml` or source files. | Code | Not started |
+| CF-SEC-04 | Confirm secrets are available to Pages Functions without printing them. | Dashboard | Not started |
+| CF-SEC-05 | Confirm preview and production use intended configuration values. | Dashboard | Not started |
+| CF-SEC-06 | Restrict access to Cloudflare project settings to authorised maintainers. | Dashboard | Not started |
 
-- Frontend TypeScript files.
-- `VITE_` environment variables.
-- GitHub source code.
-- Public configuration files.
-- `localStorage`.
-- Logs.
-- Error messages returned to users.
-- Documentation except placeholders.
+Do not record real secret values in documentation. Only the secret name `GEMINI_API_KEY` may appear.
 
-### 6.2 Placeholder format
+---
 
-Use placeholders such as:
+## 15. Environment variables
 
-- `<FIREBASE_PROJECT_ID>`
-- `<FIREBASE_WEB_API_KEY_PUBLIC_CONFIG>`
-- `<PAGES_PROJECT_NAME>`
-- `<GEMINI_MODEL_NAME>`
-- `GEMINI_API_KEY` as a secret name only, never a value.
+| Variable/config | Sensitivity | Expected location | Status |
+|---|---|---|---|
+| `GEMINI_API_KEY` | Secret | Cloudflare encrypted secret | Not started |
+| `<GEMINI_MODEL_NAME>` | Configuration | Cloudflare backend environment | Not started |
+| `<FIREBASE_PROJECT_ID>` | Public config | Frontend build/runtime config | Not started |
+| `<FIREBASE_WEB_API_KEY_PUBLIC_CONFIG>` | Public config | Frontend Firebase config | Not started |
+| `<PAGES_PROJECT_NAME>` | Configuration | Deployment documentation placeholder | Not started |
+| Firebase service account credential | Secret | Not used in this architecture | Not applicable |
 
-## 7. Guest storage security and privacy
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| ENV-01 | Add local environment files to `.gitignore`. | Code | Not started |
+| ENV-02 | Keep no real credentials in documentation. | Process | Not started |
+| ENV-03 | Validate required configuration at startup or first use with safe errors. | Code | Not started |
+| ENV-04 | Do not log full environment objects. | Code | Not started |
 
-| ID | Control | Status |
-|---|---|---|
-| GUEST-01 | Use versioned key `bitewise_guest_v1` | Planned |
-| GUEST-02 | Never store passwords, API keys or auth tokens | Planned |
-| GUEST-03 | Handle JSON parse failure safely | Planned |
-| GUEST-04 | Handle storage quota/unavailable errors | Planned |
-| GUEST-05 | Validate data shape before use | Planned |
-| GUEST-06 | Use unique IDs and timestamps | Planned |
-| GUEST-07 | Show UI notice that guest data is temporary and device-specific | Planned |
-| GUEST-08 | Do not allow guests to read private Firestore records | Planned |
+---
 
-Guest storage is unencrypted browser storage. This limitation must be stated in the product UI and documentation.
+## 16. Input validation
 
-## 8. Guest-to-account migration security
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| IN-01 | Use Zod or equivalent schemas for API request bodies. | Code | Not started |
+| IN-02 | Validate query parameters for search endpoints. | Code | Not started |
+| IN-03 | Validate forms with React Hook Form and Zod. | Code | Not started |
+| IN-04 | Bound string lengths for ingredient names, recipe text and notes. | Code | Not started |
+| IN-05 | Validate numeric ranges for budgets, prices, servings and portions. | Code | Not started |
+| IN-06 | Validate dates and week ranges. | Code | Not started |
+| IN-07 | Validate country, currency and unit values against supported registries. | Code | Not started |
+| IN-08 | Validate imported guest data before migration. | Code | Not started |
+| IN-09 | Render user text through React escaping; do not use raw HTML injection. | Code | Not started |
+| IN-10 | Reject unexpected field types rather than coercing silently. | Code | Not started |
 
-| ID | Control | Status |
-|---|---|---|
-| MIG-01 | Ask explicit user permission before migration | Planned |
-| MIG-02 | Validate all guest records before writing | Planned |
-| MIG-03 | Use deterministic document IDs based on guest record IDs | Planned |
-| MIG-04 | Avoid duplicate records on retry | Planned |
-| MIG-05 | Respect Firestore batch limits | Planned |
-| MIG-06 | Verify write success before clearing guest data | Planned |
-| MIG-07 | Preserve guest data if migration fails | Planned |
-| MIG-08 | Never silently overwrite existing user records | Planned |
-| MIG-09 | Show migration result and retry option | Planned |
+Validation must happen on both client and server. Client validation improves usability; server validation is the security boundary.
 
-## 9. AI safety and data privacy
+---
 
-| ID | Control | Status |
-|---|---|---|
-| AI-01 | Gemini key only on backend | Planned |
-| AI-02 | Send only minimal structured request data needed for generation | Planned |
-| AI-03 | Do not send auth tokens, emails or private user IDs to Gemini | Planned |
-| AI-04 | Validate response JSON before use | Planned |
-| AI-05 | Apply deterministic allergen checks | Planned |
-| AI-06 | Treat unknown ingredients as unsafe for allergy filtering | Planned |
-| AI-07 | Display packaging and cross-contamination reminder | Planned |
-| AI-08 | Never let Gemini invent authoritative nutrition values | Planned |
-| AI-09 | Recalculate nutrition and cost locally | Planned |
-| AI-10 | Label fallback source clearly | Planned |
+## 17. Output validation
 
-## 10. Input validation
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| OUT-01 | Validate Gemini JSON against the documented schema. | Code | Not started |
+| OUT-02 | Reject recipes with missing or malformed required fields. | Code | Not started |
+| OUT-03 | Recalculate nutrition from reference data. | Code | Not started |
+| OUT-04 | Recalculate costs from the grocery catalogue. | Code | Not started |
+| OUT-05 | Apply deterministic allergen checks after generation. | Code | Not started |
+| OUT-06 | Treat unknown ingredients as unsafe for allergy filtering. | Code | Not started |
+| OUT-07 | Preserve valid `source` values: `gemini` or `fallback`. | Code | Not started |
+| OUT-08 | Never label fallback output as AI-generated. | Code | Not started |
+| OUT-09 | Return consistent API error shapes. | Code | Not started |
+| OUT-10 | Do not return internal exception details to clients. | Code | Not started |
 
-Required validation points:
+---
 
-- Recipe generation form.
-- Grocery item form.
-- Budget form.
-- Expense/actual price form.
-- Food log form.
-- Meal plan entries.
-- Nutrition goals.
-- Search query parameters.
-- API requests.
-- Imported guest data.
+## 18. API rate limiting
 
-Validation rules:
+Proposed defaults, not implemented values:
 
-- Reject unexpected types.
-- Bound string lengths.
-- Validate numeric ranges.
-- Validate dates.
-- Validate currency/country codes against supported values.
-- Validate units against the unit registry.
-- Sanitise displayed user text through React escaping; avoid dangerous HTML.
+| Request type | Proposed limit | Scope | Status |
+|---|---|---|---|
+| Guest AI generation | 30 requests/hour per client identifier | Code | Not started |
+| Authenticated AI generation | 120 requests/hour per UID | Code | Not started |
+| Search endpoints | 120 requests/hour per client identifier | Code | Not started |
+| Health check | Minimal or no explicit limit | Code | Not started |
 
-## 11. Data privacy
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| RL-01 | Document that Worker in-memory counters are best-effort only. | Process | Not started |
+| RL-02 | Do not claim globally strict distributed rate limiting without durable storage. | Process | Not applicable |
+| RL-03 | Return safe rate-limit errors with retry guidance. | Code | Not started |
+| RL-04 | Avoid logging full tokens or private records in rate-limit diagnostics. | Code | Not started |
+| RL-05 | Review limits after deployment against actual usage. | Process | Not started |
 
-- Do not collect more personal information than needed.
-- Profile fields are limited to those in the database schema.
-- Do not place health conditions or sensitive medical details in recipes or logs.
-- Nutrition and allergy information is user-provided and should be treated cautiously.
-- Do not expose one user’s recipes, budgets, logs or plans to another user.
-- Do not include private user data in analytics or logs.
+---
 
-## 12. Hosting and deployment security
+## 19. Request-size limits
 
-| ID | Control | Status |
-|---|---|---|
-| DEP-01 | HTTPS enforced by Cloudflare Pages | Expected, verify after deployment |
-| DEP-02 | Correct build command and output configured | Planned |
-| DEP-03 | Cloudflare secret configured for production | Planned |
-| DEP-04 | Preview environments configured with appropriate secrets | Planned |
-| DEP-05 | Firebase authorised domains include local, preview and production origins | Planned |
-| DEP-06 | Firestore rules published to production project | Planned |
-| DEP-07 | No secrets committed in Git history | Planned to verify |
-| DEP-08 | Direct route refresh verified | Planned |
-| DEP-09 | Error pages do not reveal internals | Planned |
-| DEP-10 | Deployment URL recorded only after actual deployment | Planned |
+Proposed defaults, not implemented values:
 
-## 13. Monitoring and logging
+| Endpoint type | Proposed request limit | Scope | Status |
+|---|---|---|---|
+| Recipe generation | 64 KB JSON body | Code | Not started |
+| Weekly plan generation | 64 KB JSON body | Code | Not started |
+| Substitution request | 32 KB JSON body | Code | Not started |
+| Search query | 2 KB query string | Code | Not started |
 
-For the MVP:
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| SIZE-01 | Reject oversized bodies before parsing where practical. | Code | Not started |
+| SIZE-02 | Return a safe `PAYLOAD_TOO_LARGE` error. | Code | Not started |
+| SIZE-03 | Bound array lengths for ingredients and meal slots. | Code | Not started |
+| SIZE-04 | Bound prompt size sent to Gemini. | Code | Not started |
 
-- Log request method, endpoint, status code and generic error category.
-- Do not log tokens, API keys, emails, user IDs in public logs or full request bodies.
-- Do not log Gemini key or secret configuration.
-- Use Cloudflare dashboard logs for diagnostics where available.
-- Firebase console may be used for auth/database diagnostics.
-- Deferred: structured alerting and long-term log retention.
+---
 
-## 14. Before-launch checklist
+## 20. CORS
 
-Do not mark these complete until verified.
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| CORS-01 | Prefer same-origin requests from the deployed SPA to Cloudflare Functions. | Code | Not started |
+| CORS-02 | Use an explicit origin allow-list for local, preview and production. | Code | Not started |
+| CORS-03 | Do not use wildcard origin with credentials. | Code | Not started |
+| CORS-04 | Allow only required methods and headers. | Code | Not started |
+| CORS-05 | Test preflight requests for allowed and disallowed origins. | Code | Not started |
+| CORS-06 | Keep CORS separate from authentication; CORS is not access control. | Process | Not started |
 
-- [ ] Firebase project created on Spark plan.
-- [ ] Email/password provider enabled.
-- [ ] Google provider enabled and configured.
-- [ ] Authorised domains configured.
-- [ ] Firestore database created.
-- [ ] Firestore rules published.
-- [ ] Owner-only private access tested.
-- [ ] Cross-user access denial tested.
-- [ ] Catalogue write denial tested.
-- [ ] Gemini key configured as Cloudflare secret.
-- [ ] Gemini key absent from GitHub and frontend bundle.
-- [ ] Gemini model configurable.
-- [ ] Gemini timeout and fallback tested.
-- [ ] Allergy validation tested.
-- [ ] Protected endpoints reject invalid tokens.
-- [ ] CORS configured.
-- [ ] Request-size limit configured.
-- [ ] Rate limits documented and tested.
-- [ ] Guest storage validation tested.
-- [ ] Migration permission, retry and overwrite protection tested.
-- [ ] Logout state clearing tested.
-- [ ] Production build succeeded.
-- [ ] Direct route refresh succeeded.
-- [ ] No private data visible in dashboard empty state or logs.
-- [ ] Real deployment URL recorded in deployment documentation.
+Use `<LOCAL_DEV_ORIGIN>`, `<PREVIEW_ORIGIN>` and `<PRODUCTION_ORIGIN>` until real origins are known.
 
-## 15. Verification evidence log
+---
 
-No security verification has been performed yet. Use this template after testing:
+## 21. Error handling
 
-| Check | Command/method | Date | Result | Evidence |
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| ERR-01 | Return safe JSON errors with stable codes and messages. | Code | Not started |
+| ERR-02 | Do not expose stack traces, file paths, tokens or secrets. | Code | Not started |
+| ERR-03 | Show plain-language frontend errors with retry where useful. | Code | Not started |
+| ERR-04 | Preserve user input after validation failures. | Code | Not started |
+| ERR-05 | Map Firestore permission errors to safe access messages. | Code | Not started |
+| ERR-06 | Map Gemini failures to fallback or a safe error. | Code | Not started |
+| ERR-07 | Do not report success if persistence was not verified. | Code | Not started |
+| ERR-08 | Do not log full request bodies containing personal data. | Code | Not started |
+
+Standard error shape:
+
+```json
+{
+  "error": {
+    "code": "INVALID_REQUEST",
+    "message": "The request could not be processed.",
+    "details": []
+  }
+}
+```
+
+---
+
+## 22. Personal information minimisation
+
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| PII-01 | Collect only profile fields required by the product. | Code | Not started |
+| PII-02 | Do not collect names, phone numbers, addresses or precise location for the MVP. | Code | Not applicable |
+| PII-03 | Do not store medical diagnoses or sensitive health records. | Code | Not applicable |
+| PII-04 | Treat allergy and dietary inputs carefully and store only what is needed for filtering. | Code | Not started |
+| PII-05 | Do not include private user data in analytics or logs. | Code | Not started |
+| PII-06 | Do not expose user emails or UIDs in frontend UI beyond necessary account context. | Code | Not started |
+| PII-07 | Do not send private Firestore documents to Gemini. | Code | Not started |
+
+---
+
+## 23. Gemini data-processing considerations
+
+Gemini is a third-party AI service used through the free tier or available quota.
+
+Limitations and considerations:
+
+- Free-tier quota and request limits can change.
+- Availability, latency and response consistency are not guaranteed.
+- BiteWise does not control the provider's retention, logging or data-handling practices.
+- Data sent to Gemini may be processed according to the current provider terms.
+- The product must review those terms before public launch.
+- No sensitive personal data should be sent to Gemini.
+- Fallback recipes must preserve functionality when AI is unavailable.
+
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| AIP-01 | Send only minimal structured generation fields. | Code | Not started |
+| AIP-02 | Do not send auth tokens, emails, UIDs or private records. | Code | Not started |
+| AIP-03 | Do not send passwords, secrets or payment information. | Code | Not applicable |
+| AIP-04 | Do not send medical records or unnecessary personal details. | Code | Not started |
+| AIP-05 | Keep Gemini calls behind Cloudflare Functions. | Code | Not started |
+| AIP-06 | Test fallback when quota is exhausted or output is invalid. | Code | Not started |
+| AIP-07 | Review current Gemini provider terms before launch. | Process | Not started |
+| AIP-08 | Document that nutrition, cost and allergy decisions are not made by Gemini. | Process | Not started |
+
+Allowed prompt data is limited to necessary fields such as ingredient names, dietary preferences, allergies, cuisine, goal, time, servings and strict output schema.
+
+---
+
+## 24. Logging and monitoring
+
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| LOG-01 | Log request method, endpoint, status and generic error category. | Code | Not started |
+| LOG-02 | Do not log tokens, API keys, emails, full request bodies or private records. | Code | Not started |
+| LOG-03 | Use Cloudflare dashboard logs for function diagnostics where available. | Dashboard | Not started |
+| LOG-04 | Use Firebase Console for auth/database diagnostics where available. | Dashboard | Not started |
+| LOG-05 | Restrict dashboard access to authorised maintainers. | Dashboard | Not started |
+| LOG-06 | Review logs for repeated unauthorised attempts after launch. | Process | Not started |
+| LOG-07 | Keep long-term structured alerting deferred for the MVP. | Process | Not applicable |
+
+---
+
+## 25. Dependency security
+
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| DEP-01 | Commit and use a package lockfile. | Code | Not started |
+| DEP-02 | Avoid unnecessary dependencies. | Process | Not started |
+| DEP-03 | Do not introduce paid services or paid SDKs without approval. | Process | Not applicable |
+| DEP-04 | Run `npm audit` or equivalent before launch where available. | Code | Not started |
+| DEP-05 | Review package versions and maintenance status for new dependencies. | Process | Not started |
+| DEP-06 | Avoid Node-only packages in Cloudflare Functions unless compatibility is verified. | Code | Not started |
+| DEP-07 | Remove unused dependencies after confirming they are unused. | Code | Not started |
+
+---
+
+## 26. Account logout
+
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| LOGOUT-01 | Call Firebase sign-out on logout. | Code | Not started |
+| LOGOUT-02 | Clear user-specific in-memory caches and service state. | Code | Not started |
+| LOGOUT-03 | Unsubscribe from user-specific Firestore listeners where applicable. | Code | Not started |
+| LOGOUT-04 | Navigate to a public page after logout. | Code | Not started |
+| LOGOUT-05 | Prevent previous account data from appearing for the next user. | Code | Not started |
+| LOGOUT-06 | Test Account A logout followed by Account B login. | Code | Not started |
+
+---
+
+## 27. Account deletion considerations
+
+Account deletion is not part of the hackathon MVP.
+
+| ID | Consideration | Scope | Status |
+|---|---|---|---|
+| DEL-01 | Do not implement account deletion without explicit approval. | Process | Not applicable |
+| DEL-02 | If added later, require explicit confirmation and identity reauthentication. | Code | Not applicable |
+| DEL-03 | If added later, delete all records under the user's UID. | Code | Not applicable |
+| DEL-04 | If added later, define whether Firebase Auth user deletion is required and how it will be authorised. | Both | Not applicable |
+| DEL-05 | Do not expose Firebase service account credentials to implement deletion in the frontend. | Process | Not applicable |
+| DEL-06 | If added later, update privacy documentation and backup handling. | Process | Not applicable |
+
+---
+
+## 28. Backup and recovery
+
+| ID | Required control | Scope | Status |
+|---|---|---|---|
+| BACK-01 | Do not assume automated backups are included in the free tier. | Process | Not started |
+| BACK-02 | Document a manual export/restore procedure before launch if data loss is unacceptable. | Process | Not started |
+| BACK-03 | Never use production user data for testing or development. | Process | Not started |
+| BACK-04 | Verify Firestore rules after any restore. | Dashboard | Not started |
+| BACK-05 | Verify Cloudflare secrets after environment recreation. | Dashboard | Not started |
+| BACK-06 | Keep recovery documentation free of real credentials. | Process | Not started |
+
+---
+
+## 29. Pre-launch security checklist
+
+All items must reach **Verified** before public launch. Marking launch-ready is not allowed while any blocking item is Not started, In progress, Implemented but unverified, or Not applicable without an approved scope decision.
+
+| ID | Pre-launch check | Scope | Status | Evidence required |
 |---|---|---|---|---|
-| Firestore owner access | Firebase emulator/security rules test | `<date>` | `<pass/fail>` | `<note>` |
-| Cross-user denial | Firebase emulator/security rules test | `<date>` | `<pass/fail>` | `<note>` |
-| Invalid token rejection | API test request | `<date>` | `<pass/fail>` | `<note>` |
-| Gemini fallback | API test with unavailable/invalid AI response | `<date>` | `<pass/fail>` | `<note>` |
-| Secret scan | Repository scan | `<date>` | `<pass/fail>` | `<note>` |
-| Route refresh | Browser test on deployment | `<date>` | `<pass/fail>` | `<note>` |
+| PRE-01 | Firebase project exists on the approved plan. | Dashboard | Not started | Project ID recorded; no credentials in docs. |
+| PRE-02 | Email/password provider enabled. | Dashboard | Not started | Firebase Console inspection. |
+| PRE-03 | Google provider enabled and consent details approved. | Dashboard | Not started | Console inspection and test sign-in. |
+| PRE-04 | Authorised domains configured for local/preview/production. | Dashboard | Not started | Domain list inspection. |
+| PRE-05 | Firestore database created in correct project. | Dashboard | Not started | Console inspection. |
+| PRE-06 | Firestore rules published. | Dashboard | Not started | Published rules snapshot. |
+| PRE-07 | Owner access tests pass. | Code | Not started | FS-T01 result. |
+| PRE-08 | Cross-user denial tests pass. | Code | Not started | FS-T02 to FS-T08 results. |
+| PRE-09 | Catalogue client write denial tests pass. | Code | Not started | FS-T09 and FS-T10 results. |
+| PRE-10 | Protected endpoints reject invalid tokens. | Code | Not started | API test result. |
+| PRE-11 | Guest endpoints cannot access private Firestore data. | Code | Not started | API/UI test result. |
+| PRE-12 | `GEMINI_API_KEY` configured as Cloudflare secret. | Dashboard | Not started | Cloudflare inspection without printing value. |
+| PRE-13 | Gemini key absent from Git history and frontend bundle. | Code | Not started | Secret scan and bundle scan. |
+| PRE-14 | Gemini timeout and fallback tested. | Code | Not started | Forced failure test. |
+| PRE-15 | Gemini receives no tokens, emails, UIDs or private records. | Code | Not started | Request payload inspection using test data. |
+| PRE-16 | Deterministic allergen checks tested. | Code | Not started | Known and unknown allergen cases. |
+| PRE-17 | Input validation tested. | Code | Not started | Valid and invalid payload tests. |
+| PRE-18 | Output validation tested. | Code | Not started | Malformed Gemini response test. |
+| PRE-19 | CORS allow-list tested. | Code | Not started | Allowed/disallowed origin results. |
+| PRE-20 | Request-size limits tested. | Code | Not started | Oversized request rejection. |
+| PRE-21 | Rate-limit behaviour tested. | Code | Not started | Limited request result. |
+| PRE-22 | Guest storage validation and failure handling tested. | Code | Not started | Corrupt/quota simulation. |
+| PRE-23 | Migration permission, retry and overwrite protection tested. | Code | Not started | MIG-T01 to MIG-T04 results. |
+| PRE-24 | Logout and account-switch state clearing tested. | Code | Not started | LOGOUT-06 result. |
+| PRE-25 | Safe error responses confirmed. | Code | Not started | Error response samples. |
+| PRE-26 | Logging contains no secrets or private records. | Code | Not started | Log sample review. |
+| PRE-27 | Dependencies reviewed with `npm audit` or equivalent. | Code | Not started | Audit result. |
+| PRE-28 | Production build succeeded. | Code | Not started | Build command output. |
+| PRE-29 | Direct route refresh works on deployment. | Dashboard | Not started | Browser test on real URL. |
+| PRE-30 | No fake data or private data appears in empty dashboard state. | Code | Not started | UI inspection. |
+| PRE-31 | Real deployment URL recorded only after verification. | Process | Not started | Deployment documentation entry. |
+| PRE-32 | Incident contact and secret rotation procedure documented. | Process | Not started | Document review. |
 
-## 16. Incident response basics
+---
+
+## 30. Post-launch monitoring
+
+| ID | Ongoing check | Scope | Status |
+|---|---|---|---|
+| POST-01 | Monitor failed sign-in and password reset activity. | Dashboard | Not started |
+| POST-02 | Monitor Cloudflare Function error rates and generic error categories. | Dashboard | Not started |
+| POST-03 | Monitor Gemini fallback usage and quota errors. | Dashboard | Not started |
+| POST-04 | Review rate-limit events for abuse patterns. | Dashboard | Not started |
+| POST-05 | Re-test Firestore rules after any rules change. | Both | Not started |
+| POST-06 | Re-test authorised domains after deployment URL changes. | Dashboard | Not started |
+| POST-07 | Rotate secrets if exposure is suspected. | Dashboard | Not started |
+| POST-08 | Review dependency vulnerabilities periodically. | Process | Not started |
+| POST-09 | Review bug reports involving allergy, estimate or privacy labels. | Process | Not started |
+| POST-10 | Confirm logs remain free of tokens, secrets and private records. | Process | Not started |
+
+### Incident response basics
 
 If a secret is exposed:
 
-1. Revoke/rotate the secret immediately.
-2. Remove it from source and history if necessary.
+1. Revoke or rotate it immediately.
+2. Remove it from source and history if needed.
 3. Update Cloudflare secret configuration.
 4. Review logs for misuse.
 5. Document the incident and remediation.
 
-If unauthorized Firestore access is suspected:
+If unauthorised Firestore access is suspected:
 
-1. Disable or tighten rules immediately.
+1. Tighten or disable affected rules immediately.
 2. Audit rules and recent access.
 3. Identify affected records.
 4. Notify the project owner.
-5. Re-test before re-enabling access.
+5. Re-test before restoring normal access.
+
+No incident has occurred or been investigated at the time of this document's review.
