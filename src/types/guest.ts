@@ -1,0 +1,121 @@
+/**
+ * Guest data stored in localStorage under a versioned key.
+ * Never store passwords or API secrets here.
+ */
+
+export const GUEST_STORAGE_KEY = 'bitewise_guest_v1'
+export const GUEST_STORAGE_VERSION = 1
+
+export interface GuestProfile {
+  id: string
+  currency: 'MYR'
+  createdAt: string
+  updatedAt: string
+}
+
+export interface GuestRecipe {
+  id: string
+  title: string
+  description: string
+  ingredients: Array<{ name: string; quantity: number; unit: string }>
+  steps: string[]
+  servings: number
+  prepTimeMinutes: number
+  cookTimeMinutes: number
+  source: 'gemini' | 'fallback' | 'manual'
+  estimatedCost: number
+  calories: number
+  protein: number
+  carbs: number
+  fat: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface GuestBudget {
+  id: string
+  name: string
+  period: 'daily' | 'weekly' | 'monthly'
+  amount: number
+  startDate: string
+  endDate: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface GuestExpense {
+  id: string
+  description: string
+  amount: number
+  date: string
+  category: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface GuestMealPlan {
+  id: string
+  name: string
+  startDate: string
+  days: Array<{
+    date: string
+    meals: Array<{
+      slot: 'breakfast' | 'lunch' | 'dinner' | 'snack'
+      recipeId: string | null
+      servings: number
+    }>
+  }>
+  createdAt: string
+  updatedAt: string
+}
+
+export interface GuestFoodLog {
+  id: string
+  date: string
+  mealSlot: 'breakfast' | 'lunch' | 'dinner' | 'snack'
+  description: string
+  calories: number
+  protein: number
+  carbs: number
+  fat: number
+  source: 'manual' | 'recipe'
+  recipeId: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface GuestNutritionGoal {
+  id: string
+  dailyCalories: number
+  dailyProtein: number
+  dailyCarbs: number
+  dailyFat: number
+  startDate: string
+  endDate: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface GuestCookingSession {
+  id: string
+  recipeId: string
+  startedAt: string
+  completedAt: string | null
+  currentStepIndex: number
+  completedSteps: number[]
+  createdAt: string
+  updatedAt: string
+}
+
+/** Root guest storage structure. Version field enables safe migration. */
+export interface GuestData {
+  version: number
+  profile: GuestProfile
+  recipes: GuestRecipe[]
+  budgets: GuestBudget[]
+  expenses: GuestExpense[]
+  mealPlans: GuestMealPlan[]
+  foodLogs: GuestFoodLog[]
+  nutritionGoals: GuestNutritionGoal[]
+  cookingSessions: GuestCookingSession[]
+}

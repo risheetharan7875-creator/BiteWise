@@ -7,9 +7,10 @@ import {
   Sparkles,
   Wallet,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 import { ROUTES } from '@/app/routes'
+import { useAuth } from '@/auth/auth-context'
 import { Button } from '@/components/ui/button'
 import { BRAND_TAGLINE } from '@/lib/brand'
 import { EditorialFeature } from './editorial-feature'
@@ -40,6 +41,9 @@ const WORKFLOW_STEPS = [
 ] as const
 
 export default function WelcomePage() {
+  const { enterGuestMode } = useAuth()
+  const navigate = useNavigate()
+
   return (
     <div className="overflow-hidden bg-ivory text-charcoal">
       <section className="relative">
@@ -85,20 +89,28 @@ export default function WelcomePage() {
 
             <div className="mt-8 flex flex-wrap gap-3">
               <Button
-                asChild
+                onClick={() => {
+                  enterGuestMode()
+                  navigate(ROUTES.dashboard)
+                }}
                 size="lg"
                 className="h-[3.25rem] rounded-full bg-forest px-8 text-white shadow-raised hover:bg-primary-800"
               >
-                <Link to={ROUTES.dashboard}>
-                  Explore the app shell
-                  <ArrowRight aria-hidden="true" />
-                </Link>
+                Continue as guest
+                <ArrowRight aria-hidden="true" />
               </Button>
               <Button
                 asChild
-                variant="outline"
                 size="lg"
                 className="h-[3.25rem] rounded-full border-forest/20 bg-white/70 px-8 text-forest hover:bg-white"
+              >
+                <Link to={ROUTES.signup}>Create account</Link>
+              </Button>
+              <Button
+                asChild
+                variant="ghost"
+                size="lg"
+                className="h-[3.25rem] rounded-full px-6 text-forest hover:bg-forest/5"
               >
                 <a href="#workflow">
                   See how it connects

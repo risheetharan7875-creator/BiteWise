@@ -1,9 +1,9 @@
 # BiteWise System Architecture
 
-Status: **Written**. The confirmed stack is documented; Phase 1 frontend foundation is **Implemented**, while backend, Firebase and deployment work remains **Planned**.  
+Status: **Written**. Phase 1 frontend foundation and Phase 2 authentication/guest mode are **Implemented**. Firebase is configured and connected. Firestore Security Rules are written but not yet deployed to Firebase. Backend Functions and Gemini remain **Planned**.  
 Last reviewed: 2026-12-01  
 Source of truth: BiteWise Master Prompt.  
-Repository state: a React + Vite + TypeScript application shell, Tailwind design tokens, shadcn/ui primitives, React Router routes and honest placeholders are implemented and locally verified. No Firebase, Gemini, Cloudflare Functions, rules, tests or deployment have been configured or tested.
+Repository state: a React + Vite + TypeScript application with editorial landing page, Firebase Authentication, guest mode, Firestore service layer and Vitest tests is implemented and deployed to Cloudflare Pages at `https://bitewise-7v0.pages.dev`. Feature business logic is not yet implemented.
 
 ## 1. System overview
 

@@ -4,13 +4,13 @@
 
 BiteWise is a budget-aware meal planning and nutrition web application designed to turn ingredients people already have into affordable meals, plan a seven-day week, build grocery lists, record actual spending and monitor nutrition estimates in one connected place.
 
-> **Current status:** Phase 1 frontend foundation is implemented. The application shell, responsive navigation, design tokens, shadcn/ui primitives and route placeholders work locally. Firebase, Firestore, Gemini, Cloudflare Functions, tests and deployment remain unconfigured. The product brand is **BiteWise**; the repository folder and remote remain **SmartBite**.
+> **Current status:** Phase 2 is implemented. Firebase Authentication (email/password + Google), guest mode with localStorage, Firestore service layer, Firestore Security Rules, protected routes and Vitest tests are all working. The app is deployed to Cloudflare Pages at `https://bitewise-7v0.pages.dev`. Phase 1 editorial landing page and app shell are also complete. Gemini API, Cloudflare Functions and feature business logic remain for Phase 3+.
 
 ---
 
-## Phase 1 scope
+## Phase status
 
-This phase establishes the project foundation only. It does **not** implement business logic, persistence, authentication, AI generation or charts.
+### Phase 1 — Frontend Foundation (Complete)
 
 | Area | Status |
 |---|---|
@@ -21,13 +21,39 @@ This phase establishes the project foundation only. It does **not** implement bu
 | Responsive app shell, sidebar and header | Implemented |
 | Editorial landing page with art-directed food imagery | Implemented |
 | Feature placeholders with honest empty states | Implemented |
-| React Hook Form and Zod | Installed, not yet used |
-| Recharts | Installed, not yet used |
-| Firebase Authentication and Firestore | Planned, not configured |
-| Cloudflare Pages Functions | Planned, not implemented |
-| Gemini integration | Planned, not configured |
-| Automated tests | Planned, not added |
-| Cloudflare deployment | Planned, not deployed |
+| Cloudflare Pages deployment | Deployed |
+
+### Phase 2 — Firebase, Guest Mode and Authentication (Complete)
+
+| Area | Status |
+|---|---|
+| Firebase client SDK installed | Implemented |
+| Firebase configuration from environment variables | Implemented |
+| Firebase Authentication (email/password) | Implemented |
+| Firebase Authentication (Google sign-in) | Implemented |
+| Password reset | Implemented |
+| Authentication state listener | Implemented |
+| Protected routes | Implemented |
+| Guest mode with localStorage | Implemented |
+| Guest profile, recipes, budgets, expenses, meal plans, food logs, nutrition goals, cooking sessions | Implemented |
+| Guest-to-account migration service | Implemented |
+| Firestore service layer | Implemented |
+| Firestore Security Rules | Written, not yet deployed |
+| Firestore indexes configuration | Written, not yet deployed |
+| Vitest test setup | Implemented |
+| Guest storage tests | 17 tests passing |
+| Firebase auth smoke tests (real account) | Not yet verified in production |
+| Guest-to-account migration (real data) | Not yet verified in production |
+
+### Phase 3+ — Remaining
+
+| Area | Status |
+|---|---|
+| Gemini API recipe generation | Planned |
+| Cloudflare Pages Functions | Planned |
+| Feature business logic (recipes, budget, nutrition, meal planner) | Planned |
+| Recharts dashboard | Planned |
+| Playwright browser tests | Planned |
 
 ---
 

@@ -1,7 +1,11 @@
-import { NavLink } from 'react-router-dom'
+import { LogOut, UserCircle } from 'lucide-react'
+import { NavLink, useNavigate } from 'react-router-dom'
 
 import { PRIMARY_NAV_ITEMS } from '@/app/navigation'
+import { ROUTES } from '@/app/routes'
+import { useAuth } from '@/auth/auth-context'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
 
@@ -11,6 +15,17 @@ interface AppSidebarProps {
 }
 
 export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
+  const { user, isGuest, logout } = useAuth()
+  const navigate = useNavigate()
+
+  const displayName = user?.displayName ?? user?.email ?? 'Guest user'
+  const sessionLabel = user ? 'Account session' : 'Guest session'
+
+  const handleSignOut = async () => {
+    await logout()
+    navigate(ROUTES.welcome, { replace: true })
+  }
+
   return (
     <nav
       aria-label="Main navigation"
@@ -62,9 +77,28 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
 
       <Separator />
 
-      <div className="space-y-2 px-2">
-        <Badge variant="outline">Foundation phase</Badge>
-        <p className="text-caption text-subtle">Feature logic is planned for later phases.</p>
+      <div className="space-y-3 px-2">
+        <div className="flex items-center gap-2 rounded-md p-2">
+          <UserCircle className="size-8 shrink-0 text-primary-600" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="truncate text-body-sm font-medium text-ink">{displayName}</p>
+            <p className="text-caption text-subtle">{sessionLabel}</p>
+          </div>
+        </div>
+
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={handleSignOut}
+          className="w-full justify-start gap-2 rounded-md text-muted hover:bg-primary-50 hover:text-ink"
+        >
+          <LogOut className="size-4" aria-hidden="true" />
+          Sign out
+        </Button>
+
+        <Badge variant={isGuest ? 'secondary' : 'outline'}>
+          {isGuest ? 'Guest mode' : 'Signed in'}
+        </Badge>
       </div>
     </nav>
   )

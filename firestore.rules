@@ -1,0 +1,68 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // User-owned private data — only the owner can read/write
+    match /users/{uid} {
+      // Allow the user to read their own top-level user document
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if request.auth != null && request.auth.uid == uid;
+
+      // Profile subcollection
+      match /profile/{profileId} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow create: if request.auth != null && request.auth.uid == uid;
+        allow update: if request.auth != null && request.auth.uid == uid;
+        allow delete: if false; // Profile should not be deleted from client
+      }
+
+      // Recipes — owned by user
+      match /recipes/{recipeId} {
+        allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
+      }
+
+      // Budgets — owned by user
+      match /budgets/{budgetId} {
+        allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
+      }
+
+      // Expenses — owned by user
+      match /expenses/{expenseId} {
+        allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
+      }
+
+      // Meal plans — owned by user
+      match /mealPlans/{mealPlanId} {
+        allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
+      }
+
+      // Food logs — owned by user
+      match /foodLogs/{foodLogId} {
+        allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
+      }
+
+      // Nutrition goals — owned by user
+      match /nutritionGoals/{goalId} {
+        allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
+      }
+
+      // Cooking sessions — owned by user
+      match /cookingSessions/{sessionId} {
+        allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
+      }
+    }
+
+    // Global catalogue — read-only for authenticated users
+    // Normal users cannot modify the food or grocery catalogue
+    match /catalogue/{document} {
+      allow read: if request.auth != null;
+      allow write: if false; // Only admin SDK or Cloud Functions can write
+    }
+
+    // Deny all other access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

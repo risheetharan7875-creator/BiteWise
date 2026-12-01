@@ -1,0 +1,101 @@
+/** Common metadata for all Firestore documents owned by a user. */
+export interface BaseDocument {
+  id: string
+  ownerId: string
+  createdAt: string
+  updatedAt: string
+}
+
+/** User profile document stored at users/{uid}/profile. */
+export interface UserProfile {
+  uid: string
+  email: string | null
+  displayName: string
+  currency: 'MYR'
+  createdAt: string
+  updatedAt: string
+}
+
+/** Recipe document stored at users/{uid}/recipes/{recipeId}. */
+export interface RecipeDocument extends BaseDocument {
+  title: string
+  description: string
+  ingredients: Array<{
+    name: string
+    quantity: number
+    unit: string
+  }>
+  steps: string[]
+  servings: number
+  prepTimeMinutes: number
+  cookTimeMinutes: number
+  source: 'gemini' | 'fallback' | 'manual'
+  estimatedCost: number
+  calories: number
+  protein: number
+  carbs: number
+  fat: number
+}
+
+/** Budget document stored at users/{uid}/budgets/{budgetId}. */
+export interface BudgetDocument extends BaseDocument {
+  name: string
+  period: 'daily' | 'weekly' | 'monthly'
+  amount: number
+  startDate: string
+  endDate: string
+}
+
+/** Expense document stored at users/{uid}/expenses/{expenseId}. */
+export interface ExpenseDocument extends BaseDocument {
+  description: string
+  amount: number
+  date: string
+  category: string
+}
+
+/** Meal plan document stored at users/{uid}/mealPlans/{mealPlanId}. */
+export interface MealPlanDocument extends BaseDocument {
+  name: string
+  startDate: string
+  days: Array<{
+    date: string
+    meals: Array<{
+      slot: 'breakfast' | 'lunch' | 'dinner' | 'snack'
+      recipeId: string | null
+      servings: number
+    }>
+  }>
+}
+
+/** Food log document stored at users/{uid}/foodLogs/{foodLogId}. */
+export interface FoodLogDocument extends BaseDocument {
+  date: string
+  mealSlot: 'breakfast' | 'lunch' | 'dinner' | 'snack'
+  description: string
+  calories: number
+  protein: number
+  carbs: number
+  fat: number
+  source: 'manual' | 'recipe'
+  recipeId: string | null
+}
+
+/** Nutrition goal document stored at users/{uid}/nutritionGoals/{goalId}. */
+export interface NutritionGoalDocument extends BaseDocument {
+  dailyCalories: number
+  dailyProtein: number
+  dailyCarbs: number
+  dailyFat: number
+  startDate: string
+  endDate: string | null
+}
+
+/** Cooking session document stored at users/{uid}/cookingSessions/{sessionId}. */
+export interface CookingSessionDocument extends BaseDocument {
+  recipeId: string
+  startedAt: string
+  completedAt: string | null
+  currentStepIndex: number
+  completedSteps: number[]
+}

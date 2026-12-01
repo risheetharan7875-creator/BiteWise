@@ -22,15 +22,16 @@ Use these labels consistently in every document.
 
 ## Current repository state
 
-At the time of the Phase 1 foundation:
+At the time of the Phase 2 implementation:
 
-- **Implemented**: Git repository, this documentation set, the root `README.md`, React + Vite + TypeScript application, Tailwind design tokens, shadcn/ui primitives, React Router routes, responsive app shell and honest route placeholders.
-- **Verified locally**: `npm install`, `npm run typecheck`, `npm run lint`, `npm run build`, `dist/_redirects` and direct route loads from the Vite preview server.
-- **Not implemented**: feature business logic, automated tests, Cloudflare Functions, Firestore rules, Firebase configuration and deployment.
-- **No external integration is operational**: Firebase, Gemini, Google sign-in and Cloudflare deployment have not been configured or tested.
-- **No credentials are present**: no API keys, service accounts or tokens have been created or stored. Environment files contain placeholders only.
-- **No automated test results exist**: no automated test suite was added in Phase 1.
-- **No deployment URL exists**: no public BiteWise deployment has been created.
+- **Implemented**: Git repository, documentation set, React + Vite + TypeScript application, editorial landing page, Firebase Authentication (email/password + Google), guest mode with localStorage, Firestore service layer, Firestore Security Rules, protected routes and Vitest tests.
+- **Deployed**: Cloudflare Pages at `https://bitewise-7v0.pages.dev`.
+- **Verified locally**: `npm install`, `npm run typecheck`, `npm run lint`, `npm run test` (17 tests passing), `npm run build`, and direct route loads.
+- **Not implemented**: feature business logic, Gemini API, Cloudflare Functions, Recharts dashboards, Playwright browser tests.
+- **Firebase configured**: project `bitewise-b88f5`, Firestore in `asia-southeast1`, Email/Password and Google auth enabled.
+- **Firestore rules**: written in `firestore.rules`, not yet deployed to Firebase Console.
+- **No credentials are committed**: `.env.local` contains Firebase public web config only and is in `.gitignore`.
+- **No automated browser tests exist yet**: Playwright is planned for Phase 3+.
 
 ### Repository naming discrepancy
 
