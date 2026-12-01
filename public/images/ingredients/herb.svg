@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="7" stdDeviation="6" flood-color="#123627" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <path d="M58 108C55 80 58 52 70 20" stroke="#2F6B42" stroke-width="6" stroke-linecap="round" filter="url(#shadow)"/>
+  <path d="M64 42c-17-2-28-12-31-27 16 0 27 8 31 27ZM68 58c18-1 30-10 34-25-17 0-29 8-34 25ZM62 75c-15 1-26-6-31-19 15-1 26 6 31 19ZM66 88c15 2 25-4 30-16-14-2-25 4-30 16Z" fill="#4F9B58"/>
+</svg>

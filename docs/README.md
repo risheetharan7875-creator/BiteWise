@@ -22,13 +22,14 @@ Use these labels consistently in every document.
 
 ## Current repository state
 
-At the time of this documentation generation:
+At the time of the Phase 1 foundation:
 
-- **Implemented**: Git repository, `main` branch, one initial commit, this documentation set and the updated root `README.md`.
-- **Not implemented**: application source code, package configuration, tests, Cloudflare Functions, Firestore rules, environment files, deployment configuration.
+- **Implemented**: Git repository, this documentation set, the root `README.md`, React + Vite + TypeScript application, Tailwind design tokens, shadcn/ui primitives, React Router routes, responsive app shell and honest route placeholders.
+- **Verified locally**: `npm install`, `npm run typecheck`, `npm run lint`, `npm run build`, `dist/_redirects` and direct route loads from the Vite preview server.
+- **Not implemented**: feature business logic, automated tests, Cloudflare Functions, Firestore rules, Firebase configuration and deployment.
 - **No external integration is operational**: Firebase, Gemini, Google sign-in and Cloudflare deployment have not been configured or tested.
-- **No credentials are present**: no API keys, service accounts or tokens have been created or stored.
-- **No test results exist**: no automated or manual test run has been performed.
+- **No credentials are present**: no API keys, service accounts or tokens have been created or stored. Environment files contain placeholders only.
+- **No automated test results exist**: no automated test suite was added in Phase 1.
 - **No deployment URL exists**: no public BiteWise deployment has been created.
 
 ### Repository naming discrepancy

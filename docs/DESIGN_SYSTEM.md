@@ -1,6 +1,6 @@
 # BiteWise Design System
 
-Status: **Written**. Visual tokens are **Adopted proposals** for implementation. No UI has been implemented or visually verified yet.  
+Status: **Written**. Visual tokens are **Implemented** in `tailwind.config.ts` and `src/index.css`; the app shell and landing page use them, while real feature states have not yet been built.  
 Last reviewed: 2026-12-01  
 Source of truth: BiteWise Master Prompt, project discussion and `docs/PRD.md`.
 
@@ -122,6 +122,27 @@ Usage:
 - Use mint for calm positive highlights, not as a replacement for semantic success.
 - Use peach for tips and guidance, not errors.
 
+### 5.1 Editorial landing palette
+
+The public landing page uses the same brand colours with a warmer, more editorial treatment. These tokens are for marketing surfaces; feature dashboards remain token-driven and restrained.
+
+| Token | Hex | Tailwind name | Use |
+|---|---|---|---|
+| Ivory | `#FBF7EF` | `ivory` | Landing page background |
+| Forest | `#173F2E` | `forest` | Headings, primary actions, dark feature sections |
+| Charcoal | `#1E2722` | `charcoal` | Body copy on light surfaces |
+| Sage light | `#E7EEE4` | `sage-light` | Soft editorial panels and illustration shapes |
+| Sage deep | `#6E8A71` | `sage-deep` | Muted numeric decoration on light surfaces |
+| Terracotta | `#C76F4E` | `terracotta` | Large accents, dots and decorative shapes |
+| Terracotta deep | `#98482D` | `terracotta-deep` | Small labels and links that need AA contrast |
+
+Editorial rules:
+
+- Use Fraunces for marketing headings and Inter for all UI copy.
+- Keep small terracotta text on `terracotta-deep`; reserve bright terracotta for large type and shapes.
+- Pair photography with organic shapes; do not scatter unrelated decorative images.
+- Static product previews must say they are illustrative and contain no saved records.
+
 ---
 
 ## 6. Neutral colours
@@ -232,7 +253,8 @@ export default {
         },
       },
       fontFamily: {
-        sans: ["Inter", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+        sans: ["Inter Variable", "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+        display: ["Fraunces Variable", "Georgia", "Cambria", "serif"],
       },
       spacing: {
         0: "0px",
@@ -303,9 +325,10 @@ Contrast must be verified during implementation, especially for accent and seman
 
 Font family:
 
-- Preferred: Inter.
-- Fallback: system UI sans-serif stack.
-- Avoid multiple font families across features.
+- UI copy: Inter Variable, with an Inter/system fallback.
+- Editorial marketing headings: Fraunces Variable, with a serif fallback.
+- Only the public landing page uses the display family; application pages keep Inter for clarity.
+- Avoid adding further font families.
 
 Typography rules:
 
@@ -321,7 +344,9 @@ Typography rules:
 
 | Level | Token | Use |
 |---|---|---|
-| Display | `text-display` | Welcome hero and marketing headline |
+| Hero | `text-hero` | Editorial landing headline |
+| Display | `text-display` | Large marketing statement |
+| Section | `text-section` | Editorial section heading |
 | H1 | `text-h1` | Main page title |
 | H2 | `text-h2` | Major section heading |
 | H3 | `text-h3` | Card or subsection heading |
@@ -339,7 +364,9 @@ Typography rules:
 
 | Token | Size | Line height | Weight | Example use |
 |---|---:|---:|---:|---|
-| `text-display` | 40 px | 48 px | 700 | Landing hero |
+| `text-hero` | 44–84 px | 0.98em | 600 | Landing hero |
+| `text-section` | 32–52 px | 1.05em | 600 | Landing section heading |
+| `text-display` | 40 px | 48 px | 700 | Large marketing statement |
 | `text-h1` | 32 px | 40 px | 700 | Page title |
 | `text-h2` | 24 px | 32 px | 650 | Section heading |
 | `text-h3` | 20 px | 28 px | 600 | Card heading |

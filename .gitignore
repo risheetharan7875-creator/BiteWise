@@ -1,0 +1,30 @@
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*.local
+
+# Cloudflare and Firebase local state
+.wrangler/
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Logs and reports
+*.log
+test-results/
+playwright-report/
+
+# Editor and OS files
+.DS_Store
+Thumbs.db

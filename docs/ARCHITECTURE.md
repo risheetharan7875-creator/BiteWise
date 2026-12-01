@@ -1,9 +1,9 @@
 # BiteWise System Architecture
 
-Status: **Written**. The confirmed stack is documented; implementation is **Planned**.  
+Status: **Written**. The confirmed stack is documented; Phase 1 frontend foundation is **Implemented**, while backend, Firebase and deployment work remains **Planned**.  
 Last reviewed: 2026-12-01  
 Source of truth: BiteWise Master Prompt.  
-Repository state: documentation exists; no frontend, backend, Firebase configuration or deployment has been implemented or tested.
+Repository state: a React + Vite + TypeScript application shell, Tailwind design tokens, shadcn/ui primitives, React Router routes and honest placeholders are implemented and locally verified. No Firebase, Gemini, Cloudflare Functions, rules, tests or deployment have been configured or tested.
 
 ## 1. System overview
 
@@ -168,6 +168,22 @@ The frontend must not contain:
 - Fake chart data presented as real.
 
 Firebase web app configuration is public by design. Data protection comes from Firestore Security Rules, not from hiding the web config.
+
+### 5.4 Phase 1 implementation
+
+The following frontend foundation files are implemented and verified locally:
+
+| Area | Files |
+|---|---|
+| Routing | `src/app/routes.ts`, `src/app/navigation.ts`, `src/App.tsx` |
+| Layout | `src/components/layout/*` — app shell, sidebar, header, public layout, brand mark |
+| Shared UI | `src/components/common/*`, `src/components/ui/*` |
+| Placeholder pages | `src/features/*` |
+| Design tokens | `tailwind.config.ts`, `src/index.css` |
+| Types and helpers | `src/types/navigation.ts`, `src/hooks/use-page-meta.ts`, `src/lib/*` |
+| Cloudflare compatibility | `public/_redirects`, `wrangler.toml`, root-level `functions/api/.gitkeep` |
+
+React Hook Form, Zod and Recharts are installed but intentionally unused until their feature phases. Lucide React is used for navigation and placeholder icons. All placeholder pages state that no feature data is loaded or saved.
 
 ## 6. Backend architecture
 
@@ -508,8 +524,9 @@ Planned routes:
 | `/meal-planner` | Weekly Meal Planner |
 | `/student-mode` | Student Survival Mode |
 | `/cook/:recipeId` | Cook With Me |
+| `/cook` | Foundation-only Cook With Me index used by sidebar navigation; no recipe ID is invented |
 
-All routes must work when directly refreshed. Cloudflare Pages needs SPA fallback handling, planned as `public/_redirects` with a rewrite to `/index.html`.
+All routes must work when directly refreshed. Cloudflare Pages SPA fallback handling is implemented with `public/_redirects` (`/* /index.html 200`) and `wrangler.toml` declares `dist` as the Pages build output directory. Direct route loads were verified with the local preview server; no Cloudflare deployment has been performed.
 
 ## 17. Component architecture
 

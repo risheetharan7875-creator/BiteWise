@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <radialGradient id="tomato" cx="0" cy="0" r="1" gradientTransform="translate(42 40) rotate(48) scale(70)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF9A78"/>
+      <stop offset="1" stop-color="#C93B27"/>
+    </radialGradient>
+    <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#123627" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <circle cx="60" cy="68" r="41" fill="url(#tomato)" filter="url(#shadow)"/>
+  <path d="M60 30c-12-9-25-8-33 1 10 3 17 8 22 15M60 30c12-9 25-8 33 1-10 3-17 8-22 15M60 30c-4-12-1-21 6-27 5 8 6 17 3 25M60 30c4-12 1-21-6-27-5 8-6 17-3 25" fill="#2F6B42"/>
+  <ellipse cx="42" cy="49" rx="9" ry="14" fill="#fff" opacity="0.25" transform="rotate(-28 42 49)"/>
+</svg>

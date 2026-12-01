@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="broccoli" x1="28" y1="28" x2="92" y2="92" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5E8B57"/>
+      <stop offset="1" stop-color="#2F5D3F"/>
+    </linearGradient>
+    <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#123627" flood-opacity="0.26"/>
+    </filter>
+  </defs>
+  <path d="M60 16c12 0 22 8 22 20 0 11-7 22-18 26s-22-15-22-26C38 24 48 16 60 16Z" fill="url(#broccoli)" filter="url(#shadow)"/>
+  <path d="M56 22c-6 0-10 5-10 12s6 12 14 12c8 0 14-6 14-14S64 22 56 22Z" fill="#4A7A4C" opacity="0.85"/>
+  <path d="M52 24c-4 0-8 3-8 7s5 7 10 7c5 0 9-4 9-9S57 24 52 24Z" fill="#3E6A40" opacity="0.8"/>
+  <path d="M34 28c2-6 8-8 14-6 4 1 6 6 4 10 -2 4-8 4-12 2 -4-2-6-6-6-6Z" fill="#4A7A4C" opacity="0.7"/>
+  <path d="M70 32c-2-6 -8-8 -14-6 -4 1 -6 6 -4 10 2 4 8 4 12 2 4-2 6-6 6-6Z" fill="#4A7A4C" opacity="0.7"/>
+  <path d="M42 34c2-4 6-6 10-4 2 1 4 4 2 6 -2 2-6 2-8 0 -2-2 -4-4 -4-2Z" fill="#4A7A4C" opacity="0.65"/>
+  <path d="M66 36c-2-4 -6-6 -10-4 -2 1 -4 4 -2 6 2 2 6 2 8 0 2-2 4-4 4-2Z" fill="#4A7A4C" opacity="0.65"/>
+  <circle cx="60" cy="70" r="16" fill="#8B5A2B" opacity="0.1"/>
+</svg>

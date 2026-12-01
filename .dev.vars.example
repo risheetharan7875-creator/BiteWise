@@ -1,0 +1,4 @@
+# Local Cloudflare Pages Functions template.
+# Copy to .dev.vars for local development and never commit real values.
+GEMINI_API_KEY=<LOCAL_DEV_GEMINI_KEY_PLACEHOLDER>
+GEMINI_MODEL_NAME=<GEMINI_MODEL_NAME>

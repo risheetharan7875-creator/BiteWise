@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <radialGradient id="strawberry" cx="0" cy="0" r="1" gradientTransform="translate(50 50) rotate(45) scale(60)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF6B6B"/>
+      <stop offset="1" stop-color="#C0392B"/>
+    </radialGradient>
+    <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#123627" flood-opacity="0.26"/>
+    </filter>
+  </defs>
+  <path d="M60 30c-18-8-38-2-40 16-2 14 12 26 24 30 10 3 20 3 30 0 14-5 28-18 24-32C94 28 76 24 60 30Z" fill="url(#strawberry)" filter="url(#shadow)"/>
+  <path d="M60 30c-8-14-6-26 4-34 4 12 6 24 2 34" fill="#2F6B42"/>
+  <path d="M60 30c8-14 6-26-4-34-4 12-6 24-2 34" fill="#3F7A43"/>
+  <path d="M42 28c-4-6-4-14 0-20 8 4 12 12 10 20" fill="#2F6B42"/>
+  <path d="M78 28c4-6 4-14 0-20-8 4-12 12-10 20" fill="#3F7A43"/>
+  <ellipse cx="48" cy="48" rx="7" ry="5" fill="#fff" opacity="0.2"/>
+  <circle cx="38" cy="58" r="2.5" fill="#FFE57A" opacity="0.8"/>
+  <circle cx="48" cy="62" r="2.5" fill="#FFE57A" opacity="0.8"/>
+  <circle cx="58" cy="66" r="2.5" fill="#FFE57A" opacity="0.8"/>
+  <circle cx="68" cy="62" r="2.5" fill="#FFE57A" opacity="0.8"/>
+  <circle cx="78" cy="56" r="2.5" fill="#FFE57A" opacity="0.8"/>
+</svg>

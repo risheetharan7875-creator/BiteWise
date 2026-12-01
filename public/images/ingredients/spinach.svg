@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="spinach" x1="24" y1="20" x2="90" y2="96" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5E8B57"/>
+      <stop offset="1" stop-color="#2F5D3F"/>
+    </linearGradient>
+    <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#123627" flood-opacity="0.24"/>
+    </filter>
+  </defs>
+  <path d="M60 16c22 0 36 18 36 40 0 24-14 48-36 48S24 80 24 56C24 34 38 16 60 16Z" fill="url(#spinach)" filter="url(#shadow)"/>
+  <path d="M60 22c-20 0-30 16-30 34 0 20 12 40 30 40s30-20 30-40c0-18-10-34-30-34Z" fill="#3E7A3E" opacity="0.7"/>
+  <path d="M58 28c-14 2-22 14-22 26 0 14 10 30 22 30s22-16 22-30c0-12-8-24-22-26Z" fill="none" stroke="#7BAF6B" stroke-width="2" opacity="0.5"/>
+  <path d="M60 20c0 16-2 40-2 56 0 6 0 10-2 14" stroke="#7BAF6B" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+  <path d="M42 42c8 4 12 10 14 18M42 42c-8 2-14 8-16 16M78 42c-8 4-12 10-14 18M78 42c8 2 14 8 16 16" stroke="#7BAF6B" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+</svg>

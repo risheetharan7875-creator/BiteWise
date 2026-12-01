@@ -1,0 +1,48 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/**
+ * shadcn/ui semantic tokens.
+ * HSL values follow the approved palette in docs/DESIGN_SYSTEM.md.
+ */
+@layer base {
+  :root {
+    --background: 53 100% 97%;
+    --foreground: 151 16% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 151 16% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 151 16% 11%;
+    --primary: 151 43% 18%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 151 34% 88%;
+    --secondary-foreground: 151 43% 18%;
+    --muted: 120 20% 95%;
+    --muted-foreground: 140 6% 43%;
+    --accent: 84 78% 55%;
+    --accent-foreground: 151 25% 12%;
+    --destructive: 4 70% 43%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 120 15% 87%;
+    --input: 120 15% 87%;
+    --ring: 151 43% 18%;
+    --radius: 0.875rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    @apply scroll-smooth font-sans;
+  }
+
+  body {
+    @apply bg-ivory text-charcoal antialiased;
+  }
+
+  ::selection {
+    @apply bg-sage-light text-forest;
+  }
+}
