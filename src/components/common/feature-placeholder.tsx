@@ -29,7 +29,7 @@ export function FeaturePlaceholder({
           </span>
           <div>
             <CardTitle>What this page will include</CardTitle>
-            <p className="mt-1 text-body-sm text-muted">
+            <p className="mt-1 text-body-sm text-muted-foreground">
               This is a foundation placeholder. No feature data is loaded or saved.
             </p>
           </div>

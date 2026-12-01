@@ -189,7 +189,7 @@ export default function SignupPage() {
             </p>
           ) : null}
 
-          <p className="text-center text-body-sm text-muted">
+          <p className="text-center text-body-sm text-muted-foreground">
             Already have an account?{' '}
             <Link to={ROUTES.login} className="font-medium text-primary-600 hover:underline">
               Sign in

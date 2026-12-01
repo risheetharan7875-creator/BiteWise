@@ -192,14 +192,14 @@ export default function LoginPage() {
             </p>
           ) : null}
 
-          <p className="text-center text-body-sm text-muted">
+          <p className="text-center text-body-sm text-muted-foreground">
             Don&apos;t have an account?{' '}
             <Link to={ROUTES.signup} className="font-medium text-primary-600 hover:underline">
               Create one
             </Link>
           </p>
 
-          <p className="text-center text-body-sm text-muted">
+          <p className="text-center text-body-sm text-muted-foreground">
             Or{' '}
             <Link to={ROUTES.welcome} className="font-medium text-primary-600 hover:underline">
               continue as guest

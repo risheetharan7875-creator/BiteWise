@@ -18,7 +18,7 @@ export function PageHeader({ title, description, badgeLabel, className }: PageHe
     >
       <div>
         <h1 className="text-h1 font-bold text-ink">{title}</h1>
-        <p className="mt-2 max-w-2xl text-body-sm text-muted">{description}</p>
+        <p className="mt-2 max-w-2xl text-body-sm text-muted-foreground">{description}</p>
       </div>
       {badgeLabel ? (
         <Badge variant="warning" className="w-fit">

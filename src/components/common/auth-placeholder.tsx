@@ -42,7 +42,7 @@ export function AuthPlaceholder({ mode }: AuthPlaceholderProps) {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <ul className="space-y-2 text-body-sm text-muted">
+          <ul className="space-y-2 text-body-sm text-muted-foreground">
             {copy.plannedItems.map((item) => (
               <li key={item} className="flex gap-2">
                 <span className="mt-2 size-1.5 shrink-0 rounded-full bg-lime-dark" aria-hidden="true" />

@@ -53,7 +53,7 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
                     'flex items-center gap-3 rounded-md px-3 py-2 text-body-sm font-medium transition-colors',
                     isActive
                       ? 'bg-primary-100 text-primary-900'
-                      : 'text-muted hover:bg-primary-50 hover:text-ink',
+                      : 'text-ink hover:bg-primary-50',
                   )
                 }
               >
@@ -90,7 +90,7 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
           variant="ghost"
           size="sm"
           onClick={handleSignOut}
-          className="w-full justify-start gap-2 rounded-md text-muted hover:bg-primary-50 hover:text-ink"
+          className="w-full justify-start gap-2 rounded-md text-ink hover:bg-primary-50"
         >
           <LogOut className="size-4" aria-hidden="true" />
           Sign out
