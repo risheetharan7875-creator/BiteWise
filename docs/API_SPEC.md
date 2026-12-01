@@ -1,38 +1,241 @@
 # BiteWise API Specification
 
-Status: **Written**. All endpoints are **Planned** and not implemented.  
+Status: **Written**. Every endpoint in this document is **Planned — not implemented**.  
 Last reviewed: 2026-12-01  
-Backend: Cloudflare Pages Functions with TypeScript.
+Backend: Cloudflare Pages Functions with TypeScript.  
+Source of truth: BiteWise Master Prompt, `docs/ARCHITECTURE.md`, `docs/PRD.md`, `docs/SECURITY_CHECKLIST.md` and the current repository state.
 
-## 1. API basics
+## Implementation status evidence
 
-### 1.1 Base URLs
+Repository inspection at the time of review found:
 
-| Environment | Base URL | Status |
+- No root-level `functions/` directory.
+- No Cloudflare Pages Function files.
+- No frontend `src/` directory.
+- No implemented API code to call or inspect.
+
+Therefore, all request and response JSON below is an **illustrative planned contract**, not a recorded response from a running endpoint. No example should be interpreted as test evidence or as an observed service response.
+
+Before any endpoint is marked Implemented, its function file must exist at the documented route path and its request/response behaviour must match this specification. If implementation differs, the code and this document must be updated together.
+
+---
+
+## 1. API overview
+
+BiteWise exposes a small REST-style JSON API from Cloudflare Pages Functions. The API handles operations that must stay server-side:
+
+- Gemini recipe and meal-plan generation.
+- Fallback recipe and plan assembly.
+- Ingredient substitution suggestions.
+- Optional extra cooking-step generation.
+- Reference food and grocery catalogue search.
+- Lightweight health checking.
+
+The React client must not call Gemini directly. Firebase client SDK reads and writes Firestore under Security Rules; Cloudflare Functions do not proxy normal private-data CRUD.
+
+All planned endpoints are under `/api/*`. Routes are file-based under the planned root-level `functions/` directory. For example:
+
+```text
+functions/api/recipes/generate.ts -> POST /api/recipes/generate
+functions/api/foods/search.ts     -> GET /api/foods/search
+```
+
+### Endpoint inventory
+
+| Endpoint | Status |
+|---|---|
+| `GET /api/health` | Planned — not implemented |
+| `POST /api/recipes/generate` | Planned — not implemented |
+| `POST /api/meal-plans/generate` | Planned — not implemented |
+| `POST /api/substitutions/suggest` | Planned — not implemented |
+| `POST /api/cooking/generate-steps` | Planned — not implemented |
+| `GET /api/foods/search` | Planned — not implemented |
+| `GET /api/groceries/search` | Planned — not implemented |
+
+---
+
+## 2. Base URL
+
+Base URL depends on environment. Real URLs are not created or recorded in this document.
+
+| Environment | Base URL placeholder | Status |
 |---|---|---|
-| Local | `http://localhost:<VITE_PORT>` and `http://localhost:<WRANGLER_PORT>` as configured | Planned |
-| Cloudflare preview | `<PREVIEW_URL>` | Placeholder, not created |
-| Production | `<PRODUCTION_URL>` | Placeholder, not created |
+| Local development | `<LOCAL_API_BASE_URL>` | Not configured |
+| Cloudflare preview | `<PREVIEW_URL>` | Not created |
+| Production | `<PRODUCTION_URL>` | Not deployed |
 
-Routes are file-based under the root-level `functions/api` directory. For example, `functions/api/recipes/generate.ts` maps to `/api/recipes/generate`.
+Endpoint paths are appended to the base URL:
 
-### 1.2 Content type
+```text
+<PRODUCTION_URL>/api/recipes/generate
+<PRODUCTION_URL>/api/foods/search?q=egg
+```
 
-All request and response bodies use:
+Use `<PRODUCTION_URL>` only after a real deployment has been verified.
 
-`Content-Type: application/json`
+---
 
-### 1.3 Authentication
+## 3. Environment configuration
 
-Some endpoints allow guest calls with stricter rate limits. Protected endpoints require:
+| Configuration item | Type | Location | Status |
+|---|---|---|---|
+| `GEMINI_API_KEY` | Secret | Cloudflare encrypted secret | Not configured |
+| `<GEMINI_MODEL_NAME>` | Backend setting | Cloudflare environment/config | Not configured |
+| `<FIREBASE_PROJECT_ID>` | Public config | Frontend Firebase config | Not configured |
+| `<FIREBASE_WEB_API_KEY_PUBLIC_CONFIG>` | Public config | Frontend Firebase config | Not configured |
+| `<PAGES_PROJECT_NAME>` | Project identifier | Deployment documentation placeholder | Not configured |
+| Firebase authorised domains | Dashboard config | Firebase Console | Not configured |
 
-`Authorization: Bearer <firebase_id_token>`
+Rules:
 
-The backend must verify the token before performing protected work. Invalid tokens must not be accepted.
+- `GEMINI_API_KEY` must never appear in frontend code, `VITE_` variables, Git history, localStorage or logs.
+- Firebase web config is public by design; protection comes from Firestore Security Rules.
+- Firebase service account credentials are not used in this architecture and must not be created or exposed for the API.
+- Model name must be configurable because free AI model availability can change.
 
-### 1.4 Response conventions
+---
 
-Success responses include the requested data directly or under a clear object. Failures use a consistent shape:
+## 4. Content types
+
+| Direction | Content type | Notes |
+|---|---|---|
+| Request body | `application/json` | Required for all POST endpoints |
+| GET request | No body | Parameters are in the query string |
+| Success response | `application/json` | All endpoints |
+| Error response | `application/json` | All errors |
+
+A POST request with a non-JSON content type should be rejected with `415 Unsupported Media Type` during implementation. If 415 is not implemented, it must be documented as a deviation.
+
+---
+
+## 5. Authentication method
+
+BiteWise uses Firebase Authentication for registered users.
+
+Authentication classes:
+
+| Class | Meaning |
+|---|---|
+| Public | No token required; no private data used |
+| Optional | Guest requests allowed; valid token enables authenticated rate bucket |
+| Required | Valid Firebase ID token mandatory |
+
+For optional endpoints:
+
+- If no `Authorization` header is provided, the request is treated as guest.
+- If an `Authorization` header is provided, it must be valid.
+- An invalid token must not be silently ignored; return `401 UNAUTHORIZED`.
+
+---
+
+## 6. Firebase ID token usage
+
+Protected and optional-authenticated requests use:
+
+```http
+Authorization: Bearer <firebase_id_token>
+```
+
+The client must:
+
+- Obtain tokens through the Firebase SDK.
+- Send tokens only in the `Authorization` header.
+- Never place tokens in query strings, request bodies, localStorage or logs.
+
+The server must:
+
+1. Read the bearer token.
+2. Ensure it is a well-formed JWT.
+3. Verify its signature against Google/Firebase public keys.
+4. Validate `iss`, `aud`, `exp`, `iat` and `sub` claims.
+5. Use the verified `sub` as the UID only where needed for authenticated rate limiting.
+6. Reject invalid or expired tokens with `401 UNAUTHORIZED`.
+7. Never send tokens to Gemini.
+
+Firebase Admin SDK compatibility with Cloudflare Workers must be tested before use. The documented approach is Web Crypto-compatible verification using public signing keys.
+
+---
+
+## 7. Guest endpoint access
+
+Guest access is allowed for endpoints that do not require private user records:
+
+| Endpoint | Guest access |
+|---|---|
+| `GET /api/health` | Allowed |
+| `POST /api/recipes/generate` | Allowed with stricter limits |
+| `POST /api/meal-plans/generate` | Allowed with stricter limits |
+| `POST /api/substitutions/suggest` | Allowed with stricter limits |
+| `POST /api/cooking/generate-steps` | Not allowed |
+| `GET /api/foods/search` | Allowed |
+| `GET /api/groceries/search` | Allowed |
+
+Guest requests must:
+
+- Use lower rate limits.
+- Never read or write Firestore private data.
+- Never include another user's identifiers or records.
+- Be labelled by behaviour where needed, but the API must not infer permanent guest identity.
+
+---
+
+## 8. Request validation
+
+All POST request bodies and GET query parameters must be validated server-side with Zod or an equivalent schema.
+
+Validation requirements:
+
+- Reject unexpected field types.
+- Bound string lengths.
+- Bound array lengths.
+- Validate integers and numeric ranges.
+- Validate ISO dates.
+- Validate country, currency, unit, meal type, diet and cuisine values against supported registries.
+- Reject unknown fields where strictness is practical.
+- Reject oversized bodies before expensive processing.
+- Return field-level validation details for `400 INVALID_REQUEST`.
+
+Client-side validation is required for usability but is never the security boundary.
+
+---
+
+## 9. Response structure
+
+Success responses use named root keys appropriate to the endpoint:
+
+| Response type | Root keys |
+|---|---|
+| Health | `status`, `service`, `checkedAt` |
+| Recipe generation | `recipe`, `source`, `generatedAt` |
+| Meal-plan generation | `plan`, `source`, `generatedAt` |
+| Substitution | `original`, `alternatives`, `warnings` |
+| Cooking steps | `recipeId`, `steps`, `source`, `generatedAt` |
+| Search | `results`, `query`, plus endpoint-specific metadata |
+
+Common rules:
+
+- Timestamps use ISO 8601 strings.
+- Generated source values must be explicit where applicable.
+- Nutrition and price values must be labelled as estimates where relevant.
+- Responses must not include stack traces, secrets, tokens, emails or private Firestore documents.
+
+---
+
+## 10. Error response format
+
+All errors use one shape:
+
+```json
+{
+  "error": {
+    "code": "INVALID_REQUEST",
+    "message": "The request could not be processed.",
+    "details": []
+  }
+}
+```
+
+Field-level example:
 
 ```json
 {
@@ -42,99 +245,323 @@ Success responses include the requested data directly or under a clear object. F
     "details": [
       {
         "field": "servings",
-        "message": "Must be between 1 and 12."
+        "message": "Must be an integer between 1 and 12."
       }
     ]
   }
 }
 ```
 
-Internal stack traces, secrets and private user records must never be returned.
+`details` may be an empty array when no safe field-level detail exists.
 
-## 2. Status codes
+---
 
-| Code | Meaning | Use |
+## 11. HTTP status codes
+
+| Code | Meaning | BiteWise use |
 |---|---|---|
-| 200 | OK | Successful GET or POST |
-| 400 | Bad Request | Validation failure |
-| 401 | Unauthorized | Missing/invalid Firebase ID token |
-| 403 | Forbidden | Authenticated but not allowed |
-| 405 | Method Not Allowed | Wrong HTTP method |
-| 413 | Payload Too Large | Request body exceeds limit |
-| 429 | Too Many Requests | Rate limit exceeded |
+| 200 | OK | Successful request |
+| 400 | Bad Request | Invalid request body or query parameters |
+| 401 | Unauthorized | Missing, invalid or expired Firebase ID token |
+| 403 | Forbidden | Valid identity but operation not allowed; includes disallowed CORS origin where applicable |
+| 404 | Not Found | Unknown route or referenced resource not found |
+| 405 | Method Not Allowed | Wrong HTTP method for route |
+| 413 | Payload Too Large | Body or query exceeds configured limit |
+| 415 | Unsupported Media Type | Non-JSON body on POST |
+| 429 | Too Many Requests | Rate limit or AI quota exceeded |
 | 500 | Internal Server Error | Unexpected server failure |
-| 502 | Bad Gateway | Upstream Gemini failure unsuitable for fallback |
-| 504 | Gateway Timeout | Gemini timeout |
+| 502 | Bad Gateway | External AI provider error unsuitable for fallback |
+| 503 | Service Unavailable | Required service/config unavailable |
+| 504 | Gateway Timeout | Gemini request timed out |
 
-Error codes:
+### Error codes
 
-| Error code | Description |
+| Error code | Typical status | Meaning |
+|---|---|---|
+| `INVALID_REQUEST` | 400 | Request validation failed |
+| `UNAUTHORIZED` | 401 | Token missing, invalid or expired |
+| `FORBIDDEN` | 403 | Caller not allowed to perform operation |
+| `NOT_FOUND` | 404 | Route or resource not found |
+| `METHOD_NOT_ALLOWED` | 405 | Wrong method |
+| `PAYLOAD_TOO_LARGE` | 413 | Request too large |
+| `UNSUPPORTED_MEDIA_TYPE` | 415 | JSON body required |
+| `RATE_LIMITED` | 429 | Application rate limit exceeded |
+| `AI_QUOTA_EXCEEDED` | 429 | Gemini quota exhausted and fallback unavailable |
+| `AI_UNAVAILABLE` | 502 | Gemini unavailable or invalid and fallback unavailable |
+| `FALLBACK_UNAVAILABLE` | 502 or 503 | No safe fallback could be assembled |
+| `ALLERGEN_CONFLICT` | 400 or 422 | Request cannot be satisfied safely |
+| `INTERNAL_ERROR` | 500 | Unexpected failure |
+| `SERVICE_UNAVAILABLE` | 503 | Required configuration or dependency unavailable |
+| `AI_TIMEOUT` | 504 | Gemini timeout and fallback unavailable |
+
+### Required error cases
+
+| Case | Expected behaviour |
 |---|---|
-| `INVALID_REQUEST` | Request body or query parameters failed validation |
-| `UNAUTHORIZED` | Auth token missing, invalid or expired |
-| `FORBIDDEN` | Caller lacks permission |
-| `RATE_LIMITED` | Request limit exceeded |
-| `PAYLOAD_TOO_LARGE` | Body exceeds configured limit |
-| `AI_UNAVAILABLE` | Gemini failed and no safe fallback was found |
-| `FALLBACK_UNAVAILABLE` | No suitable fallback recipe/plan found |
-| `ALLERGEN_CONFLICT` | Request cannot be satisfied safely due to allergens |
-| `INTERNAL_ERROR` | Unexpected failure |
+| 400 invalid request | Return `INVALID_REQUEST` with field details where safe. |
+| 401 unauthenticated | Return `UNAUTHORIZED` for missing/invalid/expired token. |
+| 403 forbidden | Return `FORBIDDEN`; do not reveal private data or internal reasons. |
+| 404 not found | Return `NOT_FOUND` for unknown routes/resources. |
+| 413 request too large | Return `PAYLOAD_TOO_LARGE` before parsing expensive JSON where practical. |
+| 429 rate limit or AI quota | Return `RATE_LIMITED` or `AI_QUOTA_EXCEEDED`; include safe retry guidance. |
+| 500 internal server error | Return `INTERNAL_ERROR`; never expose stack traces. |
+| 502 external AI provider error | Return `AI_UNAVAILABLE` or `FALLBACK_UNAVAILABLE` if no safe fallback. |
+| 503 service unavailable | Return `SERVICE_UNAVAILABLE` when required config/dependency is unavailable. |
+| 504 timeout | Return `AI_TIMEOUT` when Gemini times out and fallback cannot satisfy request. |
 
-## 3. Proposed rate limits
+---
 
-These are proposed defaults, not implemented guarantees.
+## 12. Rate limits
+
+Rates below are **proposed defaults**, not implemented values.
 
 | Endpoint group | Guest | Authenticated | Notes |
 |---|---:|---:|---|
-| Health | Minimal limit | Minimal limit | Used for diagnostics only |
-| Recipe/meal-plan generation | 30/hour/IP | 120/hour/UID | In-memory limits are best effort |
-| Substitution suggestions | 30/hour/IP | 120/hour/UID | Same as generation |
-| Cooking steps | Not allowed | 60/hour/UID | Optional endpoint |
-| Food/grocery search | 120/hour/IP | 120/hour/UID | Public reference data |
+| `GET /api/health` | Minimal/no explicit limit | Minimal/no explicit limit | Diagnostic only |
+| Recipe generation | 30/hour/IP | 120/hour/UID | In-memory counters are best effort |
+| Meal-plan generation | 30/hour/IP | 120/hour/UID | Same as recipe generation |
+| Substitution suggestion | 30/hour/IP | 120/hour/UID | Catalogue-first where possible |
+| Cooking-step generation | Not allowed | 60/hour/UID | Protected endpoint |
+| Food search | 120/hour/IP | 120/hour/IP | Public reference data |
+| Grocery search | 120/hour/IP | 120/hour/IP | Public estimate data |
 
-Rate-limit responses must include a safe message. A `Retry-After` header may be added during implementation.
+Rate-limit responses:
 
-## 4. Endpoint summary
+- Status `429`.
+- Error code `RATE_LIMITED`.
+- Optional `Retry-After` header during implementation.
+- No token, UID or private record in the message.
 
-All endpoints below are **Planned**.
+Cloudflare Workers use distributed short-lived isolates, so in-memory counters are best-effort only. The API must not be documented as having globally strict distributed rate limiting unless durable storage is added.
 
-| Method | Endpoint | Auth | Purpose |
+---
+
+## 13. Timeout behaviour
+
+Proposed timeouts, not implemented values:
+
+| Operation | Proposed timeout |
+|---|---:|
+| Recipe generation | 12 seconds |
+| Meal-plan generation | 15 seconds |
+| Substitution suggestion | 8 seconds |
+| Cooking-step generation | 10 seconds |
+
+Rules:
+
+- Every Gemini call must have an explicit timeout.
+- On timeout, attempt deterministic fallback where applicable.
+- If fallback succeeds, return `200` with the correct source label.
+- If fallback cannot satisfy the request, return `504 AI_TIMEOUT`.
+- Do not retry repeatedly in a way that worsens quota exhaustion.
+- Do not log prompts containing private user data.
+
+---
+
+## 14. Gemini fallback behaviour
+
+Fallback recipes and plans are returned when Gemini cannot safely satisfy the request.
+
+### Fallback triggers
+
+- Gemini HTTP 429 or quota exhaustion.
+- Gemini HTTP 5xx.
+- Network failure.
+- Request timeout.
+- Invalid JSON.
+- Valid JSON that fails the required schema.
+- Deterministic allergen validation failure.
+- Missing required recipe or meal fields after generation.
+
+### Fallback response rules
+
+- Recipe and meal-plan responses must set `source: "fallback"`.
+- Fallback output must never be described as AI-generated.
+- Nutrition must be recalculated from reference data.
+- Cost must be recalculated from the grocery catalogue.
+- Known allergens must be excluded.
+- Unknown ingredients must not be marked safe.
+- If no safe fallback exists, return `FALLBACK_UNAVAILABLE`, `AI_QUOTA_EXCEEDED`, `AI_UNAVAILABLE`, `AI_TIMEOUT` or `ALLERGEN_CONFLICT`, as appropriate.
+
+### What is not fallback
+
+- Catalogue substitution suggestions are deterministic results, not Gemini fallback recipes.
+- Stored recipe instructions used by Cook With Me are not AI-generated fallback.
+- Client-side empty states are not fallback recipe results.
+
+---
+
+## 15. CORS policy
+
+Planned CORS policy:
+
+- Prefer same-origin requests between the Cloudflare Pages SPA and Pages Functions.
+- Allow only known origins:
+
+```text
+<LOCAL_DEV_ORIGIN>
+<PREVIEW_ORIGIN>
+<PRODUCTION_ORIGIN>
+```
+
+- Do not use wildcard origin with credentials.
+- Allow only required methods per route.
+- Allow only required headers, including `Content-Type` and `Authorization`.
+- Reject disallowed origins with a safe `403 FORBIDDEN` or standard CORS preflight failure.
+- CORS is not authentication; token verification remains mandatory for protected endpoints.
+
+---
+
+## 16. Security rules
+
+API security requirements:
+
+- Keep `GEMINI_API_KEY` as a Cloudflare encrypted secret.
+- Never expose Gemini key in frontend, GitHub, localStorage, logs or errors.
+- Validate all request bodies and query parameters.
+- Validate all Gemini output before display or persistence.
+- Verify Firebase ID tokens for protected endpoints.
+- Never send tokens, emails, UIDs or private documents to Gemini.
+- Recalculate nutrition, cost and allergy decisions outside Gemini.
+- Keep responses free of private user records.
+- Log only method, route, status and generic error category.
+- Do not log raw tokens, secrets or full request bodies.
+- Do not write Firestore from Cloudflare Functions for normal application CRUD flows.
+- Keep the API stateless apart from bundled catalogues and shared pure logic.
+
+---
+
+## 17. Endpoint summary
+
+| Method | Route | Auth | Status |
 |---|---|---|---|
-| GET | `/api/health` | Public | Health check |
-| POST | `/api/recipes/generate` | Optional; guest rate limit | Generate recipe with Gemini or fallback |
-| POST | `/api/meal-plans/generate` | Optional; guest rate limit | Generate weekly meal plan ideas |
-| POST | `/api/substitutions/suggest` | Optional; guest rate limit | Suggest cheaper ingredient alternatives |
-| POST | `/api/cooking/generate-steps` | Required | Optional extra cooking-step assistance |
-| GET | `/api/foods/search` | Public | Search nutrition reference foods |
-| GET | `/api/groceries/search` | Public | Search estimated grocery prices |
+| GET | `/api/health` | Public | Planned — not implemented |
+| POST | `/api/recipes/generate` | Optional | Planned — not implemented |
+| POST | `/api/meal-plans/generate` | Optional | Planned — not implemented |
+| POST | `/api/substitutions/suggest` | Optional | Planned — not implemented |
+| POST | `/api/cooking/generate-steps` | Required | Planned — not implemented |
+| GET | `/api/foods/search` | Public | Planned — not implemented |
+| GET | `/api/groceries/search` | Public | Planned — not implemented |
 
-## 5. GET `/api/health`
+---
 
-Purpose: simple service availability check. No Gemini call, no Firebase data and no secrets.
+## 18. GET `/api/health`
 
-Request: no body.
+**Status:** Planned — not implemented.
 
-Example success response:
+### Purpose
+
+Provide a lightweight availability check for the API function layer.
+
+### HTTP method and route
+
+```http
+GET /api/health
+```
+
+### Authentication requirements
+
+Public. No Firebase ID token required.
+
+### Request headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Accept` | No | `application/json` |
+| `Origin` | Browser requests | Allowed origin from CORS policy |
+
+### Request parameters
+
+No path, query or body parameters.
+
+### Example request JSON
+
+No request body is used.
+
+```http
+GET /api/health
+```
+
+### Validation rules
+
+None beyond allowed method, allowed origin and request-size safety.
+
+### Example success response JSON — planned
 
 ```json
 {
   "status": "ok",
   "service": "bitewise-api",
-  "checkedAt": "2026-12-01T00:00:00.000Z"
+  "checkedAt": "<iso-8601-timestamp>"
 }
 ```
 
-Implementation requirements:
+### Example error response JSON — planned
 
-- Return 200 when the function is reachable.
+```json
+{
+  "error": {
+    "code": "SERVICE_UNAVAILABLE",
+    "message": "The health endpoint is unavailable.",
+    "details": []
+  }
+}
+```
+
+### Possible HTTP status codes
+
+| Code | When |
+|---|---|
+| 200 | Function is reachable |
+| 403 | Disallowed CORS origin where enforced |
+| 405 | Non-GET method |
+| 500 | Unexpected function failure |
+| 503 | Function unavailable |
+
+### Rate-limit behaviour
+
+Minimal or no explicit limit. This endpoint must not call Gemini or Firebase.
+
+### Relevant business rules
+
 - Do not expose model names, keys, environment values or internal paths.
-- Do not claim database or Gemini availability unless explicitly checked; this is a lightweight endpoint.
+- Do not claim Gemini or Firestore availability unless explicitly checked.
+- Keep response fast and dependency-free.
 
-## 6. POST `/api/recipes/generate`
+---
 
-Purpose: generate a validated recipe using available ingredients and preferences.
+## 19. POST `/api/recipes/generate`
 
-### 6.1 Request body
+**Status:** Planned — not implemented.
+
+### Purpose
+
+Generate a structured recipe from available ingredients and preferences using Gemini or a labelled fallback recipe.
+
+### HTTP method and route
+
+```http
+POST /api/recipes/generate
+```
+
+### Authentication requirements
+
+Optional. Guests may call with stricter limits. If an `Authorization` header is present, it must contain a valid Firebase ID token.
+
+### Request headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Content-Type` | Yes | `application/json` |
+| `Accept` | No | `application/json` |
+| `Authorization` | No | `Bearer <firebase_id_token>` |
+| `Origin` | Browser requests | Allowed origin from CORS policy |
+
+### Request parameters
+
+No path or query parameters. Body fields are defined in the validation rules.
+
+### Example request JSON — planned
 
 ```json
 {
@@ -155,26 +582,24 @@ Purpose: generate a validated recipe using available ingredients and preferences
 }
 ```
 
-### 6.2 Validation rules
+### Validation rules
 
 | Field | Type | Required | Rules |
 |---|---|---|---|
-| `availableIngredients` | string[] | Yes | 1–30 items, each 1–60 chars |
-| `purchasableIngredients` | string[] | No | Max 30 items |
-| `allergies` | string[] | No | Values from allergy registry where possible |
-| `dietaryPreferences` | string[] | No | Values from diet registry where possible |
+| `availableIngredients` | string[] | Yes | 1–30 items; each 1–60 chars |
+| `purchasableIngredients` | string[] | No | Max 30 items; each 1–60 chars |
+| `allergies` | string[] | No | Registry values where possible |
+| `dietaryPreferences` | string[] | No | Registry values where possible |
 | `cuisine` | string | No | Controlled list where possible |
 | `fitnessGoal` | string | No | Controlled list where possible |
-| `maxCookingMinutes` | number | Yes | Integer 5–240 |
-| `servings` | number | Yes | Integer 1–12 |
+| `maxCookingMinutes` | integer | Yes | 5–240 |
+| `servings` | integer | Yes | 1–12 |
 | `country` | string | No | Supported country code; default `MY` |
 | `currency` | string | No | Supported currency; default `MYR` |
-| `budget.amount` | number | No | Non-negative, max bounded |
+| `budget.amount` | number | No | Non-negative and bounded |
 | `budget.duration` | string | No | `daily`, `weekly` or `monthly` |
 
-### 6.3 Response shape
-
-Illustrative shape only. Values shown are placeholders and must be replaced by validated generated/fallback data and locally calculated nutrition/cost.
+### Example success response JSON — planned
 
 ```json
 {
@@ -192,8 +617,8 @@ Illustrative shape only. Values shown are placeholders and must be replaced by v
         "isAvailable": true,
         "estimatedPrice": 0,
         "currency": "MYR",
-        "priceSource": "<source-or-user-entered>",
-        "priceLastUpdated": "<date-or-null>"
+        "priceSource": "<source-or-null>",
+        "priceLastUpdated": "<iso-date-or-null>"
       }
     ],
     "instructions": ["<step-1>", "<step-2>"],
@@ -217,41 +642,102 @@ Illustrative shape only. Values shown are placeholders and must be replaced by v
     "warnings": ["Check packaging and cross-contamination information."]
   },
   "source": "gemini",
-  "generatedAt": "2026-12-01T00:00:00.000Z"
+  "generatedAt": "<iso-8601-timestamp>"
 }
 ```
 
-### 6.4 Response rules
+If fallback is used, the same structure applies with `"source": "fallback"`.
 
-- `source` must be exactly `gemini` or `fallback`.
-- `nutritionPerServing` must be calculated from reference food data, not accepted from Gemini.
-- `estimatedCost` must be calculated by backend application logic from grocery catalogue/user-entered estimates.
-- Allergens must come from structured metadata and ingredient aliases.
-- Unknown ingredients must not be marked safe.
-- Every recipe must include a packaging/cross-contamination reminder where allergens are relevant.
-
-### 6.5 Fallback triggers
-
-Use fallback when:
-
-- Gemini returns HTTP 429 or quota exhaustion.
-- Gemini returns HTTP 5xx.
-- Network timeout occurs.
-- JSON is invalid.
-- Response does not match schema.
-- Deterministic allergy validation fails for the generated result.
-
-If no suitable fallback exists, return `FALLBACK_UNAVAILABLE` or `ALLERGEN_CONFLICT` with a safe message.
-
-## 7. POST `/api/meal-plans/generate`
-
-Purpose: generate a seven-day meal plan using recipes from Gemini or fallback.
-
-### 7.1 Request body
+### Example error response JSON — planned
 
 ```json
 {
-  "startDate": "2026-12-07",
+  "error": {
+    "code": "INVALID_REQUEST",
+    "message": "The request body is invalid.",
+    "details": [
+      {
+        "field": "servings",
+        "message": "Must be an integer between 1 and 12."
+      }
+    ]
+  }
+}
+```
+
+### Possible HTTP status codes
+
+| Code | When |
+|---|---|
+| 200 | Recipe generated or fallback returned |
+| 400 | Body validation failure or allergen conflict treated as invalid input |
+| 401 | Authorization header present but token invalid |
+| 403 | Disallowed CORS origin where enforced |
+| 405 | Non-POST method |
+| 413 | Body exceeds limit |
+| 415 | Non-JSON content type |
+| 429 | Rate limit or Gemini quota exceeded without fallback |
+| 500 | Unexpected failure |
+| 502 | Gemini invalid/error and no safe fallback |
+| 503 | Required configuration unavailable |
+| 504 | Gemini timeout and fallback unavailable |
+
+### Rate-limit behaviour
+
+- Guest: proposed 30/hour/IP.
+- Authenticated: proposed 120/hour/verified UID.
+- Invalid token on optional endpoint returns 401 rather than downgrading to guest.
+- Rate-limit errors use `429 RATE_LIMITED`.
+
+### Relevant business rules
+
+- `source` must be exactly `gemini` or `fallback`.
+- Nutrition is calculated from reference data, never accepted from Gemini.
+- Cost is calculated from catalogue estimates, never accepted from Gemini.
+- Known allergens are filtered deterministically.
+- Unknown ingredients are not marked safe.
+- Fallback is never labelled AI-generated.
+- Packaging and cross-contamination warnings are included where allergens are relevant.
+- The API returns a recipe suggestion; saving is performed by the client through guest storage or Firestore.
+
+---
+
+## 20. POST `/api/meal-plans/generate`
+
+**Status:** Planned — not implemented.
+
+### Purpose
+
+Generate a structured seven-day meal-plan suggestion using Gemini or fallback recipes.
+
+### HTTP method and route
+
+```http
+POST /api/meal-plans/generate
+```
+
+### Authentication requirements
+
+Optional. Guests may call with stricter limits. A present `Authorization` header must be valid.
+
+### Request headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Content-Type` | Yes | `application/json` |
+| `Accept` | No | `application/json` |
+| `Authorization` | No | `Bearer <firebase_id_token>` |
+| `Origin` | Browser requests | Allowed origin from CORS policy |
+
+### Request parameters
+
+No path or query parameters. Body fields are defined in the validation rules.
+
+### Example request JSON — planned
+
+```json
+{
+  "startDate": "<iso-date>",
   "days": 7,
   "mealTypes": ["breakfast", "lunch", "dinner", "snack"],
   "availableIngredients": ["egg", "rice", "tofu"],
@@ -267,24 +753,37 @@ Purpose: generate a seven-day meal plan using recipes from Gemini or fallback.
 }
 ```
 
-### 7.2 Validation rules
+### Validation rules
 
-- `days` must currently be 7 for the confirmed weekly planner.
-- `mealTypes` must contain allowed values only.
-- `weeklyBudget` must be non-negative.
-- `startDate` must be an ISO date string.
+| Field | Type | Required | Rules |
+|---|---|---|---|
+| `startDate` | string | Yes | ISO date, `YYYY-MM-DD` |
+| `days` | integer | Yes | Must currently be 7 |
+| `mealTypes` | string[] | Yes | Allowed values only |
+| `availableIngredients` | string[] | No | 0–30 items |
+| `allergies` | string[] | No | Registry values where possible |
+| `dietaryPreferences` | string[] | No | Registry values where possible |
+| `cuisine` | string | No | Controlled list where possible |
+| `fitnessGoal` | string | No | Controlled list where possible |
+| `maxCookingMinutes` | integer | No | 5–240 |
+| `servings` | integer | Yes | 1–12 |
+| `weeklyBudget` | number | No | Non-negative and bounded |
+| `currency` | string | No | Supported currency |
+| `country` | string | No | Supported country code |
 
-### 7.3 Response shape
+### Example success response JSON — planned
+
+The production response must contain seven day objects. This example shows one day for brevity.
 
 ```json
 {
   "plan": {
     "planId": "<generated-or-deterministic-id>",
-    "startDate": "2026-12-07",
-    "endDate": "2026-12-13",
+    "startDate": "<iso-date>",
+    "endDate": "<iso-date>",
     "days": [
       {
-        "date": "2026-12-07",
+        "date": "<iso-date>",
         "meals": [
           {
             "mealType": "breakfast",
@@ -303,25 +802,98 @@ Purpose: generate a seven-day meal plan using recipes from Gemini or fallback.
     ],
     "estimatedWeeklyCost": 0,
     "currency": "MYR",
-    "warnings": []
+    "warnings": ["Check packaging and cross-contamination information."]
   },
   "source": "fallback",
-  "generatedAt": "2026-12-01T00:00:00.000Z"
+  "generatedAt": "<iso-8601-timestamp>"
 }
 ```
 
-### 7.4 Rules
+### Example error response JSON — planned
 
-- Cost and nutrition totals are calculated by application code.
+```json
+{
+  "error": {
+    "code": "INVALID_REQUEST",
+    "message": "The weekly plan request is invalid.",
+    "details": [
+      {
+        "field": "days",
+        "message": "Must be 7 for the weekly planner."
+      }
+    ]
+  }
+}
+```
+
+### Possible HTTP status codes
+
+| Code | When |
+|---|---|
+| 200 | Plan generated or fallback returned |
+| 400 | Validation failure |
+| 401 | Authorization header present but token invalid |
+| 403 | Disallowed CORS origin where enforced |
+| 405 | Non-POST method |
+| 413 | Body exceeds limit |
+| 415 | Non-JSON content type |
+| 429 | Rate limit or Gemini quota exceeded without fallback |
+| 500 | Unexpected failure |
+| 502 | Gemini invalid/error and no safe fallback |
+| 503 | Required configuration unavailable |
+| 504 | Gemini timeout and fallback unavailable |
+
+### Rate-limit behaviour
+
+- Guest: proposed 30/hour/IP.
+- Authenticated: proposed 120/hour/verified UID.
+- Invalid present token returns 401.
+- Rate-limit errors use `429 RATE_LIMITED`.
+
+### Relevant business rules
+
+- The endpoint returns a plan suggestion only.
+- The client writes the plan to guest storage or Firestore only after user confirmation.
+- Planned meals must never create food logs.
+- Cost and nutrition are calculated by application code.
+- Source must be explicit: `gemini` or `fallback`.
 - Fallback plans assemble suitable recipes from the built-in dataset.
-- Plan source must be explicit.
-- The endpoint returns a plan suggestion; the client writes it to guest storage or Firestore only after user confirmation.
+- Serving changes recalculate quantities and estimates client-side or through shared logic.
 
-## 8. POST `/api/substitutions/suggest`
+---
 
-Purpose: suggest cheaper alternatives while respecting restrictions.
+## 21. POST `/api/substitutions/suggest`
 
-### 8.1 Request body
+**Status:** Planned — not implemented.
+
+### Purpose
+
+Suggest affordable alternatives for an ingredient while respecting dietary restrictions and allergies.
+
+### HTTP method and route
+
+```http
+POST /api/substitutions/suggest
+```
+
+### Authentication requirements
+
+Optional. Guests may call with stricter limits. A present `Authorization` header must be valid.
+
+### Request headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Content-Type` | Yes | `application/json` |
+| `Accept` | No | `application/json` |
+| `Authorization` | No | `Bearer <firebase_id_token>` |
+| `Origin` | Browser requests | Allowed origin from CORS policy |
+
+### Request parameters
+
+No path or query parameters. Body fields are defined in the validation rules.
+
+### Example request JSON — planned
 
 ```json
 {
@@ -335,14 +907,27 @@ Purpose: suggest cheaper alternatives while respecting restrictions.
 }
 ```
 
-### 8.2 Response shape
+### Validation rules
+
+| Field | Type | Required | Rules |
+|---|---|---|---|
+| `ingredient` | string | Yes | 1–60 chars |
+| `country` | string | No | Supported country code; default `MY` |
+| `currency` | string | No | Supported currency; default `MYR` |
+| `reason` | string | No | `budget`, `availability` or `diet` |
+| `allergies` | string[] | No | Registry values where possible |
+| `dietaryPreferences` | string[] | No | Registry values where possible |
+| `maxPrice` | number | No | Non-negative and bounded |
+
+### Example success response JSON — planned
 
 ```json
 {
   "original": {
     "name": "chicken breast",
     "estimatedPrice": 0,
-    "currency": "MYR"
+    "currency": "MYR",
+    "basis": "estimated"
   },
   "alternatives": [
     {
@@ -351,27 +936,93 @@ Purpose: suggest cheaper alternatives while respecting restrictions.
       "currency": "MYR",
       "saving": 0,
       "reason": "lower estimated cost",
-      "source": "catalogue"
+      "source": "catalogue",
+      "warnings": ["Estimates only; actual prices vary by store and date."]
     }
   ],
-  "warnings": ["Estimates only; actual prices vary by store and date."]
+  "warnings": ["Estimates only; not live supermarket pricing."]
 }
 ```
 
-### 8.3 Rules
+### Example error response JSON — planned
 
-- Alternatives must be filtered by allergens and dietary preferences.
+```json
+{
+  "error": {
+    "code": "ALLERGEN_CONFLICT",
+    "message": "No safe alternative could be suggested for the selected restrictions.",
+    "details": []
+  }
+}
+```
+
+### Possible HTTP status codes
+
+| Code | When |
+|---|---|
+| 200 | Alternatives found |
+| 400 | Validation failure |
+| 401 | Authorization header present but token invalid |
+| 403 | Disallowed CORS origin where enforced |
+| 405 | Non-POST method |
+| 413 | Body exceeds limit |
+| 415 | Non-JSON content type |
+| 429 | Rate limit or AI quota exceeded |
+| 500 | Unexpected failure |
+| 502 | External AI suggestion failed and catalogue fallback unavailable |
+| 503 | Catalogue/config unavailable |
+| 504 | External AI timeout where no catalogue result exists |
+
+### Rate-limit behaviour
+
+- Guest: proposed 30/hour/IP.
+- Authenticated: proposed 120/hour/verified UID.
+- Catalogue-first results should avoid unnecessary Gemini calls.
+- Invalid present token returns 401.
+
+### Relevant business rules
+
+- Alternatives must be filtered by allergies and dietary preferences.
 - Unknown alternatives must not be claimed safe.
-- Price difference is deterministic.
-- Gemini may suggest culinary alternatives, but catalogue values determine estimated prices.
+- Price differences are deterministic.
+- Gemini may suggest culinary alternatives only; catalogue values determine estimated prices.
+- Prices are estimates, not live supermarket prices.
+- If no safe alternative exists, return a safe error rather than inventing one.
 
-## 9. POST `/api/cooking/generate-steps`
+---
 
-Status: **Optional planned endpoint**.
+## 22. POST `/api/cooking/generate-steps`
 
-Purpose: generate extra step guidance only if stored recipe instructions are insufficient.
+**Status:** Planned — not implemented. Optional endpoint.
 
-### 9.1 Request body
+### Purpose
+
+Generate extra step guidance only when stored recipe instructions are insufficient. Basic Cook With Me navigation must not call this endpoint.
+
+### HTTP method and route
+
+```http
+POST /api/cooking/generate-steps
+```
+
+### Authentication requirements
+
+Required. A valid Firebase ID token is mandatory.
+
+### Request headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Content-Type` | Yes | `application/json` |
+| `Accept` | No | `application/json` |
+| `Authorization` | Yes | `Bearer <firebase_id_token>` |
+| `Origin` | Browser requests | Allowed origin from CORS policy |
+
+### Request parameters
+
+No path or query parameters. Body fields are defined in the validation rules.
+
+### Example request JSON — planned
 
 ```json
 {
@@ -384,33 +1035,132 @@ Purpose: generate extra step guidance only if stored recipe instructions are ins
 }
 ```
 
-### 9.2 Auth
+### Validation rules
 
-Protected. Requires a valid Firebase ID token.
-
-### 9.3 Rules
-
-- Must not be called for basic next/previous navigation.
-- Must not be called for timers, checklist state or progress state.
-- Output must be validated.
-- Stored recipe instructions remain the primary source.
-
-## 10. GET `/api/foods/search`
-
-Purpose: search the nutrition reference catalogue.
-
-Query parameters:
-
-| Name | Type | Required | Rules |
+| Field | Type | Required | Rules |
 |---|---|---|---|
-| `q` | string | Yes | 1–60 characters |
-| `limit` | number | No | Integer 1–50, default 20 |
+| `recipeId` | string | Yes | 1–120 chars |
+| `recipeName` | string | No | 1–120 chars |
+| `ingredients` | string[] | No | Max 30 items |
+| `existingSteps` | string[] | No | Max 40 items |
+| `skillLevel` | string | No | `beginner`, `intermediate` or `advanced` |
+| `equipment` | string[] | No | Max 20 items |
 
-Example:
+### Example success response JSON — planned
 
-`GET /api/foods/search?q=egg&limit=10`
+```json
+{
+  "recipeId": "<recipe-id>",
+  "steps": [
+    {
+      "order": 1,
+      "instruction": "<validated-step-instruction>",
+      "timerSeconds": null,
+      "tip": "<optional-tip>"
+    }
+  ],
+  "source": "gemini",
+  "generatedAt": "<iso-8601-timestamp>",
+  "warnings": ["Stored recipe instructions remain the primary guide."]
+}
+```
 
-Response:
+### Example error response JSON — planned
+
+```json
+{
+  "error": {
+    "code": "UNAUTHORIZED",
+    "message": "A valid Firebase ID token is required.",
+    "details": []
+  }
+}
+```
+
+### Possible HTTP status codes
+
+| Code | When |
+|---|---|
+| 200 | Additional validated steps returned |
+| 400 | Validation failure |
+| 401 | Token missing, invalid or expired |
+| 403 | Valid token but operation not allowed |
+| 404 | Referenced recipe resource not found where applicable |
+| 405 | Non-POST method |
+| 413 | Body exceeds limit |
+| 415 | Non-JSON content type |
+| 429 | Rate limit or AI quota exceeded |
+| 500 | Unexpected failure |
+| 502 | Gemini unavailable and no usable stored steps |
+| 503 | Required configuration unavailable |
+| 504 | Gemini timeout |
+
+### Rate-limit behaviour
+
+- Authenticated only: proposed 60/hour/verified UID.
+- Guest access is not allowed.
+- Repeated requests for the same recipe should be avoided by the client.
+
+### Relevant business rules
+
+- Must not be called for next/previous navigation.
+- Must not be called for timers, checklist state or progress state.
+- Stored recipe instructions remain the authoritative source.
+- Output must be schema-validated.
+- Gemini output must not introduce allergens or unsafe cooking guidance without validation.
+- If the client has usable stored steps, use them instead of calling Gemini.
+
+---
+
+## 23. GET `/api/foods/search`
+
+**Status:** Planned — not implemented.
+
+### Purpose
+
+Search the nutrition reference catalogue used for estimated calorie and macronutrient calculations.
+
+### HTTP method and route
+
+```http
+GET /api/foods/search
+```
+
+### Authentication requirements
+
+Public. No token required.
+
+### Request headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Accept` | No | `application/json` |
+| `Origin` | Browser requests | Allowed origin from CORS policy |
+
+### Request parameters
+
+| Name | Location | Type | Required | Rules |
+|---|---|---|---|---|
+| `q` | Query | string | Yes | 1–60 chars |
+| `limit` | Query | integer | No | 1–50; default 20 |
+
+### Example request JSON
+
+No request body is used.
+
+```http
+GET /api/foods/search?q=egg&limit=10
+```
+
+### Validation rules
+
+- `q` must be present and non-empty after trimming.
+- `q` must not exceed 60 characters.
+- `limit` must be an integer between 1 and 50.
+- Unknown query parameters should be ignored or rejected consistently.
+- Query string must respect the planned size limit.
+
+### Example success response JSON — planned
 
 ```json
 {
@@ -424,37 +1174,110 @@ Response:
       "carbohydratesPer100g": 0,
       "fatPer100g": 0,
       "dataSource": "<reference-source>",
-      "lastUpdated": "<date>"
+      "lastUpdated": "<iso-date-or-null>"
     }
   ],
-  "query": "egg"
+  "query": "egg",
+  "limit": 10
 }
 ```
 
-Rules:
+### Example error response JSON — planned
+
+```json
+{
+  "error": {
+    "code": "INVALID_REQUEST",
+    "message": "The search query is invalid.",
+    "details": [
+      {
+        "field": "q",
+        "message": "Must be between 1 and 60 characters."
+      }
+    ]
+  }
+}
+```
+
+### Possible HTTP status codes
+
+| Code | When |
+|---|---|
+| 200 | Search completed |
+| 400 | Missing or invalid query parameter |
+| 403 | Disallowed CORS origin where enforced |
+| 404 | Route unavailable |
+| 405 | Non-GET method |
+| 413 | Query string exceeds limit |
+| 429 | Rate limit exceeded |
+| 500 | Unexpected failure |
+| 503 | Catalogue unavailable |
+
+### Rate-limit behaviour
+
+Public: proposed 120/hour/IP. Authenticated requests do not receive private-data access.
+
+### Relevant business rules
 
 - Values are reference estimates.
-- `dataSource` and `lastUpdated` must be returned when available.
+- Return `dataSource` and `lastUpdated` when available.
 - Do not claim medical accuracy.
+- Do not send private user data to Gemini from this endpoint.
+- Search must never claim live grocery pricing.
 
-## 11. GET `/api/groceries/search`
+---
 
-Purpose: search the manually maintained grocery estimate catalogue.
+## 24. GET `/api/groceries/search`
 
-Query parameters:
+**Status:** Planned — not implemented.
 
-| Name | Type | Required | Rules |
-|---|---|---|---|
-| `q` | string | Yes | 1–60 characters |
-| `country` | string | No | Default `MY` |
-| `currency` | string | No | Default based on country |
-| `limit` | number | No | Integer 1–50, default 20 |
+### Purpose
 
-Example:
+Search the manually maintained grocery catalogue used for estimated ingredient costs.
 
-`GET /api/groceries/search?q=rice&country=MY`
+### HTTP method and route
 
-Response:
+```http
+GET /api/groceries/search
+```
+
+### Authentication requirements
+
+Public. No token required.
+
+### Request headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Accept` | No | `application/json` |
+| `Origin` | Browser requests | Allowed origin from CORS policy |
+
+### Request parameters
+
+| Name | Location | Type | Required | Rules |
+|---|---|---|---|---|
+| `q` | Query | string | Yes | 1–60 chars |
+| `country` | Query | string | No | Supported country code; default `MY` |
+| `currency` | Query | string | No | Supported currency; default based on country |
+| `limit` | Query | integer | No | 1–50; default 20 |
+
+### Example request JSON
+
+No request body is used.
+
+```http
+GET /api/groceries/search?q=rice&country=MY
+```
+
+### Validation rules
+
+- `q` must be present, non-empty and at most 60 characters.
+- `country` must be supported when provided.
+- `currency` must be supported and consistent with country where possible.
+- `limit` must be an integer between 1 and 50.
+- Query string must respect the planned size limit.
+
+### Example success response JSON — planned
 
 ```json
 {
@@ -467,8 +1290,8 @@ Response:
       "estimatedPrice": 0,
       "currency": "MYR",
       "country": "MY",
-      "priceSource": "<manual-source>",
-      "lastUpdated": "<date>"
+      "priceSource": "<manual-source-or-null>",
+      "lastUpdated": "<iso-date-or-null>"
     }
   ],
   "query": "rice",
@@ -477,56 +1300,73 @@ Response:
 }
 ```
 
-Rules:
+### Example error response JSON — planned
 
-- Never present these as live market prices.
-- Always include source and last-updated metadata where available.
-- User-entered actual prices must be clearly distinguishable from catalogue estimates.
+```json
+{
+  "error": {
+    "code": "INVALID_REQUEST",
+    "message": "The grocery search request is invalid.",
+    "details": [
+      {
+        "field": "country",
+        "message": "Unsupported country code."
+      }
+    ]
+  }
+}
+```
 
-## 12. CORS and request-size controls
+### Possible HTTP status codes
 
-Planned controls:
+| Code | When |
+|---|---|
+| 200 | Search completed |
+| 400 | Missing or invalid query parameter |
+| 403 | Disallowed CORS origin where enforced |
+| 404 | Route unavailable |
+| 405 | Non-GET method |
+| 413 | Query string exceeds limit |
+| 429 | Rate limit exceeded |
+| 500 | Unexpected failure |
+| 503 | Catalogue unavailable |
 
-- Allow only known origins: localhost, Cloudflare preview pattern where possible, and production pages.dev domain.
-- Allow methods appropriate to each route.
-- Reject oversized bodies with 413.
-- Apply JSON parsing safely.
-- Return safe errors for preflight failures.
+### Rate-limit behaviour
 
-## 13. Gemini prompt boundaries
+Public: proposed 120/hour/IP. Authenticated requests do not receive private-data access.
 
-Requests to Gemini should include only:
+### Relevant business rules
 
-- Allowed ingredient names.
-- Restrictions and preferences as structured fields.
-- Time, servings and cuisine.
-- A strict output schema.
+- Never present catalogue values as live market prices.
+- Include source and last-updated metadata where available.
+- Distinguish catalogue estimates from user-entered actual purchase prices.
+- Price calculations remain deterministic and application-owned.
+- Gemini must not be used as the authoritative price source.
 
-Requests must not include:
+---
 
-- Firebase tokens.
-- User email or UID.
-- Full private Firestore documents.
-- Secret values.
-- Unnecessary personal information.
+## 25. API completion checklist
 
-## 14. Versioning
+Before any endpoint may be marked Implemented or Verified, all applicable checks must be completed.
 
-The MVP uses unversioned paths under `/api`. If breaking changes are needed before launch, update this document and client code together. Post-hackathon versioning may use `/api/v1/...`.
-
-## 15. API completion checklist
-
-Before marking any endpoint implemented:
-
-- [ ] Function file exists at correct route path.
-- [ ] Request validation implemented and tested.
-- [ ] Authentication implemented if required.
-- [ ] CORS implemented.
-- [ ] Rate-limit behaviour documented and tested.
-- [ ] Gemini failures handled with fallback where applicable.
-- [ ] Source indicator returned.
-- [ ] Allergen and safety checks applied.
-- [ ] Cost/nutrition calculated outside AI.
-- [ ] Safe error responses implemented.
-- [ ] Example request and response verified.
-- [ ] API_SPEC status updated.
+| Check | Status |
+|---|---|
+| Function file exists at correct route path | Not started |
+| Implemented method matches this specification | Not started |
+| Request validation implemented | Not started |
+| Authentication implemented where required | Not started |
+| Optional endpoints reject invalid presented tokens | Not started |
+| CORS implemented with explicit allow-list | Not started |
+| Request-size limits implemented | Not started |
+| Rate-limit behaviour implemented or explicitly documented as best effort | Not started |
+| Gemini timeout implemented | Not started |
+| Fallback behaviour implemented where applicable | Not started |
+| Source labels returned for generated content | Not started |
+| Allergen checks applied deterministically | Not started |
+| Nutrition and cost recalculated outside Gemini | Not started |
+| Safe error responses implemented | Not started |
+| No secrets or private records returned in responses or logs | Not started |
+| Example request verified against implementation | Not started |
+| Example success response verified against implementation | Not started |
+| Example error responses verified against implementation | Not started |
+| `docs/API_SPEC.md` statuses updated to Verified only after evidence exists | Not started |
