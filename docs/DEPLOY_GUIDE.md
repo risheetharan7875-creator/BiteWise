@@ -1,312 +1,786 @@
-# BiteWise Deployment Guide
+# BiteWise Development and Deployment Guide
 
-Status: **Written**. Deployment is **Planned**. No Cloudflare project, deployment URL or production environment exists yet.  
-Last reviewed: 2026-12-01
+Status: **Written**. Deployment is **Planned**. No Cloudflare project, Firebase project, Gemini secret, deployment URL or production release exists at the time of review.  
+Last reviewed: 2026-12-01  
+Source of truth: BiteWise Master Prompt, `docs/ARCHITECTURE.md`, `docs/API_SPEC.md`, `docs/SECURITY_CHECKLIST.md` and `docs/TEST_PLAN.md`.
 
-This guide describes how to configure and release BiteWise using the confirmed free-tier stack: GitHub, Firebase Spark, Cloudflare Pages and Cloudflare Pages Functions.
+## 1. Deployment overview
 
-## 1. Deployment principles
+BiteWise uses the confirmed free-tier architecture:
 
-- Use GitHub as the source repository.
-- Connect Cloudflare Pages to the repository.
-- Use build command `npm run build`.
-- Use output directory `dist`.
-- Keep Cloudflare Pages Functions at root-level `/functions`.
-- Use a free `pages.dev` subdomain.
-- Keep Gemini key only as an encrypted Cloudflare secret.
-- Publish Firestore rules before production use.
-- Do not record a deployment URL until a real deployment exists.
+- **GitHub** — source control and deployment trigger.
+- **Firebase Spark** — Authentication and Cloud Firestore.
+- **Cloudflare Pages** — static SPA hosting.
+- **Cloudflare Pages Functions** — backend API and Gemini integration.
+- **Gemini API through Google AI Studio** — recipe and plan generation with fallback.
 
-## 2. Environments
+The Firebase client SDK accesses Firestore under Security Rules. Cloudflare Pages Functions handle backend API and AI operations. No Firebase Cloud Functions, Firebase App Hosting, paid server or paid database is used.
 
-| Environment | Source | Purpose | Status |
-|---|---|---|---|
-| Local | Working copy | Development and manual testing | Planned |
-| Preview | Feature branch or non-production branch | Cloudflare integration testing | Planned, not configured |
-| Production | `main` branch | Public hackathon demo | Planned, not configured |
+Deployment flow:
 
-Use separate Firebase authorised domains for local, preview and production as needed. Preview domains may change, so confirm the exact `pages.dev` preview pattern during setup.
+```text
+Local code -> GitHub repository -> Cloudflare Pages build -> pages.dev deployment
+                              -> root-level /functions -> /api/* endpoints
+Firebase Console -> Auth providers, authorised domains, Firestore rules/indexes
+Google AI Studio -> Gemini key -> Cloudflare encrypted secret GEMINI_API_KEY
+```
 
-## 3. Prerequisites
+No real credentials or URLs are included in this document. Use placeholders until values are created and verified.
 
-### 3.1 Accounts
+---
 
-| Account | Requirement | Status |
+## 2. Required accounts
+
+| Account | Requirement | Current status |
 |---|---|---|
-| GitHub | Repository access and push permission | Remote exists |
+| GitHub | Repository access and push permission | Remote repository exists |
 | Firebase | Project on Spark plan | Not created/configured |
 | Google AI Studio | Gemini API access | Not configured |
-| Cloudflare | Pages access | Not configured |
+| Cloudflare | Pages access and permission to manage secrets | Not configured |
+| Google Cloud/Firebase OAuth consent | Required for Google sign-in configuration | Not configured |
 
-### 3.2 Local tools
+Do not enable billing or paid plans. If a provider requires billing information only to keep free-tier access, obtain explicit approval before proceeding.
 
-Planned requirements once implementation begins:
+---
 
-- Node.js LTS.
-- npm.
-- Git.
-- Firebase CLI for emulator/rules work if used.
-- Cloudflare Wrangler if local Functions testing is used.
+## 3. Local development setup
 
- Versions should be pinned in documentation after the first successful setup.
+Local setup is planned until `package.json` and source code exist.
 
-### 3.3 Configuration placeholders
+Steps:
 
-Use placeholders only:
+1. Clone the repository.
+2. Confirm the working branch, normally `main` or a feature branch.
+3. Install dependencies with `npm install`.
+4. Copy `.env.example` to `.env.local`.
+5. Fill only public Firebase web configuration values in `.env.local`.
+6. Start the Vite development server with the project script, planned as `npm run dev`.
+7. Run Firebase emulators for Auth/Firestore work where configured.
+8. Run Cloudflare Functions locally only after the functions directory and Wrangler configuration exist.
+9. Never place `GEMINI_API_KEY` in `.env.local`.
 
-| Placeholder | Meaning |
+Planned local commands:
+
+```bash
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Planned optional commands once configuration exists:
+
+```bash
+npx firebase emulators:start --only auth,firestore
+npx wrangler pages dev dist
+```
+
+Use actual port values from local configuration. Do not hardcode invented ports in documentation.
+
+---
+
+## 4. Node.js requirements
+
+| Requirement | Recommendation |
 |---|---|
-| `<FIREBASE_PROJECT_ID>` | Firebase project identifier |
-| `<FIREBASE_WEB_API_KEY_PUBLIC_CONFIG>` | Firebase web config value; public by design |
-| `<FIREBASE_AUTH_DOMAIN>` | Firebase auth domain |
-| `<GEMINI_MODEL_NAME>` | Configured Gemini model |
-| `<PAGES_PROJECT_NAME>` | Cloudflare Pages project name |
-| `<PRODUCTION_URL>` | Actual deployment URL after creation |
-| `<PREVIEW_URL>` | Actual preview URL after creation |
+| Node.js | Node.js 20 LTS recommended |
+| npm | Use the npm version bundled with the selected Node.js version |
+| Git | Current stable version |
+| Firebase CLI | Needed only for emulator/rules deployment work |
+| Wrangler | Needed only for local Cloudflare Functions testing or secret commands |
 
-Never replace `GEMINI_API_KEY` with a literal value in docs or source.
+Rules:
 
-## 4. Firebase setup
+- Pin the chosen Node.js version in `.nvmrc` once repository bootstrap occurs.
+- Commit and use `package-lock.json`.
+- Avoid Node-only packages in Cloudflare Pages Functions unless compatibility is verified.
+- Confirm the Node version used by Cloudflare Pages matches or supports the local version.
+- Do not claim local or build compatibility until commands have actually run successfully.
 
-### 4.1 Create project
+---
 
-1. Create a Firebase project on the Spark plan.
-2. Add a Web app to the project.
-3. Copy the web app configuration into the planned frontend environment example.
-4. Do not place service account private keys in the frontend.
+## 5. GitHub repository setup
 
-### 4.2 Authentication
+Current repository facts:
 
-Enable:
+- Local folder is `SmartBite`.
+- Product branding is **BiteWise**.
+- Existing repository/remote should be kept unless the user explicitly approves a rename.
 
-- Email/password sign-in.
-- Google sign-in.
-- Password reset flow.
+Setup steps:
 
-Optional:
+1. Confirm the GitHub remote exists and is correct.
+2. Use `main` as the production branch.
+3. Use feature branches for development.
+4. Protect `main` if team workflow permits.
+5. Ensure `.gitignore` excludes:
 
-- Email verification.
+```text
+node_modules/
+dist/
+.env
+.env.local
+.dev.vars
+*.log
+```
 
-Configure authorised domains:
+6. Never commit credentials, tokens, service account files or real secrets.
+7. Confirm Cloudflare Pages will connect to this repository.
 
-- `localhost`
-- Cloudflare preview domain(s) if used
-- `<PRODUCTION_URL>` after deployment
+---
 
-### 4.3 Firestore
+## 6. Firebase project creation
 
-1. Create a Firestore database in production mode.
-2. Choose a region appropriate for the project.
-3. Publish `firestore.rules` after reviewing UID ownership rules.
-4. Apply `firestore.indexes.json` when indexes exist.
-5. Verify rules with the Firebase emulator before production release.
+1. Sign in to the Firebase Console.
+2. Create a project named with an approved BiteWise convention, for example `<FIREBASE_PROJECT_ID>`.
+3. Keep the project on the **Spark** plan.
+4. Do not enable billing or paid features.
+5. Choose a Firestore location appropriate for the target audience, recorded as `<FIRESTORE_LOCATION>`.
+6. Record the project ID in deployment notes, but do not invent one in documentation.
+7. If separate testing and production Firebase projects are used, record which is which before deployment.
 
-Firestore rules must ensure users access only `users/{uid}` records and cannot write public catalogues.
+Environment guidance:
 
-### 4.4 Seed catalogues
+| Environment | Firebase project guidance |
+|---|---|
+| Local | Emulator preferred; otherwise dedicated test project |
+| Preview | Test project or explicitly designated preview project |
+| Production | Approved production Firebase project |
 
-Planned seed data:
+Never use production user data for local or preview testing.
 
-- Food reference catalogue derived from MyFCD/USDA where legally and practically available.
-- Manually maintained grocery estimate catalogue.
-- Built-in fallback recipe dataset.
+---
 
-Each catalogue record must include source metadata and last-updated dates where available. Do not claim live pricing.
+## 7. Firebase web app registration
 
-## 5. Gemini setup
+1. In Firebase project settings, register a Web app.
+2. Copy the public web configuration.
+3. Map values to frontend variables:
 
-1. Create a Gemini API key through Google AI Studio.
-2. Select a currently available model suitable for the free tier.
-3. Store the model name in backend configuration as `<GEMINI_MODEL_NAME>`.
-4. Add the API key as Cloudflare Pages secret named `GEMINI_API_KEY`.
-5. Do not add the key to `.env`, `VITE_` variables, source code or GitHub.
-6. Test fallback behaviour by simulating quota/timeout/invalid JSON.
+```text
+VITE_FIREBASE_API_KEY
+VITE_FIREBASE_AUTH_DOMAIN
+VITE_FIREBASE_PROJECT_ID
+VITE_FIREBASE_APP_ID
+```
 
-Model availability can change. The backend must read the model name from configuration instead of hardcoding a fragile assumption.
+4. Place real values only in local uncommitted config and Cloudflare build environment configuration.
+5. Keep placeholders in documentation and `.env.example`.
+6. Do not create or download a Firebase service account private key for this architecture.
 
-## 6. Cloudflare setup
+Firebase web configuration is public by design. Data protection comes from Firestore Security Rules, not from hiding these values.
 
-### 6.1 Create Pages project
+---
 
-1. In Cloudflare Pages, create a new project.
-2. Connect the GitHub repository.
-3. Set production branch to `main`.
-4. Set build command: `npm run build`.
-5. Set build output directory: `dist`.
-6. Confirm root-level `functions` directory is detected.
-7. Record the generated `<PRODUCTION_URL>` only after deployment.
+## 8. Authentication provider configuration
 
-### 6.2 Environment variables and secrets
+In Firebase Console > Authentication:
 
-| Name | Type | Location | Status |
-|---|---|---|---|
-| `GEMINI_API_KEY` | Secret | Cloudflare Pages encrypted secret | Planned |
-| `GEMINI_MODEL_NAME` | Variable | Cloudflare Pages environment variable | Planned |
-| Firebase web config values | Public config | Frontend environment configuration | Planned |
-| `FIREBASE_PROJECT_ID` | Config | Backend env if needed for token verification | Planned |
+1. Enable **Email/Password** sign-in.
+2. Enable **Google** sign-in.
+3. Configure the OAuth consent screen using approved project information.
+4. Enable password reset flow through Firebase Authentication.
+5. Treat email verification as optional unless explicitly requested.
+6. Do not enable Firebase Anonymous Authentication.
+7. Confirm provider configuration in each environment that uses Firebase.
 
-Never place `GEMINI_API_KEY` in a `VITE_` variable.
+Google sign-in may fail until the OAuth consent screen and authorised domains are configured correctly.
 
-### 6.3 SPA route refresh
+---
 
-React Router routes must work on direct refresh.
+## 9. Firestore database creation
 
-Planned file: `public/_redirects`
+1. Create a Cloud Firestore database in the correct Firebase project.
+2. Choose a region during creation; treat this as a durable decision.
+3. Start in production/security-aware mode, not open test mode.
+4. Confirm application data paths match `docs/DATABASE_SCHEMA.md`.
+5. Prepare seed catalogues only from approved sources.
+6. Do not claim live grocery pricing.
+7. Apply indexes only after the queries are implemented and verified.
+
+Planned collections:
+
+```text
+users/{uid}/profile/details
+users/{uid}/recipes/{recipeId}
+users/{uid}/budgets/{budgetId}
+users/{uid}/expenses/{expenseId}
+users/{uid}/mealPlans/{planId}
+users/{uid}/mealPlans/{planId}/meals/{mealId}
+users/{uid}/foodLogs/{logId}
+users/{uid}/nutritionGoals/current
+users/{uid}/cookingSessions/{sessionId}
+foodCatalog/{foodId}
+groceryCatalog/{itemId}
+```
+
+---
+
+## 10. Firestore Security Rules deployment
+
+Planned rule files:
+
+```text
+firebase.json
+firestore.rules
+firestore.indexes.json
+```
+
+Deployment steps:
+
+1. Review rules against `docs/SECURITY_CHECKLIST.md`.
+2. Verify tests for owner access and cross-user denial have passed.
+3. Select the correct Firebase project:
+
+```bash
+npx firebase use <FIREBASE_PROJECT_ID>
+```
+
+4. Deploy rules:
+
+```bash
+npx firebase deploy --only firestore:rules
+```
+
+5. Deploy indexes when defined:
+
+```bash
+npx firebase deploy --only firestore:indexes
+```
+
+6. Confirm published rules in the Firebase Console.
+7. Record deployment date and project ID in evidence notes.
+
+Rules must enforce:
+
+- Users access only `users/{uid}` records.
+- Catalogues are read-only to normal clients.
+- No client can write another user's private data.
+
+---
+
+## 11. Gemini API key creation
+
+1. Sign in to Google AI Studio.
+2. Create a Gemini API key for the approved project.
+3. Select a currently available model suitable for the expected free quota.
+4. Record only the model name as `<GEMINI_MODEL_NAME>`.
+5. Add the key to Cloudflare as the encrypted secret `GEMINI_API_KEY`.
+6. Apply any key restrictions supported by the provider.
+7. Do not put the key in:
+
+- Source code
+- `.env`
+- `.env.local`
+- `VITE_` variables
+- GitHub
+- Firestore
+- localStorage
+- Logs or error messages
+
+Gemini free-tier limitations:
+
+- Quota can be exhausted.
+- Model names can change.
+- Availability and latency are not guaranteed.
+- BiteWise does not control provider data handling.
+- Prompts must minimise personal information.
+- Fallback recipes and source labels are mandatory.
+
+---
+
+## 12. Cloudflare account setup
+
+1. Create or sign in to a Cloudflare account.
+2. Confirm permission to create Pages projects and manage secrets.
+3. If using Wrangler, authenticate with:
+
+```bash
+npx wrangler login
+```
+
+4. Use an API token with least-privilege permissions if CI or CLI automation requires one.
+5. Never commit Cloudflare tokens.
+6. Confirm the account can use free Cloudflare Pages and Pages Functions.
+
+---
+
+## 13. Cloudflare Pages project setup
+
+Create a Pages project from the GitHub repository.
+
+Required build settings:
+
+| Setting | Value |
+|---|---|
+| Production branch | `main` |
+| Build command | `npm run build` |
+| Output directory | `dist` |
+| Functions directory | Root-level `/functions` |
+| Deployment domain | Free `pages.dev` subdomain |
+
+Cloudflare Pages detects a root-level `functions` directory automatically. Confirm that generated function routes map as planned:
+
+```text
+functions/api/health.ts                  -> /api/health
+functions/api/recipes/generate.ts        -> /api/recipes/generate
+functions/api/meal-plans/generate.ts     -> /api/meal-plans/generate
+functions/api/substitutions/suggest.ts   -> /api/substitutions/suggest
+functions/api/cooking/generate-steps.ts  -> /api/cooking/generate-steps
+functions/api/foods/search.ts            -> /api/foods/search
+functions/api/groceries/search.ts        -> /api/groceries/search
+```
+
+React Router direct refresh requires a SPA fallback. Planned file:
+
+```text
+public/_redirects
+```
+
+Content:
 
 ```text
 /*  /index.html  200
 ```
 
-After deployment, verify direct refresh of:
+Verify this file is copied into `dist` after build.
 
-- `/dashboard`
-- `/recipes`
-- `/budget`
-- `/nutrition`
-- `/meal-planner`
-- `/student-mode`
-- `/cook/<test-recipe-id>`
+---
 
-## 7. Local development configuration
+## 14. GitHub connection
 
-Once implementation exists:
+1. In Cloudflare Pages, choose **Connect to Git**.
+2. Select the GitHub account and BiteWise repository.
+3. Select the production branch `main`.
+4. Configure build settings from Section 13.
+5. Add required build-time frontend environment variables.
+6. Add backend secrets separately.
+7. Save and trigger an initial build.
+8. Confirm preview deployments are created for non-production branches if enabled.
+9. Do not record preview or production URLs until Cloudflare displays them and smoke tests pass.
 
-1. Clone the repository.
-2. Install dependencies with `npm install`.
-3. Copy `.env.example` to a local environment file.
-4. Fill public Firebase web config placeholders.
-5. Never add private secrets to the local frontend file.
-6. Start the Vite dev server using the project script.
-7. Run API functions locally using the chosen Cloudflare tooling if available.
+---
 
-Exact script names should be confirmed when `package.json` is created.
+## 15. Build configuration
 
-## 8. Release workflow
+Confirmed values:
 
-### 8.1 Pre-release
+```text
+Build command:  npm run build
+Output dir:     dist
+Functions dir:  /functions at repository root
+```
 
-1. Review Git status and ensure no secrets are staged.
-2. Run available tests.
-3. Run TypeScript check.
-4. Run production build.
-5. Update documentation status labels.
-6. Verify Firestore rules target the correct project.
-7. Confirm Cloudflare secret is configured for the target environment.
+Build steps expected from the project:
 
-### 8.2 Deploy
+1. Install dependencies.
+2. Validate TypeScript where configured.
+3. Run Vite production build.
+4. Emit static assets to `dist`.
+5. Copy `public/_redirects` to `dist`.
+6. Bundle root-level Pages Functions from `/functions`.
 
-1. Merge reviewed changes into `main`.
+Verification:
+
+```bash
+npm run build
+```
+
+Expected evidence:
+
+- Command exits successfully.
+- `dist/index.html` exists.
+- `dist/_redirects` exists.
+- Function files remain at repository root, not inside `dist`.
+
+If any of these are missing, the deployment is not ready.
+
+---
+
+## 16. Environment variables
+
+### Frontend variables
+
+These variables are injected into Vite builds:
+
+```text
+VITE_FIREBASE_API_KEY
+VITE_FIREBASE_AUTH_DOMAIN
+VITE_FIREBASE_PROJECT_ID
+VITE_FIREBASE_APP_ID
+```
+
+**Important:** Vite exposes all `VITE_` variables to the browser bundle. They must contain only public Firebase web configuration. They must never contain private secrets.
+
+Configure them:
+
+- Locally in `.env.local`, uncommitted.
+- In Cloudflare Pages build environment settings for preview and production.
+
+### Backend configuration
+
+```text
+GEMINI_MODEL_NAME
+```
+
+This is a backend configuration value and should be available to Cloudflare Pages Functions. It is not a `VITE_` variable.
+
+### `.env.example` template
+
+Placeholders only:
+
+```dotenv
+# BiteWise frontend configuration
+# These VITE_ variables are exposed in browser builds.
+# Never put private secrets here.
+
+VITE_FIREBASE_API_KEY=<FIREBASE_WEB_API_KEY_PUBLIC_CONFIG>
+VITE_FIREBASE_AUTH_DOMAIN=<FIREBASE_AUTH_DOMAIN>
+VITE_FIREBASE_PROJECT_ID=<FIREBASE_PROJECT_ID>
+VITE_FIREBASE_APP_ID=<FIREBASE_APP_ID>
+
+# Backend model configuration.
+# Configure this for Cloudflare Pages Functions.
+GEMINI_MODEL_NAME=<GEMINI_MODEL_NAME>
+
+# GEMINI_API_KEY is NOT a frontend variable.
+# Configure it as a Cloudflare Pages encrypted secret.
+# Do not add its real value to this file.
+```
+
+### Environment comparison
+
+| Item | Local | Preview | Production |
+|---|---|---|---|
+| Source | Working copy | Non-production branch/PR | `main` branch |
+| Frontend config | `.env.local` | Cloudflare build variables | Cloudflare build variables |
+| Firebase | Emulator or test project | Test/preview project | Approved production project |
+| Gemini key | Local Pages secret only if AI testing is needed | Preview Cloudflare secret | Production Cloudflare secret |
+| Data | Synthetic only | Synthetic/test only | Real app data after launch approval |
+| Domain | Local origin | `<PREVIEW_URL>` | `<PRODUCTION_URL>` |
+
+---
+
+## 17. Encrypted secrets
+
+### Cloudflare production/preview secret
+
+Set the secret through Cloudflare Dashboard or Wrangler.
+
+Dashboard path:
+
+```text
+Cloudflare Pages project -> Settings -> Environment variables -> Secrets
+```
+
+Secret name:
+
+```text
+GEMINI_API_KEY
+```
+
+Wrangler example:
+
+```bash
+npx wrangler pages secret put GEMINI_API_KEY --project-name <PAGES_PROJECT_NAME>
+```
+
+Rules:
+
+- Configure separately for each environment that needs AI.
+- Do not print the value in terminal output or documentation.
+- Do not place it in `VITE_` variables.
+- Rotate immediately if exposure is suspected.
+- Verify by calling an endpoint that uses Gemini or fallback, not by displaying the secret.
+
+### Local Pages Functions secrets
+
+For local Cloudflare Pages Function testing, use a gitignored `.dev.vars` file:
+
+```dotenv
+GEMINI_API_KEY=<LOCAL_DEV_GEMINI_KEY_PLACEHOLDER>
+GEMINI_MODEL_NAME=<GEMINI_MODEL_NAME>
+```
+
+Planned `.dev.vars.example` template:
+
+```dotenv
+GEMINI_API_KEY=<LOCAL_DEV_GEMINI_KEY_PLACEHOLDER>
+GEMINI_MODEL_NAME=<GEMINI_MODEL_NAME>
+```
+
+Never commit `.dev.vars`. If AI testing is not needed locally, omit the key and test fallback/error behaviour with a stub.
+
+---
+
+## 18. Firebase authorised domains
+
+In Firebase Console > Authentication > Settings > Authorised domains, add:
+
+| Environment | Domain |
+|---|---|
+| Local | `localhost` |
+| Local if used | `127.0.0.1` |
+| Preview | Exact `<PREVIEW_URL>` after creation |
+| Production | Exact `<PRODUCTION_URL>` after creation |
+
+Rules:
+
+- Do not add domains before they exist unless the exact domain pattern is confirmed.
+- Remove obsolete preview domains when no longer needed.
+- Google sign-in and redirect flows may fail if the domain is missing.
+- Re-check authorised domains after any deployment URL change.
+
+---
+
+## 19. Deployment steps
+
+### Pre-deployment
+
+1. Confirm all required tests are executed and evidence is recorded.
+2. Run type checking if configured.
+3. Run production build:
+
+```bash
+npm run build
+```
+
+4. Confirm `dist/index.html`, `dist/_redirects` and root `/functions`.
+5. Run secret scan.
+6. Confirm `GEMINI_API_KEY` is absent from code and bundle.
+7. Confirm Firestore rules target the correct project.
+8. Confirm Cloudflare secrets and variables are configured for the target environment.
+9. Confirm Firebase authorised domains include the target origin.
+10. Review Git status and avoid committing local files.
+
+### Deploy
+
+1. Merge approved work into `main`.
 2. Push to GitHub.
-3. Cloudflare Pages builds and deploys automatically.
-4. Confirm the build command and output directory in Cloudflare logs.
-5. Record the real deployment URL after a successful deployment.
+3. Cloudflare Pages starts the configured build.
+4. Confirm build command `npm run build`.
+5. Confirm output directory `dist`.
+6. Confirm Functions are detected.
+7. Wait for deployment completion.
+8. Record the real URL only after Cloudflare provides it and smoke tests begin.
 
-### 8.3 Post-deploy verification
+### Configuration deployment
 
-Smoke test:
+1. Publish Firestore rules with Firebase CLI or Console.
+2. Apply indexes when defined.
+3. Configure or update Cloudflare secret `GEMINI_API_KEY`.
+4. Configure `GEMINI_MODEL_NAME`.
+5. Configure frontend `VITE_` build variables.
+6. Update authorised domains.
+7. Redeploy if build-time variables changed.
 
-- Home page loads.
-- Login/signup page loads.
-- Guest mode works.
-- Health endpoint returns safe status.
-- Recipe generation works or fallback is clearly labelled.
-- Budget and meal planner pages load with empty states.
-- Nutrition tracking page loads.
-- Student mode loads.
-- Cook With Me opens from a recipe.
-- Dashboard aggregates real data without fake charts.
-- Direct route refresh works.
-- Google sign-in works if credentials are configured.
-- Firestore private records are owner-only.
-- No secrets appear in browser bundle or page source.
+---
 
-## 9. Rollback
+## 20. Production verification
 
-### 9.1 Application rollback
+Perform these checks after a successful deployment. Mark Pass only after execution.
 
-1. Identify the previous successful Cloudflare deployment.
-2. Roll back to that deployment from Cloudflare Pages, or revert the Git commit and allow a new build.
-3. Verify the restored version with smoke tests.
+| ID | Check | Expected evidence |
+|---|---|---|
+| PV-01 | Home/welcome page loads | Browser screenshot or notes |
+| PV-02 | Login and signup pages load | Browser check |
+| PV-03 | Guest mode works without account | Guest journey smoke test |
+| PV-04 | `GET /api/health` returns safe status | API response |
+| PV-05 | Recipe generation works or fallback activates | Response source label |
+| PV-06 | Fallback is not labelled AI-generated | UI/API inspection |
+| PV-07 | Meal planner loads with empty states | Browser check |
+| PV-08 | Budget planner loads and calculates | Manual calculation check |
+| PV-09 | Nutrition tracker loads | Browser check |
+| PV-10 | Student mode loads | Browser check |
+| PV-11 | Cook With Me opens from a recipe | Browser check |
+| PV-12 | Dashboard shows real data or honest empty states | Browser check |
+| PV-13 | Direct refresh of every route works | Route checklist |
+| PV-14 | Email/password auth works | Test account login |
+| PV-15 | Google sign-in works if configured | Test account login |
+| PV-16 | Firestore cross-user access denied | Security test result |
+| PV-17 | Invalid token rejected by protected API | API response |
+| PV-18 | No secrets in frontend bundle/source | Scan result |
+| PV-19 | No stack traces in error responses | API/UI inspection |
+| PV-20 | CORS allow-list works | Allowed/disallowed origin check |
 
-### 9.2 Configuration rollback
+Direct route refresh checklist:
 
-- If a Gemini configuration causes failures, revert `GEMINI_MODEL_NAME`.
-- If a secret is exposed, revoke and rotate it immediately.
-- If Firestore rules cause access problems, publish the previous known-good rules.
-- If indexes break queries, remove or correct them and redeploy.
+```text
+/
+/login
+/signup
+/dashboard
+/recipes
+/budget
+/nutrition
+/meal-planner
+/student-mode
+/cook/<test-recipe-id>
+```
 
-### 9.3 Data rollback
+---
 
-Avoid destructive data operations. If a migration caused issues:
+## 21. Troubleshooting
 
-1. Stop further writes where possible.
+| Symptom | Likely cause | Action |
+|---|---|---|
+| Build fails | Missing dependency script or TypeScript error | Inspect build log; fix locally; rerun `npm run build` |
+| `dist` missing | Wrong output configuration | Confirm Vite output and Pages settings |
+| Functions not available | Functions outside root `/functions` or route path mismatch | Confirm file locations and route names |
+| Direct route returns 404 | SPA fallback missing | Confirm `public/_redirects` copied to `dist` |
+| Auth domain error | Firebase authorised domain missing | Add current origin in Firebase Console |
+| Google sign-in fails | OAuth consent/provider misconfigured | Review provider and consent settings |
+| Firestore permission denied | Rules not published or UID mismatch | Verify project, rules and signed-in UID |
+| API returns 401 | Missing/invalid Firebase ID token | Confirm token header and auth state |
+| Gemini unavailable | Quota, model name or secret issue | Check secret/model config; verify fallback |
+| Fallback always used | Gemini key/model/config problem | Inspect generic error category; do not expose key |
+| CORS error | Origin not allowed | Update CORS allow-list and redeploy |
+| Env variable undefined | Variable not configured for that environment | Check local file and Cloudflare environment settings |
+| Secret visible in bundle | Secret was added as `VITE_` variable | Rotate immediately; remove; rebuild |
+| Rates reset unexpectedly | In-memory best-effort limits | Document limitation; do not claim strict limiting |
+| Preview differs from production | Separate env config/secrets | Compare variables, secrets and Firebase project |
+
+---
+
+## 22. Rollback
+
+### Application rollback
+
+1. Identify the last known-good Cloudflare Pages deployment.
+2. Use Cloudflare Pages deployment history to roll back, if available.
+3. Alternatively, revert the Git commit and allow a new build.
+4. Confirm build output and functions after rollback.
+5. Re-run production smoke tests.
+6. Record rollback reason and deployment identifier.
+
+### Configuration rollback
+
+- Revert `GEMINI_MODEL_NAME` if a model change causes failures.
+- Revert Cloudflare environment variables if they caused build errors.
+- Rotate `GEMINI_API_KEY` if exposure or misuse is suspected.
+- Publish the previous known-good Firestore rules if access errors occur.
+- Remove or correct bad indexes.
+- Update Firebase authorised domains if a domain change broke sign-in.
+
+### Data rollback
+
+Avoid destructive data operations.
+
+If migration or writes caused issues:
+
+1. Stop further writes where practical.
 2. Preserve local guest data if still available.
-3. Restore from a manual Firestore export if one exists.
-4. Document affected records.
-5. Fix migration logic before retrying.
+3. Restore from a verified manual Firestore export if one exists.
+4. Document affected paths and records.
+5. Fix the logic before retrying.
+6. Re-test migration on synthetic data before production retry.
 
-## 10. Deployment checklist
+Do not delete user documents as a shortcut without approval and verified backup.
 
-Do not mark complete until verified.
+### Rules rollback
 
-- [ ] GitHub repository connected to Cloudflare Pages.
-- [ ] Production branch set to `main`.
-- [ ] Build command `npm run build` configured.
-- [ ] Output directory `dist` configured.
-- [ ] Root `/functions` directory detected.
-- [ ] `public/_redirects` present and route refresh verified.
-- [ ] Firebase web config configured.
-- [ ] Email/password auth enabled.
-- [ ] Google auth enabled.
-- [ ] Firestore created.
-- [ ] Firestore rules published.
-- [ ] Firestore indexes applied.
-- [ ] Gemini secret configured.
-- [ ] Gemini model configured.
-- [ ] Frontend bundle contains no private secrets.
-- [ ] Production smoke tests passed.
-- [ ] Real deployment URL recorded.
-- [ ] Known limitations documented.
+1. Retrieve previous known-good rules from version history or repository.
+2. Validate syntax and tests.
+3. Deploy to the correct Firebase project.
+4. Re-run cross-user access tests.
+5. Record rollback evidence.
 
-## 11. Post-deploy monitoring
+---
+
+## 23. Post-deployment monitoring
 
 For the MVP:
 
-- Check Cloudflare build/deploy logs after releases.
-- Check function error responses during smoke tests.
-- Check Firebase Auth console for configuration errors.
-- Check Firestore rules errors reported by the client.
-- Monitor Gemini/fallback usage manually during demos.
-- Record any incident in documentation.
+- Check Cloudflare build and deployment logs after every release.
+- Check function error rates and generic error categories.
+- Check `/api/health` after configuration changes.
+- Monitor Gemini fallback usage manually during demos.
+- Check Firebase Auth console for provider/configuration errors.
+- Check Firestore rule denials reported by test flows.
+- Review logs for secrets, tokens or private records.
+- Confirm no new domains require Firebase authorisation.
+- Run `npm audit` periodically.
+- Document incidents and remediation steps.
 
 Deferred:
 
 - Automated alerts.
-- Long-term analytics.
-- Uptime monitoring service.
+- Long-term uptime monitoring.
+- Advanced observability.
+- Structured analytics.
 
-## 12. Free-tier limitations
+---
 
-- Firebase Spark quotas can pause usage when exceeded.
-- Cloudflare Pages Functions have execution and CPU limits.
-- Gemini free quota can be exhausted; fallback is required.
-- In-memory rate limits are not globally consistent.
-- No custom domain is assumed.
-- No automated Firestore backups are assumed.
-- Preview deployments may require separate configuration/secrets.
+## 24. Launch checklist
 
-## 13. Deployment evidence log
+Do not mark launch-ready until every item is **Verified**.
 
-No deployment has been performed. Use this template after release.
+### Accounts and repository
+
+- [ ] GitHub repository connected to Cloudflare Pages.
+- [ ] Production branch set to `main`.
+- [ ] No credentials committed to Git.
+- [ ] `.gitignore` covers `.env`, `.env.local` and `.dev.vars`.
+
+### Build
+
+- [ ] `npm run build` executed successfully.
+- [ ] Output directory is `dist`.
+- [ ] Root-level `/functions` detected.
+- [ ] `dist/_redirects` exists.
+- [ ] Direct route refresh verified.
+
+### Firebase
+
+- [ ] Firebase Spark project created.
+- [ ] Web app registered.
+- [ ] Frontend `VITE_FIREBASE_*` variables configured.
+- [ ] Email/password provider enabled.
+- [ ] Google provider enabled.
+- [ ] OAuth consent screen configured.
+- [ ] Authorised domains include local, preview and production origins.
+- [ ] Firestore database created.
+- [ ] Firestore rules published.
+- [ ] Firestore indexes applied where needed.
+- [ ] Cross-user denial tests verified.
+- [ ] No Firebase service account credential exposed.
+
+### Gemini and Cloudflare
+
+- [ ] Gemini API key created.
+- [ ] `GEMINI_API_KEY` configured as Cloudflare encrypted secret.
+- [ ] `GEMINI_MODEL_NAME` configured.
+- [ ] Gemini key absent from frontend bundle.
+- [ ] Gemini key absent from `VITE_` variables.
+- [ ] Gemini timeout and fallback verified.
+- [ ] CORS allow-list verified.
+- [ ] Request-size and rate-limit behaviour verified where implemented.
+
+### Application verification
+
+- [ ] Guest flow verified.
+- [ ] Registered-user flow verified.
+- [ ] Four core features verified.
+- [ ] All seven features represented.
+- [ ] No fake charts or invented data.
+- [ ] Fallback source labels verified.
+- [ ] No automatic nutrition logging from planned meals.
+- [ ] Logout clears private data.
+- [ ] Production smoke tests completed.
+- [ ] Real deployment URL recorded only after verification.
+
+### Evidence log template
 
 | Field | Value |
 |---|---|
 | Deployment date | `<date>` |
 | Git commit | `<commit-sha>` |
 | Cloudflare project | `<PAGES_PROJECT_NAME>` |
+| Preview URL | `<PREVIEW_URL>` |
 | Production URL | `<PRODUCTION_URL>` |
-| Build result | `<pass/fail>` |
-| Smoke test result | `<pass/fail>` |
+| Build result | `<pass/fail/not run/blocked>` |
+| Smoke test result | `<pass/fail/not run/blocked>` |
 | Firestore rules published | `<yes/no>` |
 | Gemini secret configured | `<yes/no>` |
 | Known issues | `<notes>` |
+
+No deployment evidence exists yet. Do not replace placeholders with invented URLs, keys or commit hashes.
