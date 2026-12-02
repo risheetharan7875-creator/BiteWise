@@ -41,11 +41,19 @@ const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions'
 export const GROQ_TIMEOUT_MS = 12_000
 
 export type GroqFailureReason = GeminiFailureReason
-export type GroqResult = { ok: boolean; recipe?: GeminiRecipe; failureReason?: GroqFailureReason }
+export type GroqResult = {
+  ok: boolean
+  recipe?: GeminiRecipe
+  failureReason?: GroqFailureReason
+  /** Temporary diagnostic detail for production debugging. */
+  debug?: string
+}
 export type GroqMealPlanResult = {
   ok: boolean
   plan?: GeminiMealPlan
   failureReason?: GroqFailureReason
+  /** Temporary diagnostic detail for production debugging. */
+  debug?: string
 }
 
 /** System prompt describing the exact JSON contract for a single recipe. */
@@ -184,7 +192,7 @@ export async function generateMealPlanWithGroq(
 
   const text = await extractText(response)
   if (text === null) {
-    return { ok: false, failureReason: mapStatusToFailure(response.status) }
+    return { ok: false, failureReason: mapStatusToFailure(response.status), debug: `http:${response.status}` }
   }
 
   const plan = parseMealPlanText(text)
@@ -270,12 +278,23 @@ function parseMealPlanText(text: string): GroqMealPlanResult {
   try {
     parsedJson = JSON.parse(stripFences(text))
   } catch {
-    return { ok: false, failureReason: 'invalid-json' }
+    return {
+      ok: false,
+      failureReason: 'invalid-json',
+      debug: `snippet:${text.slice(0, 120)}`,
+    }
   }
 
   const plan = geminiMealPlanSchema.safeParse(parsedJson)
   if (!plan.success) {
-    return { ok: false, failureReason: 'schema-rejected' }
+    return {
+      ok: false,
+      failureReason: 'schema-rejected',
+      debug: plan.error.issues
+        .slice(0, 3)
+        .map((issue) => `${issue.path.join('.')}:${issue.message}`)
+        .join(' | '),
+    }
   }
   return { ok: true, plan: plan.data }
 }

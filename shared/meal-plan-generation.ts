@@ -89,6 +89,7 @@ export async function generateMealPlan(
   const gemini = await generateMealPlanWithGemini(request, env, fetchImpl)
 
   let groqFailure: string = 'not-tried'
+  let groqDebug = '-'
 
   if (gemini.ok && gemini.plan) {
     const review = reviewGeminiMealPlan(gemini.plan, request)
@@ -105,6 +106,7 @@ export async function generateMealPlan(
   ) {
     const groq = await generateMealPlanWithGroq(request, env, fetchImpl)
     groqFailure = groq.ok ? 'skipped' : (groq.failureReason ?? 'unknown')
+    groqDebug = groq.debug ?? '-'
     if (groq.ok && groq.plan) {
       const review = reviewGeminiMealPlan(groq.plan, request)
       if (review.passed) {
@@ -133,7 +135,7 @@ export async function generateMealPlan(
     )
   } else {
     fallback.warnings.unshift(
-      `${GEMINI_FALLBACK_WARNING} [diagnostic gemini=${gemini.ok ? 'schema-or-safety-rejected' : gemini.failureReason} groq=${groqFailure}]`,
+      `${GEMINI_FALLBACK_WARNING} [diagnostic gemini=${gemini.ok ? 'schema-or-safety-rejected' : gemini.failureReason} (${gemini.debug ?? '-'}) groq=${groqFailure} (${groqDebug})]`,
     )
   }
 

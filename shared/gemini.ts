@@ -298,6 +298,8 @@ export interface GeminiMealPlanResult {
   ok: boolean
   plan?: GeminiMealPlan
   failureReason?: GeminiFailureReason
+  /** Temporary diagnostic detail for production debugging. */
+  debug?: string
 }
 
 const MEAL_SLOT_ENUM: MealSlot[] = ['breakfast', 'lunch', 'dinner', 'snack']
@@ -473,7 +475,14 @@ export async function generateMealPlanWithGemini(
 
   const plan = geminiMealPlanSchema.safeParse(parsedJson)
   if (!plan.success) {
-    return { ok: false, failureReason: 'schema-rejected' }
+    return {
+      ok: false,
+      failureReason: 'schema-rejected',
+      debug: plan.error.issues
+        .slice(0, 3)
+        .map((issue) => `${issue.path.join('.')}:${issue.message}`)
+        .join(' | '),
+    }
   }
 
   return { ok: true, plan: plan.data }
