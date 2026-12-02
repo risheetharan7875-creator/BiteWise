@@ -149,7 +149,7 @@ Explicit limitations:
 | GUEST-02 | Do not describe guest storage as secure or encrypted. | Code | Not applicable |
 | GUEST-03 | Do not allow guests to access `users/{uid}` data. | Code | Not started |
 | GUEST-04 | Do not store passwords, API keys or tokens in guest storage. | Code | Not started |
-| GUEST-05 | Keep guest data separate from authenticated-user Firestore data until explicit migration. | Code | Verified (2026-12-03 — guests write only to localStorage; the migration prompt is the single transfer path) |
+| GUEST-05 | Keep guest data separate from authenticated-user Firestore data until explicit migration. | Code | Verified (2026-12-03 — guests write only to localStorage; the sign-in-triggered automatic migration is the single transfer path) |
 | GUEST-06 | Handle storage quota, unavailable storage and corrupt data safely. | Code | Not started |
 
 ---
@@ -165,7 +165,7 @@ Explicit limitations:
 | LS-05 | Quota errors must produce a visible warning and preserve user input where possible. | Code | Not started |
 | LS-06 | Never store secrets, auth tokens or passwords. | Code | Not started |
 | LS-07 | Avoid storing sensitive personal or medical details beyond required product fields. | Code | Not started |
-| LS-08 | Clear guest data only after verified successful migration or explicit user action. | Code | Verified (2026-12-03, Vitest — `acceptMigration` clears only on `verified: true`) |
+| LS-08 | Clear guest data only after verified successful migration or explicit user action. | Code | Verified (2026-12-03, Vitest — the auth context clears only on `verified: true`; also covers the user's explicit clear-guest action) |
 
 **Security statement:** localStorage is unencrypted browser storage. BiteWise must not present it as secure storage.
 
@@ -175,7 +175,7 @@ Explicit limitations:
 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
-| MIG-01 | Ask explicit user permission before migration. | Code | Verified (2026-12-03, Vitest — the prompt is the only trigger; `GuestMigrationPrompt` suite) |
+| MIG-01 | Ask explicit user permission before migration. | Code | Superseded by product decision (2026-12-03): the migration is automatic on sign-in — the user's own sign-in or sign-up action is the explicit trigger, and guest data never leaves the browser without it; no separate import permission prompt exists |
 | MIG-02 | Validate every guest record before writing to Firestore. | Code | Verified (records come from the schema-validated `readGuestData` payload; typed document mapping, Vitest) |
 | MIG-03 | Map guest records to the authenticated user's UID only. | Code | Verified (Vitest — ownerId/uid set on every planned document from the signed-in user) |
 | MIG-04 | Use deterministic document IDs derived from guest record IDs. | Code | Verified (Vitest — `guest_` prefixes, preserved recipe ids, fixed singletons) |
@@ -183,7 +183,7 @@ Explicit limitations:
 | MIG-06 | Never silently overwrite existing user records. | Code | Verified (Vitest — skip-if-exists with honest reporting; singletons replaced by design and reported) |
 | MIG-07 | Use Firestore batch writes within documented limits. | Code | Verified (Vitest — refuses above 450 documents) |
 | MIG-08 | Verify writes before clearing localStorage. | Code | Verified (Vitest — post-commit re-read gate; production exercise 2026-12-03) |
-| MIG-09 | Preserve guest data on failure and allow retry. | Code | Verified (Vitest — unverified/batch-failure summaries keep the data; retry prompt) |
+| MIG-09 | Preserve guest data on failure and allow retry. | Code | Verified (Vitest — unverified/batch-failure summaries keep the data; retry notice and automatic retry on the next sign-in) |
 | MIG-10 | Display an honest migration result with failed-record details where safe. | Code | Verified (Vitest — written/skipped/replaced summary shown) |
 | MIG-11 | Do not send auth tokens or private user documents to Gemini during migration. | Code | Not applicable |
 
@@ -655,7 +655,7 @@ All items must reach **Verified** before public launch. Marking launch-ready is 
 | PRE-20 | Request-size limits tested. | Code | Not started | Oversized request rejection. |
 | PRE-21 | Rate-limit behaviour tested. | Code | Not started | Limited request result. |
 | PRE-22 | Guest storage validation and failure handling tested. | Code | Not started | Corrupt/quota simulation. |
-| PRE-23 | Migration permission, retry and overwrite protection tested. | Code | Not started | MIG-T01 to MIG-T04 results. |
+| PRE-23 | Migration trigger, retry and overwrite protection tested. | Code | Verified (2026-12-03 — MIG-T01 to MIG-T04 plus the auth-context auto-migration wiring suite; the permission prompt was superseded by the automatic sign-in trigger per the 2026-12-03 product decision) |
 | PRE-24 | Logout and account-switch state clearing tested. | Code | Not started | LOGOUT-06 result. |
 | PRE-25 | Safe error responses confirmed. | Code | Not started | Error response samples. |
 | PRE-26 | Logging contains no secrets or private records. | Code | Not started | Log sample review. |

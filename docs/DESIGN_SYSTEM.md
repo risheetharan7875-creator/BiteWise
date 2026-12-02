@@ -770,7 +770,7 @@ Alert variants:
 
 | Variant | Use | Style |
 |---|---|---|
-| Info | Guidance or migration prompt | Info background, info icon |
+| Info | Guidance or migration result notice | Info background, info icon |
 | Success | Confirmed save/completion | Success background, check icon |
 | Warning | Estimated price, nearing budget | Warning background, triangle icon |
 | Error | Failed request, validation, over budget | Danger background, alert icon |

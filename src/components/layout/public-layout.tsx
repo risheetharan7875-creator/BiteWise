@@ -1,4 +1,4 @@
-import { LogOut } from 'lucide-react'
+import { LogIn, LogOut } from 'lucide-react'
 import { Link, Outlet, useNavigate } from 'react-router-dom'
 
 import { ROUTES } from '@/app/routes'
@@ -10,8 +10,6 @@ import { BrandMark } from './brand-mark'
 export function PublicLayout() {
   const { user, isGuest, logout } = useAuth()
   const navigate = useNavigate()
-
-  const isAuthenticated = user !== null || isGuest
 
   const handleLogout = async () => {
     await logout()
@@ -35,7 +33,7 @@ export function PublicLayout() {
           </p>
 
           <nav aria-label="Account navigation" className="ml-auto flex items-center gap-1 sm:gap-2">
-            {isAuthenticated ? (
+            {user ? (
               <>
                 <Button
                   asChild
@@ -53,6 +51,28 @@ export function PublicLayout() {
                 >
                   <LogOut className="size-4" aria-hidden="true" />
                   Sign out
+                </Button>
+              </>
+            ) : isGuest ? (
+              <>
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="sm"
+                  className="rounded-full px-4 text-forest hover:bg-forest/5 sm:px-5"
+                >
+                  <Link to={ROUTES.dashboard}>Dashboard</Link>
+                </Button>
+                <Button
+                  asChild
+                  variant="outline"
+                  size="sm"
+                  className="h-9 rounded-full border-forest/20 px-4 text-forest hover:bg-forest/5 sm:px-5"
+                >
+                  <Link to={ROUTES.login}>
+                    <LogIn className="size-4" aria-hidden="true" />
+                    Sign in
+                  </Link>
                 </Button>
               </>
             ) : (

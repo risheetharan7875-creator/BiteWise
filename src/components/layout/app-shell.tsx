@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
 
-import { GuestMigrationPrompt } from '@/features/auth/guest-migration-prompt'
+import { GuestMigrationResult } from '@/features/auth/guest-migration-result'
 import { AppHeader } from './app-header'
 import { AppSidebar } from './app-sidebar'
 
@@ -32,7 +32,7 @@ export function AppShell() {
       <div className="mx-auto flex w-full max-w-[1400px]">
         <AppSidebar className="hidden lg:flex" />
         <main id="main-content" className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <GuestMigrationPrompt />
+          <GuestMigrationResult />
           <Outlet />
         </main>
       </div>

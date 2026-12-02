@@ -373,12 +373,12 @@ Security tests also include:
 
 ## 11. Migration testing
 
-**Status: Implemented (2026-12-03).** `src/test/guest-migration-service.test.ts` (18 cases, in-memory Firestore) and `src/test/guest-migration-prompt.test.tsx` (5 cases) cover the rows below; the full journey was also exercised in production.
+**Status: Implemented (2026-12-03).** `src/test/guest-migration-service.test.ts` (19 cases, in-memory Firestore), `src/test/guest-migration-result.test.tsx` (6 cases) and `src/test/auth-context-migration.test.tsx` (5 cases) cover the rows below; the full journey was also exercised in production. The migration is automatic on sign-in (no permission prompt — 2026-12-03 product decision), so MIG-T-01's "decline" case is superseded by the failure/dismiss path that equally keeps the guest data local.
 
 | ID | Test | Expected result |
 |---|---|---|
-| MIG-T-01 | Decline migration | Guest data remains local — Verified (prompt suite) |
-| MIG-T-02 | Accept migration | Supported records written to authenticated UID — Verified |
+| MIG-T-01 | Migration declined/dismissed or failed | Guest data remains local — Verified (result-notice suite + auth-context failure case; the notice can be dismissed and the data stays) |
+| MIG-T-02 | Sign in with guest data | Supported records written automatically to the authenticated UID — Verified (auth-context wiring suite + production) |
 | MIG-T-03 | Destination record conflict | Existing record not overwritten — Verified |
 | MIG-T-04 | Write failure | Guest data preserved; retry available — Verified |
 | MIG-T-05 | Duplicate migration retry | No duplicate authoritative records — Verified |
@@ -538,14 +538,14 @@ Covers: AC-NUT-01, AC-NUT-02, AC-NUT-03, AC-NUT-04, AC-MEAL-03, AC-DASH-01.
 #### E2E-06 — Guest data is imported into an account
 
 1. Accumulate guest recipes, budget, meal plan and food log.
-2. Sign up or log in.
-3. Accept migration prompt.
+2. Sign up or log in from the guest session (the sidebar's Sign in button).
+3. Confirm the migration runs automatically and the result notice appears.
 4. Confirm supported records appear under the authenticated UID.
 5. Confirm conflict handling for a pre-existing record.
 6. Confirm migration retry does not duplicate records.
 7. Confirm local guest data clears only after verification.
 
-Expected: explicit permission, deterministic IDs, no silent overwrite.  
+Expected: automatic sign-in-triggered transfer, deterministic IDs, no silent overwrite.  
 Covers: AC-AUTH-02, AC-AUTH-03, AC-SEC-01.
 
 #### E2E-07 — Gemini fails and fallback activates

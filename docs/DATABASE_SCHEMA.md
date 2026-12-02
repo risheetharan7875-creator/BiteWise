@@ -1131,7 +1131,7 @@ Guest storage rules:
 
 ## 31. Guest-to-account migration mapping
 
-**Status: Implemented (2026-12-03)** by `src/services/guest-migration-service.ts` (`planGuestMigration`/`executeGuestMigration`) with the `GuestMigrationPrompt` card in the app shell. Migration requires explicit user permission.
+**Status: Implemented (2026-12-03)** by `src/services/guest-migration-service.ts` (`planGuestMigration`/`executeGuestMigration`) with the `GuestMigrationResult` notice card in the app shell. The migration runs automatically when a guest signs in or signs up (product decision 2026-12-03: no permission prompt — the sign-in itself is the transfer trigger).
 
 | Guest group | Firestore destination | ID strategy | Overwrite rule |
 |---|---|---|---|
@@ -1149,7 +1149,7 @@ Guest storage rules:
 
 Migration process:
 
-1. Ask explicit permission.
+1. Trigger automatically on the signed-out → signed-in auth-state transition (guest data present with at least one migratable record).
 2. Validate every guest record before writing.
 3. Map to the authenticated UID only.
 4. Check destination documents for conflicts.

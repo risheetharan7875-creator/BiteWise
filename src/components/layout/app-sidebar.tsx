@@ -1,4 +1,4 @@
-import { LogOut, UserCircle } from 'lucide-react'
+import { LogIn, LogOut, UserCircle } from 'lucide-react'
 import { NavLink, useNavigate } from 'react-router-dom'
 
 import { PRIMARY_NAV_ITEMS } from '@/app/navigation'
@@ -24,6 +24,16 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
   const handleSignOut = async () => {
     await logout()
     navigate(ROUTES.welcome, { replace: true })
+  }
+
+  /**
+   * Guests are not signed in, so they get a quick sign-in path instead
+   * of a sign-out button (2026-12-03 product decision). Signing in (or
+   * creating an account) migrates their guest data automatically.
+   */
+  const handleSignIn = () => {
+    onNavigate?.()
+    navigate(ROUTES.login)
   }
 
   return (
@@ -86,15 +96,27 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
           </div>
         </div>
 
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleSignOut}
-          className="w-full justify-start gap-2 rounded-md text-ink hover:bg-primary-50"
-        >
-          <LogOut className="size-4" aria-hidden="true" />
-          Sign out
-        </Button>
+        {user ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleSignOut}
+            className="w-full justify-start gap-2 rounded-md text-ink hover:bg-primary-50"
+          >
+            <LogOut className="size-4" aria-hidden="true" />
+            Sign out
+          </Button>
+        ) : (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleSignIn}
+            className="w-full justify-start gap-2 rounded-md text-ink hover:bg-primary-50"
+          >
+            <LogIn className="size-4" aria-hidden="true" />
+            Sign in
+          </Button>
+        )}
 
         <Badge variant={isGuest ? 'secondary' : 'outline'}>
           {isGuest ? 'Guest mode' : 'Signed in'}

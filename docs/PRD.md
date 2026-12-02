@@ -212,13 +212,12 @@ Fallback reliability is part of the USP: if Gemini is unavailable, BiteWise cont
 ### 11.4 Journey D — Guest migrates to an account
 
 1. Guest uses BiteWise and accumulates local data.
-2. Guest signs up or logs in.
-3. App asks: “Would you like to import your guest data into your account?”
-4. User accepts.
-5. App validates guest data and transfers supported records to Firestore using deterministic IDs.
-6. App verifies the transfer.
-7. Local guest data is cleared only after verified success.
-8. If migration fails, local data remains and retry is available.
+2. Guest signs up or logs in (guest sessions show a Sign in button in the app sidebar and public header instead of a Sign out button, so this is one click away from inside the app).
+3. App automatically validates guest data and transfers supported records to Firestore using deterministic IDs (product decision 2026-12-03: no import permission prompt — the sign-in itself is the transfer trigger).
+4. App verifies the transfer.
+5. Local guest data is cleared only after verified success.
+6. App shows an honest result notice (written / skipped / replaced counts, or the failure reason).
+7. If migration fails, local data remains and retry is available.
 
 ### 11.5 Journey E — Cook With Me
 
@@ -279,7 +278,7 @@ These features complete the experience and must be represented in the final prod
 |---|---|---|
 | A1 | Guest mode with versioned localStorage | Implemented (schema v2 with v1 migration) |
 | A2 | Firebase email/password and Google authentication | Implemented |
-| A3 | Guest-to-account migration | Implemented and production-verified (2026-12-03): permission prompt, deterministic IDs, skip-if-exists, idempotent retry, batch limit, post-write verification, local data cleared only after verified success |
+| A3 | Guest-to-account migration | Implemented and production-verified (2026-12-03): automatic transfer on sign-in/sign-up (no permission prompt, per the 2026-12-03 product decision), deterministic IDs, skip-if-exists, idempotent retry, batch limit, post-write verification, local data cleared only after verified success |
 | A4 | Firestore persistence for registered users | Implemented |
 | A5 | Gemini API with fallback recipe dataset | Implemented |
 
@@ -930,13 +929,11 @@ Private data must be stored under `users/{uid}` and protected by UID ownership r
 
 ### 16.3 Guest-to-account migration
 
-**Status: Implemented (2026-12-03).** When a guest signs up or logs in, the app asks:
-
-> Would you like to import your guest data into your account?
+**Status: Implemented (2026-12-03).** When a guest signs up or logs in, the app transfers their guest data into the account automatically (product decision 2026-12-03 — the sign-in itself is the transfer trigger; no import permission prompt). Guest sessions show a Sign in button in the app sidebar and public header instead of a Sign out button, so the transfer is one click away from inside the app. The honest result (written / skipped / replaced counts, or the failure reason with a retry) is shown as a notice card.
 
 Migration requirements:
 
-- Ask explicit permission.
+- Transfer automatically on the signed-out → signed-in transition.
 - Validate guest records.
 - Use deterministic document IDs based on guest record IDs.
 - Avoid duplicate records on retry.

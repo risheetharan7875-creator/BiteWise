@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
@@ -64,16 +65,19 @@ interface AuthContextValue {
   logout: () => Promise<{ error: string | null }>
   /** Clear guest data permanently */
   clearGuest: () => void
+  /** True while guest data is being transferred into the account. */
+  migrationRunning: boolean
   /**
-   * Guest data found at sign-in that can be imported into the account.
-   * Non-null only between a successful sign-in/sign-up and the user
-   * accepting or declining the migration prompt.
+   * Result of the automatic guest-to-account migration, shown as a
+   * notice card. Non-null from the moment the transfer finishes (the
+   * guest data is migrated automatically on sign-in/sign-up — no
+   * permission prompt) until it is dismissed or the user signs out.
    */
-  pendingMigration: GuestData | null
-  /** Import the pending guest data into the signed-in account. */
-  acceptMigration: () => Promise<MigrationSummary | null>
-  /** Decline the migration; the guest data stays in this browser. */
-  declineMigration: () => void
+  migrationResult: MigrationSummary | null
+  /** Re-run the migration after a failure (guest data was preserved). */
+  retryMigration: () => Promise<void>
+  /** Dismiss the migration result notice. */
+  dismissMigrationResult: () => void
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -94,9 +98,49 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [guestState, setGuestState] = useState(initialiseGuestState)
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(firebaseConfigured)
-  const [pendingMigration, setPendingMigration] = useState<GuestData | null>(
+  const [migrationRunning, setMigrationRunning] = useState(false)
+  const [migrationResult, setMigrationResult] = useState<MigrationSummary | null>(
     null,
   )
+  const previousUserRef = useRef<User | null>(null)
+
+  /**
+   * Transfer guest localStorage data into the signed-in account
+   * automatically (2026-12-03 product decision): the migration runs as
+   * soon as the user signs in or signs up — no permission prompt. The
+   * guest data is still cleared only after the migration service
+   * verified every destination document (LS-08); on failure it is
+   * preserved and the result notice offers a retry.
+   */
+  const migrateGuestData = useCallback(async (firebaseUser: User) => {
+    const data = readGuestData()
+    if (!data || summariseGuestRecords(data).total === 0) {
+      return
+    }
+    setMigrationRunning(true)
+    try {
+      const summary = await executeGuestMigration(firebaseUser, data)
+      if (summary.verified) {
+        clearGuestData()
+        setGuestState({ guest: false, data: null })
+      }
+      setMigrationResult(summary)
+    } catch (error) {
+      setMigrationResult({
+        status: 'error',
+        verified: false,
+        written: 0,
+        skipped: [],
+        replaced: [],
+        error:
+          error instanceof Error
+            ? error.message
+            : 'The import could not be completed. Please try again.',
+      })
+    } finally {
+      setMigrationRunning(false)
+    }
+  }, [])
 
   // Subscribe to Firebase auth state changes
   useEffect(() => {
@@ -105,17 +149,30 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
 
     const unsubscribe = subscribeToAuthChanges((firebaseUser) => {
+      const wasSignedIn = previousUserRef.current !== null
+      previousUserRef.current = firebaseUser
       setUser(firebaseUser)
       setLoading(false)
 
       // When a user signs in, exit guest mode view
       if (firebaseUser) {
         setGuestState({ guest: false, data: null })
+
+        // Auto-migrate guest data on the signed-out -> signed-in
+        // transition (sign-in, sign-up or a session restore after a
+        // reload; re-emissions for the same session do not re-trigger).
+        if (!wasSignedIn) {
+          void migrateGuestData(firebaseUser)
+        }
+      } else {
+        // Signed out (explicit sign-out or an expired session): drop
+        // any stale migration result.
+        setMigrationResult(null)
       }
     })
 
     return unsubscribe
-  }, [firebaseConfigured])
+  }, [firebaseConfigured, migrateGuestData])
 
   const enterGuestMode = useCallback(() => {
     const existing = readGuestData()
@@ -142,51 +199,39 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return data
   }, [])
 
-  /**
-   * Offer the guest-to-account migration after a successful sign-in or
-   * sign-up: guest localStorage data with at least one migratable record
-   * (ARCHITECTURE §15, PRD §11.4). The prompt itself asks for the
-   * explicit permission.
-   */
-  const maybeOfferMigration = useCallback(() => {
-    const data = readGuestData()
-    if (data && summariseGuestRecords(data).total > 0) {
-      setPendingMigration(data)
-    }
-  }, [])
-
   const signUp = useCallback(
     async (email: string, password: string, displayName: string) => {
       const result = await signUpWithEmail(email, password, displayName)
       if (result.success) {
+        // The auth-state subscription detects the sign-in transition
+        // and auto-migrates any guest data.
         exitGuestMode()
-        maybeOfferMigration()
       }
       return { error: result.error }
     },
-    [exitGuestMode, maybeOfferMigration],
+    [exitGuestMode],
   )
 
   const signIn = useCallback(
     async (email: string, password: string) => {
       const result = await signInWithEmail(email, password)
       if (result.success) {
+        // The auth-state subscription detects the sign-in transition
+        // and auto-migrates any guest data.
         exitGuestMode()
-        maybeOfferMigration()
       }
       return { error: result.error }
     },
-    [exitGuestMode, maybeOfferMigration],
+    [exitGuestMode],
   )
 
   const signInGoogle = useCallback(async () => {
     const result = await signInWithGoogle()
     if (result.success) {
       exitGuestMode()
-      maybeOfferMigration()
     }
     return { error: result.error }
-  }, [exitGuestMode, maybeOfferMigration])
+  }, [exitGuestMode])
 
   const resetPassword = useCallback(async (email: string) => {
     const result = await sendPasswordReset(email)
@@ -196,32 +241,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const logout = useCallback(async () => {
     // Clear guest session but preserve guest data for future return
     setGuestState({ guest: false, data: null })
-    setPendingMigration(null)
+    setMigrationResult(null)
     const result = await signOutUser()
     return { error: result.error }
   }, [])
 
-  /**
-   * Import the pending guest data. The guest localStorage is cleared
-   * only after the migration service verified every destination
-   * document (LS-08); on failure the data is preserved for a retry.
-   */
-  const acceptMigration = useCallback(async (): Promise<MigrationSummary | null> => {
-    if (!user || !pendingMigration) {
-      return null
+  /** Re-run the migration after a failure (guest data was preserved). */
+  const retryMigration = useCallback(async () => {
+    if (user) {
+      await migrateGuestData(user)
     }
-    const summary = await executeGuestMigration(user, pendingMigration)
-    if (summary.verified) {
-      clearGuestData()
-      setPendingMigration(null)
-    }
-    return summary
-  }, [user, pendingMigration])
+  }, [user, migrateGuestData])
 
-  const declineMigration = useCallback(() => {
-    // The guest data stays in this browser; the prompt can reappear on
-    // the next sign-in while the data exists.
-    setPendingMigration(null)
+  const dismissMigrationResult = useCallback(() => {
+    setMigrationResult(null)
   }, [])
 
   const clearGuest = useCallback(() => {
@@ -245,9 +278,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
       resetPassword,
       logout,
       clearGuest,
-      pendingMigration,
-      acceptMigration,
-      declineMigration,
+      migrationRunning,
+      migrationResult,
+      retryMigration,
+      dismissMigrationResult,
     }),
     [
       user,
@@ -263,9 +297,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
       resetPassword,
       logout,
       clearGuest,
-      pendingMigration,
-      acceptMigration,
-      declineMigration,
+      migrationRunning,
+      migrationResult,
+      retryMigration,
+      dismissMigrationResult,
     ],
   )
 

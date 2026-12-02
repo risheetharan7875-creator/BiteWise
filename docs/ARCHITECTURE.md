@@ -495,14 +495,12 @@ The client reads and writes Firestore directly. Cloudflare Pages Functions do no
 
 ## 15. Guest-to-account migration
 
-**Status: Implemented (2026-12-03).** Guest migration transfers supported local records into Firestore after explicit permission.
+**Status: Implemented (2026-12-03).** Guest migration transfers supported local records into Firestore automatically when the guest signs in or signs up (product decision 2026-12-03: no permission prompt — the sign-in itself is the transfer trigger; a result notice reports the honest outcome).
 
 ```mermaid
 flowchart TD
     A[Guest uses app and stores data locally] --> B[Guest signs up or logs in]
-    B --> C{User accepts migration prompt?}
-    C -->|No| D[Keep guest data and continue]
-    C -->|Yes| E[Validate guest records]
+    B --> E[Validate guest records]
     E --> F[Map records to Firestore paths with deterministic IDs]
     F --> G[Check for existing user records]
     G --> H[Write in safe batches]
@@ -513,7 +511,7 @@ flowchart TD
 
 Migration requirements:
 
-- Ask explicit permission.
+- Transfer automatically on the signed-out → signed-in transition (no permission prompt; guest sessions offer a Sign in button in the sidebar and public header instead of Sign out, so the transfer is one click away).
 - Use deterministic IDs based on guest record IDs.
 - Avoid duplicate records on retry.
 - Respect Firestore batch limits.
@@ -521,7 +519,7 @@ Migration requirements:
 - Clear local data only after verification.
 - Never silently overwrite existing user records.
 
-Implementation: `src/services/guest-migration-service.ts` (planning, execution and verification) plus the `GuestMigrationPrompt` card in the app shell, offered by the auth context after a successful sign-in or sign-up when guest data with migratable records exists. All 23 of its Vitest cases run offline against an in-memory Firestore; see the README's guest-migration section for the production verification record.
+Implementation: `src/services/guest-migration-service.ts` (planning, execution and verification) plus the `GuestMigrationResult` notice card in the app shell. The auth context triggers the migration from its Firebase auth-state subscription on the signed-out → signed-in transition whenever guest data with migratable records exists. All 30 of its Vitest cases run offline (19 service cases against an in-memory Firestore, 6 result-notice component cases, 5 auth-context wiring cases); see the README's guest-migration section for the production verification record.
 
 ## 16. Application routing
 
@@ -551,7 +549,7 @@ All routes must work when directly refreshed. Cloudflare Pages SPA fallback hand
 |---|---|
 | Layout | `AppShell`, sidebar, mobile navigation, header |
 | Common | `Card`, `Badge`, `Alert`, `EmptyState`, `LoadingState`, `ErrorState`, `Progress` |
-| Auth | Login form, signup form, migration prompt |
+| Auth | Login form, signup form, migration result notice |
 | Recipes | Ingredient selector, recipe card, recipe detail, nutrition breakdown |
 | Budget | Budget form, grocery list, expense row, spending chart |
 | Nutrition | Goal form, food log form, macro progress, trend chart |
