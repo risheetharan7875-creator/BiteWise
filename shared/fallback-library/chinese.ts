@@ -193,6 +193,7 @@ export const CHINESE_FALLBACK_RECIPES: FallbackRecipe[] = [
   {
     id: 'fallback-tomato-egg-drop-soup',
     title: 'Tomato and Egg Drop Soup',
+    onePot: true,
     description:
       'A soothing Chinese home soup: sweet tomato broth with silky egg ribbons. Fifteen minutes, one pot.',
     cuisine: 'chinese',

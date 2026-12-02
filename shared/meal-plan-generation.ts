@@ -258,8 +258,26 @@ function buildPlanFromGemini(
     request,
     days,
     recipes,
-    warnings: [],
+    warnings: buildAiEquipmentWarnings(request),
   })
+}
+
+/**
+ * Equipment constraints are deterministic for the library fallback but
+ * CANNOT be verified for AI output — the models carry no trusted equipment
+ * tags. Say so honestly instead of implying verification.
+ */
+function buildAiEquipmentWarnings(request: MealPlanGenerateRequest): string[] {
+  if (!request.equipment || request.equipment.length === 0) {
+    return []
+  }
+  const hasStove = request.equipment.includes('stove')
+  if (hasStove && request.equipment.length === 1) {
+    return []
+  }
+  return [
+    'These AI-generated recipes were asked to respect your equipment, but BiteWise cannot verify AI cooking methods. Check each recipe against the equipment you own.',
+  ]
 }
 
 /**
@@ -313,6 +331,8 @@ function buildPlanFromLibrary(
         request.cuisine,
         Number.MAX_SAFE_INTEGER,
         rotation,
+        undefined,
+        request.equipment,
       )
       if (!selection.recipe) {
         return null

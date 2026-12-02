@@ -18,6 +18,7 @@ export const INDIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
   {
     id: 'fallback-chicken-coconut-curry',
     title: 'Simple Chicken Coconut Curry',
+    onePot: true,
     description:
       'A gentle weeknight curry: chicken simmered with tomato, garlic and coconut milk. Warmer than takeaway, half the cost.',
     cuisine: 'indian',
@@ -49,6 +50,7 @@ export const INDIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
   {
     id: 'fallback-chana-masala',
     title: 'Chickpea Curry (Chana Masala)',
+    onePot: true,
     description:
       'Store-cupboard vegan curry: chickpeas in a punchy tomato-onion masala. Cheap protein that tastes better the next day.',
     cuisine: 'indian',
@@ -79,6 +81,7 @@ export const INDIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
   {
     id: 'fallback-palak-tofu',
     title: 'Spinach and Tofu Curry (Palak Paneer Style)',
+    onePot: true,
     description:
       'Tofu stands in for paneer in this iron-rich spinach curry — creamy without any cream.',
     cuisine: 'indian',
@@ -139,6 +142,7 @@ export const INDIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
   {
     id: 'fallback-aloo-baingan',
     title: 'Potato and Eggplant Curry (Aloo Baingan)',
+    onePot: true,
     description:
       'A homely dry curry of soft potato and eggplant with tomato and gentle spices — the kind that disappears fastest at dinner.',
     cuisine: 'indian',
@@ -169,6 +173,7 @@ export const INDIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
   {
     id: 'fallback-egg-curry',
     title: 'Egg Curry',
+    onePot: true,
     description:
       'Jammy eggs in a fragrant tomato-onion gravy. Two eggs each turn into a dinner that tastes like it took hours.',
     cuisine: 'indian',

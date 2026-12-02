@@ -322,6 +322,14 @@ export function buildMealPlanPrompt(request: MealPlanGenerateRequest): string {
   if (request.dietaryPreferences.length > 0) {
     parts.push(`Dietary preferences: ${request.dietaryPreferences.join(', ')}.`)
   }
+  if (request.equipment && request.equipment.length > 0) {
+    const labels = request.equipment
+      .map((item) => (item === 'stove' ? 'stove/hob' : item.replace(/-/g, ' ')))
+      .join(', ')
+    parts.push(
+      `STRICT EQUIPMENT REQUIREMENT: the user ONLY has a ${labels}. Every recipe must be cookable with nothing else — no oven, no blender and no other appliance.`,
+    )
+  }
   parts.push(
     `Return a pool of at most ${GEMINI_MEAL_PLAN_RECIPE_POOL_MAX} distinct recipes and then assign them to days.`,
     `Number days with a zero-based dayIndex: the first day is 0 and the last day is ${request.days - 1}.`,

@@ -7,7 +7,7 @@ Source of truth: BiteWise Master Prompt, `docs/PRD.md`, `docs/ARCHITECTURE.md`, 
 
 ## Implementation status
 
-- Firebase project `bitewise-b88f5` exists with Firestore; the app reads and writes `users/{uid}/recipes`, `users/{uid}/budgets`, `users/{uid}/expenses`, `users/{uid}/mealPlans`, `users/{uid}/groceryPrices` and `users/{uid}/cookingSessions` through the client SDK.
+- Firebase project `bitewise-b88f5` exists with Firestore; the app reads and writes `users/{uid}/recipes`, `users/{uid}/budgets`, `users/{uid}/expenses`, `users/{uid}/mealPlans`, `users/{uid}/groceryPrices` and `users/{uid}/cookingSessions` through the client SDK. The Phase 6 `users/{uid}/studentProfile/profile` document follows the same owner-only pattern.
 - `firestore.rules` is published with all Phase 4 rules, including `users/{uid}/groceryPrices`; signed-in price-override persistence was verified in production on 2026-12-02 (see §25).
 - The implemented recipe document shape differs from the original §15 plan (a flatter shape was chosen in Phase 2/3); §15 now documents the **implemented** shape, and the original richer plan is preserved as a forward-looking note.
 - Guest storage is versioned as `bitewise_guest_v1` with schema version `2`. Version 1 payloads are migrated on read by adding `groceryPriceOverrides`; v2 payloads written before grocery line price overrides existed gain an empty `groceryLinePriceOverrides` array. No data is discarded.
@@ -79,6 +79,7 @@ The dashboard reads from these same records. It must not create duplicate author
 | `users/{uid}/nutritionGoals/primary-goal` | One per user | Current nutrition targets and profile |
 | `users/{uid}/cookingSessions/{sessionId}` | Many | Cook With Me session state |
 | `users/{uid}/groceryPrices/{ingredientId}` | Many | User-edited price estimates per catalogue ingredient |
+| `users/{uid}/studentProfile/profile` | One per user | Student Survival Mode profile (Phase 6) |
 
 ### 3.2 Public reference collections (forward-looking)
 
@@ -904,6 +905,8 @@ Implemented and forward-looking queries:
 | Load daily food logs | `users/{uid}/foodLogs` | Range on `date` (ISO day, newest first) | Implemented |
 | Load nutrition history | `users/{uid}/foodLogs` | Range on `date`, newest first | Implemented |
 | Load nutrition goal | `users/{uid}/nutritionGoals` | Document `primary-goal`, newest first, limit 1 | Implemented |
+| Load student profile | `users/{uid}/studentProfile/profile` | Single document get | Implemented (Phase 6) |
+| Save student profile | `users/{uid}/studentProfile/profile` | Merge write (replaces the single profile) | Implemented (Phase 6) |
 | Delete food log | `users/{uid}/foodLogs/{foodLogId}` | Document delete | Implemented |
 | Save nutrition goal | `users/{uid}/nutritionGoals/primary-goal` | Merge write (replaces the single goal) | Implemented |
 | Search foods | `foodCatalog` | Prefix search on `nameLower`; no full-text search assumed | Planned |
@@ -1058,6 +1061,16 @@ Implemented shape (abridged):
   "foodLogs": [],
   "nutritionGoals": [],
   "cookingSessions": [],
+  "studentProfile": {
+    "preset": "standard",
+    "customWeeklyBudget": 50,
+    "equipment": ["stove", "rice-cooker"],
+    "experience": "beginner",
+    "maxCookTimeMinutes": 30,
+    "allergies": [],
+    "createdAt": "<iso-8601-timestamp>",
+    "updatedAt": "<iso-8601-timestamp>"
+  },
   "groceryPriceOverrides": [
     {
       "ingredientId": "chicken breast",
@@ -1108,6 +1121,7 @@ Migration requires explicit user permission.
 | `foodLogs` | `users/{uid}/foodLogs/{logId}` | `guest_<guestLogId>` | Skip if exists |
 | `nutritionGoals` | `users/{uid}/nutritionGoals/primary-goal` | Fixed `primary-goal` | Replaces the single goal document |
 | `cookingSessions` | `users/{uid}/cookingSessions/{sessionId}` | `guest_<guestSessionId>` | Skip if exists |
+| `studentProfile` | `users/{uid}/studentProfile/profile` | Fixed `profile` | Replaces the single profile document |
 
 Migration process:
 
@@ -1125,3 +1139,31 @@ Migration process:
 12. Show an honest result summary to the user.
 
 Unsupported or invalid guest records must be skipped or reported, not silently coerced.
+
+---
+
+## 32. Student survival profile schema (Phase 6)
+
+Path: `users/{uid}/studentProfile/profile` (single document, id fixed to `profile`)
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `id` | string | Yes | Always `profile` |
+| `ownerId` | string | Yes | Owning user's UID |
+| `preset` | string | Yes | `tight` (RM 30/week), `standard` (RM 50/week), `comfortable` (RM 75/week) or `custom` |
+| `customWeeklyBudget` | number | Yes | Weekly MYR amount used when `preset` is `custom` |
+| `equipment` | string[] | Yes | Valid `EquipmentId` values: `rice-cooker`, `microwave`, `stove`, `electric-kettle`, `air-fryer`, `pressure-cooker`. At least one entry |
+| `experience` | string | Yes | `beginner`, `some-experience` or `confident` |
+| `maxCookTimeMinutes` | number | Yes | One of 10, 20, 30, 45, 60 (prep + cook) |
+| `allergies` | string[] | Yes | Valid `AllergenId` values; reused by the meal-plan request |
+| `createdAt` | ISO-8601 string | Yes | First-save timestamp (preserved on replace) |
+| `updatedAt` | ISO-8601 string | Yes | Last-save timestamp |
+
+Guest storage: the optional `studentProfile` field of `bitewise_guest_v1` (schema version 2) — the shape matches this document field-for-field; older payloads simply have no field until the first save.
+
+Notes:
+
+- The profile is a LENS over existing data, never a second budget document: the weekly amount seeds the existing meal-plan generation request, and the budget overview reads the existing plan/expense documents.
+- `equipment` restricts suggestions deterministically. Untagged recipes default to requiring a stove; the fallback library carries trusted equipment tags on 11 dedicated appliance recipes.
+- Reads sanitise every field (`isEquipmentId`, allergen allowlist, numeric guards) so a corrupted or older payload can never produce invalid filters.
+

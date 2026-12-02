@@ -64,6 +64,21 @@ export type MeasureUnit =
   | 'tbsp'
   | 'tsp'
 
+/** Kitchen equipment identifiers used by Student Survival Mode (Phase 6). */
+export type EquipmentId =
+  | 'rice-cooker'
+  | 'microwave'
+  | 'stove'
+  | 'electric-kettle'
+  | 'air-fryer'
+  | 'pressure-cooker'
+
+/** Student budget presets (weekly MYR). `custom` uses a user-entered amount. */
+export type StudentBudgetPresetId = 'tight' | 'standard' | 'comfortable' | 'custom'
+
+/** Self-reported cooking experience for Student Survival Mode. */
+export type StudentExperienceLevel = 'beginner' | 'some-experience' | 'confident'
+
 /** Currency: only MYR is supported. */
 export type SupportedCurrency = 'MYR'
 
@@ -186,6 +201,13 @@ export interface MealPlanGenerateRequest {
   allergies: AllergenId[]
   mealsPerDay: number
   dietaryPreferences: DietaryPreferenceId[]
+  /**
+   * Kitchen equipment the user owns (Student Survival Mode). The
+   * deterministic library fallback only proposes recipes cookable with this
+   * equipment; AI-generated recipes receive the constraint in the prompt and
+   * an honest warning because they cannot be equipment-verified.
+   */
+  equipment?: EquipmentId[]
   /** Optional deterministic fallback rotation seed. */
   seed?: number
 }

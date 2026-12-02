@@ -128,6 +128,7 @@ export const WESTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
   {
     id: 'fallback-red-lentil-vegetable-soup',
     title: 'Red Lentil and Vegetable Soup',
+    onePot: true,
     description:
       'A thick, vegan one-pot soup that costs almost nothing and freezes perfectly — lentils, carrot, potato and tomato.',
     cuisine: 'western',
@@ -215,6 +216,7 @@ export const WESTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
   {
     id: 'fallback-hearty-beef-stew',
     title: 'Hearty Beef and Potato Stew',
+    onePot: true,
     description:
       'Beef simmered low and slow with potato, carrot and tomato until the gravy turns silky — weekend cooking that reheats even better.',
     cuisine: 'western',

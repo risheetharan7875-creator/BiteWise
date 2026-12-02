@@ -26,6 +26,7 @@ import type {
   MealPlanDocument,
   NutritionGoalDocument,
   RecipeDocument,
+  StudentProfileDocument,
   UserProfile,
 } from '@/types/firestore'
 
@@ -291,6 +292,26 @@ export async function saveUserCookingSession(
   const db = getFirebaseDb()
   const ref = doc(db, userSubcollectionPath(uid, 'cookingSessions'), session.id)
   await setDoc(ref, session, { merge: true })
+}
+
+/** Load the single student survival profile (Phase 6). */
+export async function loadUserStudentProfile(
+  uid: string,
+): Promise<StudentProfileDocument | null> {
+  const db = getFirebaseDb()
+  const ref = doc(db, userSubcollectionPath(uid, 'studentProfile'), 'profile')
+  const snapshot = await getDoc(ref)
+  return snapshot.exists() ? (snapshot.data() as StudentProfileDocument) : null
+}
+
+/** Create or replace the student survival profile. */
+export async function saveUserStudentProfile(
+  uid: string,
+  profile: StudentProfileDocument,
+): Promise<void> {
+  const db = getFirebaseDb()
+  const ref = doc(db, userSubcollectionPath(uid, 'studentProfile'), 'profile')
+  await setDoc(ref, profile, { merge: true })
 }
 
 /**

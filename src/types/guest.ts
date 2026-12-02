@@ -4,6 +4,7 @@
  */
 
 import type { NutritionProfileInput } from '@shared/nutrition-targets'
+import type { StudentProfile } from '@shared/student-mode'
 
 export const GUEST_STORAGE_KEY = 'bitewise_guest_v1'
 /** v2 adds Phase 4 grocery price overrides. v1 data is migrated on read. */
@@ -156,6 +157,15 @@ export interface GuestCookingSession {
   updatedAt: string
 }
 
+/**
+ * Student Survival Mode profile (Phase 6). Optional so older payloads stay
+ * valid; the shape matches StudentProfileDocument field-for-field.
+ */
+export interface GuestStudentProfile extends StudentProfile {
+  createdAt: string
+  updatedAt: string
+}
+
 /** Root guest storage structure. Version field enables safe migration. */
 export interface GuestData {
   version: number
@@ -169,4 +179,6 @@ export interface GuestData {
   cookingSessions: GuestCookingSession[]
   groceryPriceOverrides: GuestGroceryPriceOverride[]
   groceryLinePriceOverrides: GuestGroceryLinePrice[]
+  /** Phase 6 student profile (optional so older payloads stay valid). */
+  studentProfile?: GuestStudentProfile
 }

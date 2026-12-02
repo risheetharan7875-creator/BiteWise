@@ -1,6 +1,6 @@
 # BiteWise Security Checklist
 
-Status: **Written**. Phase 1–5 security controls (meal-plan generation API, budget/grocery logic, planner persistence, nutrition targets/food logs and dashboard aggregation) are **Implemented**; controls with direct Vitest coverage in the repository are marked **Verified**. Firestore rules are published, including the Phase 4 `groceryPrices` rule; Phase 5 required no new rules.  
+Status: **Written**. Phase 1–6 security controls (meal-plan generation API, budget/grocery logic, planner persistence, nutrition targets/food logs, dashboard aggregation and Student Survival Mode) are **Implemented**; controls with direct Vitest coverage in the repository are marked **Verified**. Firestore rules are published, including the Phase 4 `groceryPrices` rule; Phase 6 adds the `studentProfile` rule (see §10.3 — needs publishing in the Firebase Console).  
 Last reviewed: 2026-12-02  
 Source of truth: BiteWise Master Prompt, `docs/ARCHITECTURE.md`, `docs/AI_AGENT_RULES.md` and the current repository state.
 
@@ -226,6 +226,7 @@ The confirmed architecture does not require a Firebase service account. Service 
 |---|---|---|---|---|
 | `users/{uid}/**` | Only matching authenticated UID | Only matching authenticated UID | Dashboard | Verified (rules published, including Phase 4 `groceryPrices`) |
 | `users/{uid}/groceryPrices/{ingredientId}` | Only matching authenticated UID | Only matching authenticated UID | Budget | Verified (published; signed-in price-override persistence confirmed, 2026-12-02). The same rule path also covers user line prices for non-catalogue grocery items — the document id is the grocery line key |
+| `users/{uid}/studentProfile/profile` | Only matching authenticated UID | Only matching authenticated UID (create/update; delete denied) | Student survival mode | Implemented (Phase 6); rule added to `firestore.rules`, needs publishing in the Firebase Console |
 | `foodCatalog/{foodId}` | Public read if exposed through app | Client write denied | Dashboard | Not applicable (catalogues are bundled in `shared/`) |
 | `groceryCatalog/{itemId}` | Public read if exposed through app | Client write denied | Dashboard | Not applicable (catalogues are bundled in `shared/`) |
 
@@ -242,7 +243,7 @@ The confirmed architecture does not require a Firebase service account. Service 
 
 ### 10.3 Implemented rule pattern
 
-The rules below are implemented in `firestore.rules` and published (Phase 4 `groceryPrices` included, 2026-12-02).
+The rules below are implemented in `firestore.rules`. The Phase 4 `groceryPrices` rule is published (2026-12-02); the Phase 6 `studentProfile` rule must be published in the Firebase Console the same way before signed-in profile persistence works in production (guests are unaffected — they use localStorage).
 
 ```text
 rules_version = '2';
@@ -257,6 +258,11 @@ service cloud.firestore {
 
       match /groceryPrices/{ingredientId} {
         allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
+      }
+
+      match /studentProfile/{profileId} {
+        allow read, create, update: if request.auth != null && request.auth.uid == uid;
+        allow delete: if false;
       }
     }
 

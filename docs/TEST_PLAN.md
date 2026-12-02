@@ -1,6 +1,6 @@
 # BiteWise Test Plan
 
-Status: **Written**. Testing is **Implemented** for the automated suite. As of 2026-12-02, `npm run test` executes 262 Vitest tests across 24 suites and all pass; `npm run typecheck`, `npm run lint` and `npm run build` also pass. Browser E2E and Firebase emulator tests remain planned.  
+Status: **Written**. Testing is **Implemented** for the automated suite. As of 2026-12-02, `npm run test` executes 322 Vitest tests across 25 suites and all pass; `npm run typecheck`, `npm run lint` and `npm run build` also pass. Browser E2E and Firebase emulator tests remain planned.  
 Last reviewed: 2026-12-02  
 Source of truth: [PRD.md](./PRD.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [API_SPEC.md](./API_SPEC.md), [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md), [SECURITY_CHECKLIST.md](./SECURITY_CHECKLIST.md) and [AI_AGENT_RULES.md](./AI_AGENT_RULES.md).
 
@@ -35,6 +35,19 @@ Every case below remains a requirement or test specification. Words such as “e
 | Nutrition page behaviour | Empty states, portion preview, manual log submit, goal save, today summary with progress bars, duplicate recipe message |
 | Dashboard page behaviour | Empty states without charts, budget/spending/calorie/completion tiles from real records, over-budget warning, chart rendering, quick shortcuts |
 | Planner meal confirmation | "I ate this" only logs on click with correct payload, logged badge hides the button, manual logs do not count as confirmations |
+
+### Automated Phase 6 coverage (A — Student Survival Mode)
+
+| Area | Coverage |
+|---|---|
+| Student profile | Preset resolution (RM 30/50/75 + custom with rounding and floor), defaults, defensive copies into the generation request |
+| Equipment rules | Untagged recipes default to stove, empty tag list means no-cook, `isRecipeCookableWith` requires every item owned, `isEquipmentId` storage guard, human labels for all six appliances |
+| Time and friendliness | Prep+cook totals, max-time filter, beginner-friendly (≤7 steps and ≤30 min), batch-friendly (≥4 servings) |
+| Ranking | Hard filters (equipment, time, allergens), cost-dominant ordering, one-pot and batch boosts, experience-scaled step weight, title tie-break, reason strings |
+| Catalogue pricing | `studentCostPerServing` prices catalogue-only recipes, returns null for unknown ingredients (never artificially cheap) and non-positive servings, prices all 121 fallback recipes |
+| Fallback library | Equipment tags validated against the registry, at least two single-appliance recipes for every non-stove appliance, 15+ one-pot tags, 121-recipe composition |
+| Equipment-aware selection | `selectFallbackRecipe` never proposes recipes needing unselected equipment across 40 seeds, rice-cooker-only students get rice-cooker recipes, untagged (stove-default) recipes excluded for stove-less users, allergen + vegetarian + equipment filters compose |
+| Meal-plan generation | Fallback plans only contain equipment-compatible recipes, AI plans carry the honest "cannot verify AI cooking methods" warning, stove-only and no-equipment requests carry no equipment warning |
 
 ---
 
@@ -691,6 +704,8 @@ Targets are proposed for the MVP and are not measured results.
 | F4-T07 | Complete meal | No food log created |
 
 ### F5 — Student Survival Mode
+
+Implemented (Phase 6 A). Deterministic coverage in `src/test/shared-student-mode.test.ts`, `src/test/shared-fallback-recipes.test.ts` and `src/test/shared-meal-plan-generation.test.ts`.
 
 | ID | Test case | Expected result |
 |---|---|---|

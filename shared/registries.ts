@@ -9,6 +9,7 @@ import type {
   BudgetPeriod,
   CuisineId,
   DietaryPreferenceId,
+  EquipmentId,
   FitnessGoalId,
   MealSlot,
 } from './types'
@@ -17,6 +18,25 @@ export interface RegistryOption<T extends string> {
   id: T
   label: string
 }
+
+/** Kitchen equipment selectable in Student Survival Mode (Phase 6). */
+export const EQUIPMENT_OPTIONS: RegistryOption<EquipmentId>[] = [
+  { id: 'rice-cooker', label: 'Rice cooker' },
+  { id: 'microwave', label: 'Microwave' },
+  { id: 'stove', label: 'Stove / hob' },
+  { id: 'electric-kettle', label: 'Electric kettle' },
+  { id: 'air-fryer', label: 'Air fryer' },
+  { id: 'pressure-cooker', label: 'Pressure cooker' },
+]
+
+export const EQUIPMENT_IDS = [
+  'rice-cooker',
+  'microwave',
+  'stove',
+  'electric-kettle',
+  'air-fryer',
+  'pressure-cooker',
+] as const
 
 /** Major allergens relevant to Malaysian home cooking. */
 export const ALLERGENS: RegistryOption<AllergenId>[] = [

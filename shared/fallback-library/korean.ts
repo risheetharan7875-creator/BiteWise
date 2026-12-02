@@ -112,6 +112,7 @@ export const KOREAN_FALLBACK_RECIPES: FallbackRecipe[] = [
   {
     id: 'fallback-tofu-chili-stew',
     title: 'Soft Tofu Chili Stew (Sundubu Style)',
+    onePot: true,
     description:
       'Bubbling chili broth with spoon-soft tofu and a just-set egg stirred in at the table — Korean comfort in a pot.',
     cuisine: 'korean',
@@ -202,6 +203,7 @@ export const KOREAN_FALLBACK_RECIPES: FallbackRecipe[] = [
   {
     id: 'fallback-chicken-rice-porridge',
     title: 'Chicken Rice Porridge (Juk)',
+    onePot: true,
     description:
       'Rice simmered into a soft, silky porridge with shredded chicken and ginger — the Korean answer to feeling under the weather.',
     cuisine: 'korean',

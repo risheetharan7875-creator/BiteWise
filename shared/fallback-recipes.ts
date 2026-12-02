@@ -5,15 +5,16 @@
  * Every ingredient references the trusted catalogue by canonical name,
  * so allergens, nutrition and cost are derived from reference data.
  *
- * The library holds 100 hand-authored recipes: 12 originals in this file
- * plus 88 additions grouped by cuisine in `shared/fallback-library/`.
+ * The library holds 121 hand-authored recipes: 12 originals in this file,
+ * 99 cuisine additions and 10 equipment-specific student recipes in
+ * `shared/fallback-library/`.
  * Cuisine, diet and allergen coverage is enforced by
  * `src/test/shared-fallback-recipes.test.ts`.
  */
 
 import { checkAllergens } from './allergen-check'
 import { CUISINE_LABELS } from './registries'
-import type { AllergenId, CuisineId, DietaryPreferenceId } from './types'
+import type { AllergenId, CuisineId, DietaryPreferenceId, EquipmentId } from './types'
 import { CHINESE_FALLBACK_RECIPES } from './fallback-library/chinese'
 import { INDIAN_FALLBACK_RECIPES } from './fallback-library/indian'
 import { INDONESIAN_FALLBACK_RECIPES } from './fallback-library/indonesian'
@@ -24,6 +25,7 @@ import { MALAY_FALLBACK_RECIPES } from './fallback-library/malay'
 import { MALAYSIAN_FALLBACK_RECIPES } from './fallback-library/malaysian'
 import { MEXICAN_FALLBACK_RECIPES } from './fallback-library/mexican'
 import { MIDDLE_EASTERN_FALLBACK_RECIPES } from './fallback-library/middle-eastern'
+import { STUDENT_EQUIPMENT_RECIPES } from './fallback-library/student-equipment'
 import { THAI_FALLBACK_RECIPES } from './fallback-library/thai'
 import { WESTERN_FALLBACK_RECIPES } from './fallback-library/western'
 
@@ -44,6 +46,13 @@ export interface FallbackRecipe {
   prepTimeMinutes: number
   cookTimeMinutes: number
   baseServings: number
+  /**
+   * Trusted equipment tags (Phase 6). Missing means the recipe needs only a
+   * STOVE — the baseline of home cooking; `[]` means a no-cook recipe.
+   */
+  equipment?: EquipmentId[]
+  /** Hand-authored one-pot flag used by Student Survival Mode ranking. */
+  onePot?: boolean
 }
 
 export const FALLBACK_RECIPES: FallbackRecipe[] = [
@@ -312,6 +321,7 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
   {
     id: 'fallback-maggi-sayur',
     title: 'Veggie Instant Noodle Soup',
+    onePot: true,
     description:
       'Instant noodles upgraded with egg and green vegetables — the honest student survival dinner in 10 minutes.',
     cuisine: 'malaysian',
@@ -400,15 +410,17 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
   ...KOREAN_FALLBACK_RECIPES,
   ...WESTERN_FALLBACK_RECIPES,
   ...MIDDLE_EASTERN_FALLBACK_RECIPES,
+  ...STUDENT_EQUIPMENT_RECIPES,
 ]
 
 /**
  * Select a deterministic fallback recipe.
  *
- * Allergies and vegetarian/vegan preferences are HARD constraints.
- * Cuisine and cooking time are SOFT constraints: when nothing matches,
- * the constraint is relaxed with an explicit warning — never silently.
- * Returns null when no recipe can satisfy the hard constraints.
+ * Allergies, vegetarian/vegan preferences and (when provided) the user's
+ * equipment are HARD constraints. Cuisine and cooking time are SOFT
+ * constraints: when nothing matches, the constraint is relaxed with an
+ * explicit warning — never silently. Returns null when no recipe can
+ * satisfy the hard constraints.
  */
 export function selectFallbackRecipe(
   allergies: AllergenId[],
@@ -417,6 +429,7 @@ export function selectFallbackRecipe(
   maxCookingMinutes: number,
   seed: number,
   pool: FallbackRecipe[] = FALLBACK_RECIPES,
+  equipment?: EquipmentId[],
 ): { recipe: FallbackRecipe | null; warnings: string[] } {
   const warnings: string[] = []
 
@@ -432,6 +445,15 @@ export function selectFallbackRecipe(
     }
     if (dietaryPreferences.includes('vegan') && !recipe.dietTags.includes('vegan')) {
       return false
+    }
+    // Equipment is a hard requirement: never suggest a recipe whose methods
+    // need something the user does not own. Untagged recipes need a stove.
+    if (equipment !== undefined && equipment.length > 0) {
+      const required: EquipmentId[] =
+        recipe.equipment === undefined ? ['stove'] : recipe.equipment
+      if (!required.every((item) => equipment.includes(item))) {
+        return false
+      }
     }
     return true
   })

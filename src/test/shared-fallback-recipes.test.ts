@@ -7,7 +7,12 @@ import {
   type FallbackRecipe,
 } from '@shared/fallback-recipes'
 import { findIngredientMeta, INGREDIENTS } from '@shared/ingredient-data'
-import { ALLERGEN_IDS, DIETARY_PREFERENCE_IDS, CUISINE_IDS } from '@shared/registries'
+import {
+  ALLERGEN_IDS,
+  DIETARY_PREFERENCE_IDS,
+  CUISINE_IDS,
+  EQUIPMENT_IDS,
+} from '@shared/registries'
 import { convertToGrams } from '@shared/unit-conversion'
 
 /**
@@ -60,9 +65,9 @@ function ingredientsCarryingAllergen(
 }
 
 describe('fallback recipe library consistency', () => {
-  it('is a 100-recipe library (12 originals + 88 hand-authored additions)', () => {
-    expect(FALLBACK_RECIPES.length).toBeGreaterThanOrEqual(90)
-    expect(FALLBACK_RECIPES.length).toBeLessThanOrEqual(110)
+  it('is a 121-recipe library (12 originals + 99 cuisine additions + 10 student equipment recipes)', () => {
+    expect(FALLBACK_RECIPES.length).toBeGreaterThanOrEqual(110)
+    expect(FALLBACK_RECIPES.length).toBeLessThanOrEqual(130)
   })
 
   it('has unique recipe ids', () => {
@@ -209,6 +214,126 @@ describe('fallback recipe library coverage', () => {
     // Only a small residue of catalogue items (protein cuts, exotic herbs)
     // may stay unused by the hand-authored library.
     expect(unused.length).toBeLessThanOrEqual(12)
+  })
+})
+
+describe('fallback library — equipment and one-pot tags (Phase 6)', () => {
+  it('uses only valid equipment ids in equipment tags', () => {
+    for (const recipe of FALLBACK_RECIPES) {
+      if (recipe.equipment === undefined) {
+        continue
+      }
+      expect(Array.isArray(recipe.equipment), recipe.id).toBe(true)
+      for (const item of recipe.equipment) {
+        expect(EQUIPMENT_IDS, `${recipe.id}: ${item}`).toContain(item)
+      }
+    }
+  })
+
+  it('offers at least one recipe cookable with each appliance alone', () => {
+    // Every appliance except the stove needs a recipe tagged with ONLY that
+    // appliance, so a student owning just it still gets real suggestions.
+    for (const appliance of EQUIPMENT_IDS) {
+      if (appliance === 'stove') {
+        continue
+      }
+      const count = FALLBACK_RECIPES.filter(
+        (recipe) =>
+          recipe.equipment !== undefined &&
+          recipe.equipment.length === 1 &&
+          recipe.equipment[0] === appliance,
+      ).length
+      expect(count, `appliance ${appliance}`).toBeGreaterThanOrEqual(2)
+    }
+  })
+
+  it('tags at least fifteen one-pot recipes', () => {
+    const count = FALLBACK_RECIPES.filter((recipe) => recipe.onePot === true).length
+    expect(count).toBeGreaterThanOrEqual(15)
+  })
+})
+
+describe('selectFallbackRecipe — equipment constraint', () => {
+  it('never suggests a recipe whose equipment the user lacks', () => {
+    for (let seed = 0; seed < 40; seed += 1) {
+      const { recipe } = selectFallbackRecipe(
+        [],
+        [],
+        'any',
+        240,
+        seed,
+        undefined,
+        ['rice-cooker', 'microwave'],
+      )
+      expect(recipe, `seed ${seed}`).not.toBeNull()
+      if (recipe) {
+        const required = recipe.equipment ?? ['stove']
+        for (const item of required) {
+          expect(['rice-cooker', 'microwave'], `${recipe.id}: ${item}`).toContain(item)
+        }
+      }
+    }
+  })
+
+  it('suggests the rice cooker recipes to a rice-cooker-only student', () => {
+    const { recipe } = selectFallbackRecipe(
+      [],
+      [],
+      'any',
+      240,
+      0,
+      undefined,
+      ['rice-cooker'],
+    )
+    expect(recipe).not.toBeNull()
+    expect(recipe?.equipment).toEqual(['rice-cooker'])
+  })
+
+  it('excludes untagged (stove-default) recipes when the user has no stove', () => {
+    const selection = selectFallbackRecipe(
+      [],
+      [],
+      'any',
+      240,
+      0,
+      undefined,
+      ['rice-cooker', 'microwave', 'electric-kettle', 'air-fryer', 'pressure-cooker'],
+    )
+    // With all non-stove appliances available, the result must never be an
+    // untagged recipe (those default to requiring a stove).
+    expect(selection.recipe?.equipment).toBeDefined()
+  })
+
+  it('applies no equipment filtering when equipment is not provided', () => {
+    const { recipe } = selectFallbackRecipe([], [], 'any', 240, 0)
+    expect(recipe).not.toBeNull()
+  })
+
+  it('keeps allergen and equipment filters working together', () => {
+    for (let seed = 0; seed < 20; seed += 1) {
+      const { recipe } = selectFallbackRecipe(
+        ['egg', 'milk'],
+        ['vegetarian'],
+        'any',
+        240,
+        seed,
+        undefined,
+        ['air-fryer', 'microwave'],
+      )
+      expect(recipe, `seed ${seed}`).not.toBeNull()
+      if (recipe) {
+        const required = recipe.equipment ?? ['stove']
+        for (const item of required) {
+          expect(['air-fryer', 'microwave'], `${recipe.id}: ${item}`).toContain(item)
+        }
+        expect(recipe.dietTags).toContain('vegetarian')
+        for (const ingredient of recipe.ingredients) {
+          const allergens = findIngredientMeta(ingredient.name)?.allergens ?? []
+          expect(allergens, `${recipe.id}: ${ingredient.name}`).not.toContain('egg')
+          expect(allergens, `${recipe.id}: ${ingredient.name}`).not.toContain('milk')
+        }
+      }
+    }
   })
 })
 

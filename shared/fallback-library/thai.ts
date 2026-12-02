@@ -80,6 +80,7 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
   {
     id: 'fallback-tom-yum-prawn',
     title: 'Tom Yum Soup with Prawns',
+    onePot: true,
     description:
       'Hot and sour Thai soup with lemongrass, lime and plump prawns — clean, bright and restorative.',
     cuisine: 'thai',
@@ -109,6 +110,7 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
   {
     id: 'fallback-thai-tofu-coconut-curry',
     title: 'Thai-Style Coconut Vegetable Curry with Tofu',
+    onePot: true,
     description:
       'A gentle coconut curry with tofu, eggplant and peas, balanced with palm sugar and lime. Vegan and soothing.',
     cuisine: 'thai',
@@ -198,6 +200,7 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
   {
     id: 'fallback-tom-kha-chicken',
     title: 'Thai Coconut Chicken Soup (Tom Kha Style)',
+    onePot: true,
     description:
       'Coconut milk soup with chicken, lemongrass and lime — creamy, fragrant and milder than its tom yum cousin.',
     cuisine: 'thai',
@@ -228,6 +231,7 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
   {
     id: 'fallback-mackerel-red-curry',
     title: 'Mackerel Red Curry (Chu Chee Style)',
+    onePot: true,
     description:
       'Rich coconut curry with seared mackerel and long beans, finished with lime — a southern Thai fish classic.',
     cuisine: 'thai',
@@ -258,6 +262,7 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
   {
     id: 'fallback-massaman-tofu',
     title: 'Massaman-Style Tofu Curry',
+    onePot: true,
     description:
       'A mild, gently sweet potato-and-peanut coconut curry with tofu — Thai comfort food that happens to be vegan.',
     cuisine: 'thai',

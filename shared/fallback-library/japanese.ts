@@ -78,6 +78,7 @@ export const JAPANESE_FALLBACK_RECIPES: FallbackRecipe[] = [
   {
     id: 'fallback-japanese-chicken-curry',
     title: 'Japanese-Style Chicken Curry',
+    onePot: true,
     description:
       'Mild, thick, faintly sweet curry gravy over rice — the comforting taste of every Japanese home and station cafeteria.',
     cuisine: 'japanese',

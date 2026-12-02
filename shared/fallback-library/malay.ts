@@ -102,6 +102,7 @@ export const MALAY_FALLBACK_RECIPES: FallbackRecipe[] = [
   {
     id: 'fallback-sayur-lemak-lodeh',
     title: 'Vegetable Coconut Stew (Sayur Lemak Lodeh)',
+    onePot: true,
     description:
       'Mixed vegetables gently simmered in lightly spiced coconut milk. A one-pot vegan dish that pairs with anything.',
     cuisine: 'malay',
@@ -133,6 +134,7 @@ export const MALAY_FALLBACK_RECIPES: FallbackRecipe[] = [
   {
     id: 'fallback-ikan-asam-pedas',
     title: 'Sour Spicy Fish Stew (Ikan Asam Pedas)',
+    onePot: true,
     description:
       'Malay-style mackerel stew with chilies, turmeric and lime. Hot, sour and punchy — best mopped up with rice.',
     cuisine: 'malay',

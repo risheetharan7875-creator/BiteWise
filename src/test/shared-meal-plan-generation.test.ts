@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { generateMealPlan } from '@shared/meal-plan-generation'
+import { FALLBACK_RECIPES } from '@shared/fallback-recipes'
 import type { MealPlanGenerateRequest } from '@shared/types'
 
 const baseRequest: MealPlanGenerateRequest = {
@@ -341,5 +342,72 @@ describe('generateMealPlan — fallback path', () => {
 
     expect(body.plan.currency).toBe('MYR')
     expect(Number.isFinite(body.plan.estimatedWeeklyCost)).toBe(true)
+  })
+
+  it('only proposes equipment-compatible recipes to a stove-less student', async () => {
+    const outcome = await generateMealPlan(
+      { ...baseRequest, equipment: ['rice-cooker', 'microwave'] },
+      {},
+    )
+    const body = outcome.body as {
+      source: string
+      plan: { recipes: Array<{ recipeId: string }> }
+    }
+
+    expect(body.source).toBe('fallback')
+    expect(body.plan.recipes.length).toBeGreaterThan(0)
+    for (const recipe of body.plan.recipes) {
+      const libraryRecipe = FALLBACK_RECIPES.find((candidate) =>
+        recipe.recipeId.startsWith(`${candidate.id}-plan-`),
+      )
+      expect(libraryRecipe, recipe.recipeId).toBeDefined()
+      const required = libraryRecipe?.equipment ?? ['stove']
+      for (const item of required) {
+        expect(
+          ['rice-cooker', 'microwave'],
+          `${recipe.recipeId}: ${item}`,
+        ).toContain(item)
+      }
+    }
+  })
+})
+
+describe('generateMealPlan — equipment constraints (Phase 6)', () => {
+  it('warns honestly that AI recipes cannot be equipment-verified', async () => {
+    const outcome = await generateMealPlan(
+      { ...baseRequest, equipment: ['rice-cooker'] },
+      env,
+      { fetchImpl: () => Promise.resolve(geminiHttpOk(geminiPlanPayload())) },
+    )
+    const body = outcome.body as {
+      source: string
+      plan: { warnings: string[] }
+    }
+
+    expect(outcome.status).toBe(200)
+    expect(body.source).toBe('gemini')
+    expect(body.plan.warnings.join(' ')).toContain('cannot verify AI cooking methods')
+  })
+
+  it('adds no equipment warning for a stove-only student', async () => {
+    const outcome = await generateMealPlan(
+      { ...baseRequest, equipment: ['stove'] },
+      env,
+      { fetchImpl: () => Promise.resolve(geminiHttpOk(geminiPlanPayload())) },
+    )
+    const body = outcome.body as { plan: { warnings: string[] } }
+
+    expect(outcome.status).toBe(200)
+    expect(body.plan.warnings.join(' ')).not.toContain('equipment')
+  })
+
+  it('adds no equipment warning when no equipment was provided', async () => {
+    const outcome = await generateMealPlan(baseRequest, env, {
+      fetchImpl: () => Promise.resolve(geminiHttpOk(geminiPlanPayload())),
+    })
+    const body = outcome.body as { plan: { warnings: string[] } }
+
+    expect(outcome.status).toBe(200)
+    expect(body.plan.warnings.join(' ')).not.toContain('equipment')
   })
 })

@@ -12,6 +12,7 @@ import {
   COOKING_TIME_OPTIONS,
   CUISINE_IDS,
   DIETARY_PREFERENCE_IDS,
+  EQUIPMENT_IDS,
   FITNESS_GOAL_IDS,
   INGREDIENTS_MAX,
   INGREDIENTS_MIN,
@@ -121,6 +122,10 @@ export const mealPlanGenerateRequestSchema = z.object({
   dietaryPreferences: z
     .array(z.enum(DIETARY_PREFERENCE_IDS))
     .max(DIETARY_PREFERENCE_IDS.length, 'Too many dietary preferences selected.'),
+  equipment: z
+    .array(z.enum(EQUIPMENT_IDS))
+    .max(EQUIPMENT_IDS.length, 'Too many equipment items selected.')
+    .optional(),
   seed: z.number().int().min(0).max(100000).optional(),
 })
 

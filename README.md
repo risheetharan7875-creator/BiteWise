@@ -4,7 +4,7 @@
 
 BiteWise is a budget-aware meal planning and nutrition web application designed to turn ingredients people already have into affordable meals, plan a seven-day week, build grocery lists, record actual spending and monitor nutrition estimates in one connected place.
 
-> **Current status:** Phase 5 is implemented. The Nutrition Tracker and Progress Dashboard work end-to-end alongside the Phase 1–4 features: user nutrition profiles with Mifflin-St Jeor estimated calorie and macro targets, manual food logging from the trusted per-100 g reference catalogue with a portion calculator, logging from saved recipes, and an explicit "I ate this meal" confirmation in the planner — a planned meal is never logged automatically and the same date + slot + recipe cannot be logged twice. The dashboard aggregates budget, spending, meal completion and nutrition records with Recharts charts and honest empty states; no data is stored just for the dashboard. Guest data uses localStorage and registered users use Firestore (no new Firestore rules were required — `foodLogs` and `nutritionGoals` were already published). The app is deployed to Cloudflare Pages at `https://bitewise-7v0.pages.dev`. Phases 1 (frontend foundation), 2 (Firebase auth + guest mode), 3 (AI recipe generator) and 4 (Smart Budget Planner + Weekly Meal Planner) are complete. Phase 6 is scoped in the PRD (§25): Student Survival Mode, the guided Cook With Me flow (checkable ingredients, prev/next step navigation, measurement guide, cooking tips) and the user-driven ingredient substitution / recipe editor with user-picked roles.
+> **Current status:** Phase 6 A is implemented. Student Survival Mode works end-to-end: a student profile (budget preset RM 30/50/75 or custom, six-item kitchen equipment selection, cooking experience, maximum prep+cook time, allergies) persists for guests (`bitewise_guest_v1`) and registered users (`users/{uid}/studentProfile/profile`); suggestions are ranked from the saved recipes and the 121-recipe fallback library with deterministic equipment/time/allergen hard filters and cost-per-serving ranking (one-pot, batch-friendly and beginner-friendly boosts); "Generate my student week" reuses the existing meal-plan pipeline with the equipment constraint (library fallback is equipment-filtered; AI plans carry an honest "cannot verify AI cooking methods" warning); and a budget overview shows the weekly budget, plan estimate and recorded spending. The app is deployed to Cloudflare Pages at `https://bitewise-7v0.pages.dev`. Phases 1–5 are complete and production-verified. Phase 6 B (guided Cook With Me: checkable ingredients, prev/next step navigation, measurement guide, cooking tips) and C (user-driven ingredient substitution / recipe editor with user-picked roles) remain scoped in PRD §25.
 
 ---
 
@@ -68,7 +68,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Save / remove / regenerate recipes (guest + Firestore) | Implemented |
 | Add recipe to meal planner (next free dinner slot) | Implemented |
 | Cook With Me step checklist, timer and persistent sessions | Implemented |
-| Shared-logic, service and component tests | 119 tests passing at Phase 3 completion (280 total today: 170 after Phase 4, 29 added by the Groq rung, 63 added by Phase 5, 18 added by the fallback-library expansion) |
+| Shared-logic, service and component tests | 119 tests passing at Phase 3 completion (322 total today: 170 after Phase 4, 29 added by the Groq rung, 63 added by Phase 5, 18 added by the fallback-library expansion, 5 added by grocery line pricing, 37 added by Phase 6 A) |
 | Real Gemini call verified in production | Verified (2026-12-02, manual test on production URL) |
 | Signed-in persistence to Firestore verified | Verified (2026-12-02, save + reload on production URL) |
 
@@ -94,7 +94,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Grocery list built from the current week's plan | Implemented |
 | Actual purchase recording, purchased marking and purchase history | Implemented |
 | Cost per serving, weekly estimate and per-day nutrition estimates | Implemented |
-| Phase 4 unit tests (budget, grocery, meal-plan generation, planner persistence) | 170 Phase 4 tests plus 29 Groq-rung tests — 285 total passing across 24 suites after the fallback-library expansion and grocery line pricing |
+| Phase 4 unit tests (budget, grocery, meal-plan generation, planner persistence) | 170 Phase 4 tests plus 29 Groq-rung tests — 322 total passing across 25 suites after the fallback-library expansion, grocery line pricing and Phase 6 A |
 
 ### Phase 5 — Nutrition Tracker and Progress Dashboard (Complete)
 
@@ -132,7 +132,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Publish updated Firestore Security Rules (adds `groceryPrices`) | Done — published and production-verified (2026-12-02) |
 | Nutrition tracker (food logs, goals, Recharts dashboard) | Done — implemented in Phase 5 |
 | Dashboard aggregation | Done — implemented in Phase 5 |
-| Student Survival Mode | Planned |
+| Student Survival Mode | Done — implemented in Phase 6 A |
 | Playwright browser tests | Planned |
 
 ---
@@ -170,7 +170,7 @@ All routes render from a single SPA. The built `dist/_redirects` file provides t
 | `/budget` | Smart Budget Planner | **Implemented** |
 | `/nutrition` | Nutrition Tracker | **Implemented** |
 | `/meal-planner` | Weekly Meal Planner | **Implemented** |
-| `/student-mode` | Student Survival Mode placeholder | Foundation implemented |
+| `/student-mode` | Student survival profile, equipment-aware suggestions, student week generation, budget overview | Implemented (Phase 6 A) |
 | `/cook` | Cook With Me recipe picker | **Implemented** |
 | `/cook/:recipeId` | Cook With Me session (steps + timer) | **Implemented** |
 | `*` | Not found page | Foundation implemented |
@@ -231,7 +231,7 @@ SmartBite/
 │   │                              # meal-plan-api, budget-service, grocery-store,
 │   │                              # nutrition-service, cooking-session,
 │   │                              # firestore, guest-storage, auth
-│   ├── test/                      # Vitest suites (280 tests)
+│   ├── test/                      # Vitest suites (322 tests)
 │   ├── lib/                       # cn helper and brand constants
 │   └── types/                     # recipe, firestore, guest types
 ├── .env.example / .dev.vars.example
@@ -247,7 +247,7 @@ SmartBite/
 └── wrangler.toml                  # Cloudflare Pages build output config
 ```
 
-Import rule: the frontend may import only `shared/types.ts`, `shared/registries.ts`, `shared/ingredient-data.ts`, `shared/allergen-check.ts`, the pure Phase 4 modules `shared/budget.ts` and `shared/grocery.ts`, and the pure Phase 5 modules `shared/nutrition-targets.ts`, `shared/food-log.ts` and `shared/dashboard.ts`. Server-only modules (`gemini.ts`, `groq.ts`, `recipe-generation.ts`, `meal-plan-generation.ts`) are never imported by frontend code. Files in `shared/` never import React, Cloudflare or Firebase.
+Import rule: the frontend may import only `shared/types.ts`, `shared/registries.ts`, `shared/ingredient-data.ts`, `shared/allergen-check.ts`, the pure Phase 4 modules `shared/budget.ts` and `shared/grocery.ts`, the pure Phase 5 modules `shared/nutrition-targets.ts`, `shared/food-log.ts` and `shared/dashboard.ts`, and the pure Phase 6 module `shared/student-mode.ts` plus the pure labelled dataset `shared/fallback-recipes.ts` (used by the Student Survival Mode suggestions). Server-only modules (`gemini.ts`, `groq.ts`, `recipe-generation.ts`, `meal-plan-generation.ts`) are never imported by frontend code. Files in `shared/` never import React, Cloudflare or Firebase.
 
 ---
 
@@ -337,7 +337,7 @@ Executed on 2026-12-02 in this repository.
 |---|---|---|
 | `npm run typecheck` | Verified | No TypeScript errors across `src/`, `shared/` and `functions/` |
 | `npm run lint` | Verified | 0 ESLint errors (3 non-blocking warnings) |
-| `npm run test` | Verified | 280 Vitest tests passing across 24 suites (170 Phase 4 + 29 Groq rung + 63 Phase 5 + 18 fallback-library expansion) |
+| `npm run test` | Verified | 322 Vitest tests passing across 25 suites (170 Phase 4 + 29 Groq rung + 63 Phase 5 + 18 fallback-library expansion + 5 grocery line pricing + 37 Phase 6 A) |
 | `npm run build` | Verified | Vite build completed; `dist/index.html` created |
 | `dist/_redirects` | Verified | Contains `/* /index.html 200` |
 | Request validation | Verified | Zod schemas reject invalid dates, durations, budgets, servings, registries |
@@ -375,11 +375,17 @@ The built-in fallback library was expanded from 12 to 100 hand-authored recipes 
 
 Two follow-ups closed the last honest-warning gaps on the budget planner. First, unit conversion was hardened (grams/each/tbs/tblsp and plural forms such as "cloves"/"slices" now convert exactly; new AI prompts forbid "to taste"/"a pinch"), the not-in-catalogue warning now names the unknown items, and the 7 items reported from a live generated plan (`chicken pieces` as a chicken-thigh alias, `frozen roti canai`, `mung beans`, `palm sugar`, `sambal paste`, `shrimp paste`, `water`) were added to the trusted catalogue with USDA FDC/MyFCD-adapted nutrition, MYR price estimates and conservative allergen tags (sambal/belacan carry shellfish). Second, real users gained a self-service fix for any remaining non-catalogue item: unknown grocery rows now offer "Set your price" (a total MYR estimate for the listed quantity, scaled linearly if the plan quantity changes) plus "Mark purchased", with "Your price" labelling and persistence for guests (`groceryLinePriceOverrides` in `bitewise_guest_v1`) and signed-in users (the existing `users/{uid}/groceryPrices` rule path with the grocery line key as the document id — no new Firestore rules). All 285 tests, typecheck, lint and build pass. Production was verified on 2026-12-02 after the deployment of commit `7039ee1` (bundle `index-Cdb78m8a.js`): a temporary non-catalogue recipe ingredient ("Quail eggs", 6 pieces) added to the guest weekly plan appeared as "Not in catalogue / Unpriced" with the item-naming warning; entering RM 8.00 via "Set your price" immediately included it in the total (RM 102.83 → RM 110.83), cleared the warning, showed the "Your price" badge with the user source label, survived a page reload, and "Reset" restored the unpriced state and the warning. Zero console errors; the verification data was removed afterwards.
 
+### Student Survival Mode — Phase 6 A (2026-12-02)
+
+Student Survival Mode is implemented as a lens over the existing modules, never a parallel system. A new pure module `shared/student-mode.ts` holds the deterministic logic: budget presets (RM 30/50/75 weekly or custom), the six-item equipment registry, the stove default for untagged recipes, prep+cook time limits, beginner/batch friendliness rules, allergen-aware ranking (cost per serving dominant, one-pot and batch boosts, experience-scaled step weight) and catalogue-based cost estimation that returns null for unknown ingredients so nothing looks artificially cheap. The fallback library gained 11 equipment-specific hand-authored recipes (rice cooker, microwave, kettle, air fryer, pressure cooker — every non-stove appliance has at least two single-appliance recipes) plus `equipment`/`onePot` tags and 21 one-pot tags across existing cuisines, bringing the library to 121 recipes. `selectFallbackRecipe` treats equipment as a hard constraint; the Gemini and Groq meal-plan prompts state the equipment restriction; AI-generated plans carry the honest warning that BiteWise cannot verify AI cooking methods (no warning for stove-only or unrestricted users). The `/student-mode` page replaces the placeholder with the profile form (guest localStorage `studentProfile` and Firestore `users/{uid}/studentProfile/profile`, both sanitised on read), ranked suggestions from saved recipes and the library, "Generate my student week" through the existing meal-plan pipeline, and a budget overview from the existing plan/expense data. The `studentProfile` rule was added to `firestore.rules` and needs publishing in the Firebase Console for signed-in persistence (guests work immediately). 37 new deterministic Vitest cases cover the module, the library tags, the equipment-aware fallback selection and the honest AI warning (322 tests / 25 suites); typecheck, lint and build pass.
+
+Production verification: pending the deployment of this commit.
+
 ---
 
 ## Remaining configuration requirements
 
-1. ~~Publish Firestore Security Rules~~ — done (2026-12-02), including the Phase 4 `users/{uid}/groceryPrices` rule; signed-in price-override persistence verified in production.
+1. ~~Publish Firestore Security Rules~~ — done (2026-12-02), including the Phase 4 `users/{uid}/groceryPrices` rule; signed-in price-override persistence verified in production. **New for Phase 6 A:** the `users/{uid}/studentProfile/profile` rule has been added to `firestore.rules` and must be published in the Firebase Console (same process as `groceryPrices`) before signed-in student profile persistence works; guest mode is unaffected.
 2. ~~Verify the real Gemini generation on production~~ — done (2026-12-02).
 3. ~~Deploy the Phase 4 build to Cloudflare Pages and verify meal-plan generation and price overrides in production~~ — done (2026-12-02).
 4. Replace remaining placeholders with real feature logic only in approved later phases.

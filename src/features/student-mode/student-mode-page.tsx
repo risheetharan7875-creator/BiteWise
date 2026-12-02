@@ -1,19 +1,525 @@
-import { Calculator } from 'lucide-react'
+/**
+ * Student Survival Mode page (Phase 6, PRD §25.1).
+ *
+ * A LENS over the existing modules — never a parallel system:
+ * - the profile maps onto the existing meal-plan generation request;
+ * - suggestions are ranked from the user's saved recipes and the trusted
+ *   fallback library with deterministic equipment/time/allergen filters;
+ * - "Generate my student week" calls the existing planner pipeline;
+ * - the budget overview reads the existing plan, recipe and expense data.
+ */
 
-import { FeaturePlaceholder } from '@/components/common/feature-placeholder'
+import {
+  ChefHat,
+  Coins,
+  LoaderCircle,
+  Sparkles,
+  Timer,
+  Utensils,
+} from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+
+import { FALLBACK_RECIPES } from '@shared/fallback-recipes'
+import {
+  createDefaultStudentProfile,
+  rankStudentRecipes,
+  studentCostPerServing,
+  studentWeeklyBudget,
+  type StudentProfile,
+} from '@shared/student-mode'
+
+import { PageHeader } from '@/components/common/page-header'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { ROUTES } from '@/app/routes'
+import { useAuth } from '@/auth/auth-context'
+import {
+  loadStudentProfile,
+  saveStudentProfile,
+} from '@/services/student-profile-store'
+import { loadRecipes } from '@/services/recipe-store'
+import {
+  getWeekStart,
+  loadMealPlan,
+  saveGeneratedMealPlan,
+} from '@/services/meal-planner-service'
+import { loadExpenses } from '@/services/budget-service'
+import {
+  requestMealPlanGeneration,
+  type MealPlanGenerationInput,
+} from '@/services/meal-plan-api'
+import type { ExpenseDocument, MealPlanDocument } from '@/types/firestore'
+import type { RecipeRecord } from '@/types/recipe'
+
+import { StudentProfileForm } from './student-profile-form'
+
+interface SuggestionView {
+  key: string
+  title: string
+  description: string
+  costPerServing: number | null
+  totalMinutes: number
+  servings: number
+  reasons: string[]
+  recipeId: string | null
+  fromLibrary: boolean
+  score: number
+}
+
+function computePlanCost(
+  plan: MealPlanDocument | null,
+  recipes: RecipeRecord[],
+): number {
+  if (!plan) {
+    return 0
+  }
+  const byId = new Map(recipes.map((recipe) => [recipe.id, recipe]))
+  let total = 0
+  for (const day of plan.days) {
+    for (const meal of day.meals) {
+      const recipe = meal.recipeId ? byId.get(meal.recipeId) : null
+      if (!recipe) {
+        continue
+      }
+      const scale = meal.servings / (recipe.servings > 0 ? recipe.servings : 1)
+      total += recipe.estimatedCost * scale
+    }
+  }
+  return Math.round(total * 100) / 100
+}
+
+function sumWeekExpenses(
+  expenses: ExpenseDocument[],
+  weekStart: string,
+  weekEnd: string,
+): number {
+  let total = 0
+  for (const expense of expenses) {
+    if (expense.date >= weekStart && expense.date <= weekEnd) {
+      total += expense.amount
+    }
+  }
+  return Math.round(total * 100) / 100
+}
+
+function formatMyr(value: number): string {
+  return `RM ${value.toFixed(2)}`
+}
+
+const MAX_SUGGESTIONS = 6
 
 export default function StudentModePage() {
+  const { user, guestData, refreshGuestData } = useAuth()
+  const store = useMemo(() => ({ user, guestData }), [user, guestData])
+  const weekStart = getWeekStart(new Date())
+  const weekEnd = useMemo(() => {
+    const date = new Date(`${weekStart}T00:00:00Z`)
+    date.setUTCDate(date.getUTCDate() + 6)
+    return date.toISOString().slice(0, 10)
+  }, [weekStart])
+
+  const [profile, setProfile] = useState<StudentProfile | null>(null)
+  const [recipes, setRecipes] = useState<RecipeRecord[]>([])
+  const [plan, setPlan] = useState<MealPlanDocument | null>(null)
+  const [expenses, setExpenses] = useState<ExpenseDocument[]>([])
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [generating, setGenerating] = useState(false)
+  const [seed, setSeed] = useState(0)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [planWarnings, setPlanWarnings] = useState<string[]>([])
+
+  const refresh = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const [savedProfile, savedRecipes, savedPlan, savedExpenses] =
+        await Promise.all([
+          loadStudentProfile(store),
+          loadRecipes(store),
+          loadMealPlan(store, weekStart),
+          loadExpenses(store),
+        ])
+      setProfile(savedProfile ?? createDefaultStudentProfile())
+      setRecipes(savedRecipes)
+      setPlan(savedPlan)
+      setExpenses(savedExpenses)
+    } catch {
+      setError('Your student data could not be loaded. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }, [store, weekStart])
+
+  useEffect(() => {
+    const load = async () => {
+      await refresh()
+    }
+    void load()
+  }, [refresh])
+
+  const activeProfile = profile ?? createDefaultStudentProfile()
+
+  const suggestions = useMemo<SuggestionView[]>(() => {
+    if (loading) {
+      return []
+    }
+
+    const savedRanked = rankStudentRecipes(
+      recipes,
+      activeProfile,
+      (recipe) => recipe.costPerServing,
+      (recipe) => recipe.ingredients.map((ingredient) => ingredient.name),
+    ).map<SuggestionView>((suggestion) => ({
+      key: suggestion.recipe.id,
+      title: suggestion.recipe.title,
+      description: suggestion.recipe.description,
+      costPerServing: suggestion.recipe.costPerServing,
+      totalMinutes:
+        suggestion.recipe.prepTimeMinutes + suggestion.recipe.cookTimeMinutes,
+      servings: suggestion.recipe.servings,
+      reasons: suggestion.reasons,
+      recipeId: suggestion.recipe.id,
+      fromLibrary: false,
+      score: suggestion.score,
+    }))
+
+    const libraryRanked = rankStudentRecipes(
+      FALLBACK_RECIPES.map((recipe) => ({
+        ...recipe,
+        servings: recipe.baseServings,
+      })),
+      activeProfile,
+      (recipe) =>
+        studentCostPerServing(recipe.ingredients, recipe.baseServings) ??
+        Number.MAX_SAFE_INTEGER,
+      (recipe) => recipe.ingredients.map((ingredient) => ingredient.name),
+    ).map<SuggestionView>((suggestion) => ({
+      key: suggestion.recipe.id,
+      title: suggestion.recipe.title,
+      description: suggestion.recipe.description,
+      costPerServing:
+        studentCostPerServing(
+          suggestion.recipe.ingredients,
+          suggestion.recipe.baseServings,
+        ),
+      totalMinutes:
+        suggestion.recipe.prepTimeMinutes + suggestion.recipe.cookTimeMinutes,
+      servings: suggestion.recipe.baseServings,
+      reasons: suggestion.reasons,
+      recipeId: null,
+      fromLibrary: true,
+      score: suggestion.score,
+    }))
+
+    return [...savedRanked, ...libraryRanked]
+      .sort((a, b) => a.score - b.score)
+      .slice(0, MAX_SUGGESTIONS)
+  }, [recipes, activeProfile, loading])
+
+  const weeklyBudget = studentWeeklyBudget(activeProfile)
+  const planCost = computePlanCost(plan, recipes)
+  const spentThisWeek = sumWeekExpenses(expenses, weekStart, weekEnd)
+
+  const saveProfile = async (next: StudentProfile) => {
+    setSaving(true)
+    setError(null)
+    setNotice(null)
+    try {
+      await saveStudentProfile(store, next)
+      setProfile(next)
+      if (!user) {
+        refreshGuestData()
+      }
+      setNotice('Student profile saved.')
+    } catch {
+      setError('The student profile could not be saved. Please try again.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const generateStudentWeek = async () => {
+    setGenerating(true)
+    setError(null)
+    setNotice(null)
+    setPlanWarnings([])
+    try {
+      const input: MealPlanGenerationInput = {
+        startDate: weekStart,
+        days: 7,
+        budget: weeklyBudget,
+        servings: 2,
+        goal: 'budget_focused',
+        cuisine: 'any',
+        allergies: activeProfile.allergies,
+        mealsPerDay: 3,
+        dietaryPreferences: [],
+        equipment: activeProfile.equipment,
+        seed,
+      }
+      const result = await requestMealPlanGeneration(input, user)
+      if (!result.ok || !result.plan || !result.source || !result.generatedAt) {
+        setError(result.error ?? 'The student plan could not be generated.')
+        return
+      }
+      await saveGeneratedMealPlan(
+        store,
+        result.plan,
+        result.source,
+        result.generatedAt,
+        {
+          allergies: activeProfile.allergies,
+          dietaryPreferences: [],
+        },
+      )
+      setSeed((value) => value + 1)
+      setPlanWarnings(result.plan.warnings)
+      setNotice('Student plan generated and saved for this week.')
+      if (!user) {
+        refreshGuestData()
+      }
+      await refresh()
+    } catch {
+      setError(
+        'The student plan could not be saved after generation. Please try again.',
+      )
+    } finally {
+      setGenerating(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <section>
+        <PageHeader
+          title="Student survival mode"
+          description="Affordable, beginner-friendly meals that fit your equipment, budget and time."
+          badgeLabel="Live"
+        />
+        <Card>
+          <CardContent className="flex items-center gap-3 py-10 text-body-sm text-muted-foreground">
+            <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />
+            Loading your student profile…
+          </CardContent>
+        </Card>
+      </section>
+    )
+  }
+
   return (
-    <FeaturePlaceholder
-      title="Student survival mode"
-      description="Find affordable, beginner-friendly meals that fit your equipment."
-      icon={Calculator}
-      plannedItems={[
-        'Budget, equipment, experience and time filters',
-        'Deterministic exclusion of known allergens',
-        'Unknown ingredients treated as unsafe, not assumed safe',
-        'Simple presets designed for beginner cooks',
-      ]}
-    />
+    <section className="space-y-6">
+      <PageHeader
+        title="Student survival mode"
+        description="Affordable, beginner-friendly meals that fit your equipment, budget and time. Costs are BiteWise catalogue estimates in MYR — never live supermarket prices."
+        badgeLabel="Live"
+      />
+
+      {error ? (
+        <div
+          role="alert"
+          className="rounded-lg border border-danger/30 bg-danger-bg p-4 text-body-sm text-danger"
+        >
+          {error}
+        </div>
+      ) : null}
+      {notice ? (
+        <div
+          role="status"
+          className="rounded-lg border border-success/30 bg-success-bg p-4 text-body-sm text-success"
+        >
+          {notice}{' '}
+          <Link
+            to={ROUTES.mealPlanner}
+            className="font-medium underline underline-offset-2"
+          >
+            Open the weekly meal planner
+          </Link>
+        </div>
+      ) : null}
+      {planWarnings.length > 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-label">Plan warnings</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="list-disc space-y-1 pl-5 text-body-sm text-muted-foreground">
+              {planWarnings.map((warning) => (
+                <li key={warning}>{warning}</li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <StudentProfileForm
+        initial={activeProfile}
+        onSave={(next) => void saveProfile(next)}
+        isSaving={saving}
+      />
+
+      <Card>
+        <CardHeader className="gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Sparkles className="size-5 text-primary-600" aria-hidden="true" />
+                Your student week
+              </CardTitle>
+              <p className="mt-1 text-body-sm text-muted-foreground">
+                Generates a seven-day plan with the same trusted pipeline as
+                the meal planner, using your student budget, equipment,
+                allergies and time limit.
+              </p>
+            </div>
+            <Button
+              type="button"
+              onClick={() => void generateStudentWeek()}
+              disabled={generating}
+            >
+              {generating ? (
+                <LoaderCircle className="animate-spin" aria-hidden="true" />
+              ) : (
+                <Sparkles aria-hidden="true" />
+              )}
+              {generating ? 'Generating…' : 'Generate my student week'}
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <dl className="grid gap-4 sm:grid-cols-3">
+            <div className="rounded-md border border-border-soft bg-canvas p-4">
+              <dt className="flex items-center gap-2 text-label text-ink">
+                <Coins className="size-4 text-primary-600" aria-hidden="true" />
+                Weekly budget
+              </dt>
+              <dd className="mt-1 text-h2 font-bold text-ink">
+                {formatMyr(weeklyBudget)}
+              </dd>
+              <p className="mt-1 text-caption text-muted-foreground">
+                {activeProfile.preset === 'custom'
+                  ? 'Your custom amount'
+                  : 'Student preset estimate'}
+              </p>
+            </div>
+            <div className="rounded-md border border-border-soft bg-canvas p-4">
+              <dt className="flex items-center gap-2 text-label text-ink">
+                <Utensils className="size-4 text-primary-600" aria-hidden="true" />
+                Plan estimate this week
+              </dt>
+              <dd className="mt-1 text-h2 font-bold text-ink">
+                {plan ? formatMyr(planCost) : '—'}
+              </dd>
+              <p className="mt-1 text-caption text-muted-foreground">
+                {plan
+                  ? planCost <= weeklyBudget
+                    ? 'Within your weekly budget (estimate)'
+                    : 'Above your weekly budget (estimate)'
+                  : 'No plan saved for this week yet'}
+              </p>
+            </div>
+            <div className="rounded-md border border-border-soft bg-canvas p-4">
+              <dt className="flex items-center gap-2 text-label text-ink">
+                <Timer className="size-4 text-primary-600" aria-hidden="true" />
+                Recorded spending this week
+              </dt>
+              <dd className="mt-1 text-h2 font-bold text-ink">
+                {formatMyr(spentThisWeek)}
+              </dd>
+              <p className="mt-1 text-caption text-muted-foreground">
+                {`Spent of ${formatMyr(weeklyBudget)} · ${formatMyr(
+                  Math.max(0, weeklyBudget - spentThisWeek),
+                )} left (estimate)`}
+              </p>
+            </div>
+          </dl>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <ChefHat className="size-5 text-primary-600" aria-hidden="true" />
+            Suggested for you
+          </CardTitle>
+          <p className="text-body-sm text-muted-foreground">
+            Ranked by estimated cost per serving, then time and steps. Only
+            recipes you can cook with your equipment, within your time limit
+            and clear of your allergies. Library picks are saved into your
+            recipes when you generate a student week.
+          </p>
+        </CardHeader>
+        <CardContent>
+          {suggestions.length === 0 ? (
+            <p className="text-body-sm text-muted-foreground">
+              No recipes match your profile yet. Try adding equipment or
+              increasing your time limit.
+            </p>
+          ) : (
+            <ul className="space-y-3">
+              {suggestions.map((suggestion) => (
+                <li
+                  key={suggestion.key}
+                  className="rounded-md border border-border-soft bg-canvas p-4"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="text-label font-semibold text-ink">
+                        {suggestion.title}
+                      </h3>
+                      <p className="mt-1 text-body-sm text-muted-foreground">
+                        {suggestion.description}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <Badge variant="secondary">
+                        {suggestion.costPerServing !== null
+                          ? `${formatMyr(suggestion.costPerServing)} / serving`
+                          : 'Unpriced'}
+                      </Badge>
+                      <Badge variant="outline">
+                        {suggestion.totalMinutes} min ·{' '}
+                        {suggestion.servings} servings
+                      </Badge>
+                      {suggestion.fromLibrary ? (
+                        <Badge variant="info">BiteWise library</Badge>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    {suggestion.reasons
+                      .slice(2)
+                      .filter((reason) => reason !== 'beginner-friendly')
+                      .map((reason) => (
+                        <Badge key={reason} variant="success">
+                          {reason}
+                        </Badge>
+                      ))}
+                    {suggestion.reasons.includes('beginner-friendly') ? (
+                      <Badge variant="success">beginner-friendly</Badge>
+                    ) : null}
+                  </div>
+                  {suggestion.recipeId ? (
+                    <Link
+                      to={`${ROUTES.cookIndex}/${suggestion.recipeId}`}
+                      className="mt-3 inline-flex text-body-sm font-medium text-primary-600 hover:underline"
+                    >
+                      Cook this recipe
+                    </Link>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-4 text-caption text-muted-foreground">
+            Recipes without an equipment tag are assumed to need a stove —
+            BiteWise never invents appliance data.
+          </p>
+        </CardContent>
+      </Card>
+    </section>
   )
 }

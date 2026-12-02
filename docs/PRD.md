@@ -1,6 +1,6 @@
 # BiteWise Product Requirements Document
 
-Status: **Written**. Phases 1–5 capabilities (frontend foundation, authentication/guest mode, AI recipe generation, Smart Budget Planner, Weekly Meal Planner, Cook With Me, Nutrition Tracker and Progress Dashboard) are **Implemented**; Phase 6 (Student Survival Mode, the guided Cook With Me flow and ingredient substitution) is **Planned** and fully scoped in §25.  
+Status: **Written**. Phases 1–5 capabilities (frontend foundation, authentication/guest mode, AI recipe generation, Smart Budget Planner, Weekly Meal Planner, Cook With Me, Nutrition Tracker and Progress Dashboard) are **Implemented**; Phase 6 A (Student Survival Mode) is **Implemented**; Phase 6 B (guided Cook With Me flow) and Phase 6 C (ingredient substitution) are **Planned** and scoped in §25.  
 Last reviewed: 2026-12-02  
 Source of truth: BiteWise Master Prompt.  
 Implementation evidence: React + Vite + TypeScript application with 285 passing Vitest tests, Firebase Authentication, guest/Firestore persistence, Cloudflare Pages Functions for recipe and meal-plan generation, a 100-recipe labelled fallback library, a nutrition tracker with confirmed food logs, and a deployed production build at `https://bitewise-7v0.pages.dev`.
@@ -14,7 +14,7 @@ Implementation evidence: React + Vite + TypeScript application with 285 passing 
 | Cost constraint | Free-tier technologies only |
 | Primary market | Malaysia first, with international usability in mind |
 | Default currency | Malaysian Ringgit, MYR/RM |
-| Current status | Phases 1–5 implemented and deployed; Phase 6 scoped and planned (§25) |
+| Current status | Phases 1–5 implemented and deployed; Phase 6 A (Student Survival Mode) implemented; Phase 6 B/C scoped (§25) |
 
 ---
 
@@ -268,7 +268,7 @@ These features complete the experience and must be represented in the final prod
 
 | ID | Feature | Priority | Status |
 |---|---|---|---|
-| F5 | Student Survival Mode | Supporting | Planned — Phase 6 (§25.1) |
+| F5 | Student Survival Mode | Supporting | Implemented — Phase 6 A (§25.1) |
 | F6 | Cook With Me | Supporting | Implemented — guided-flow completion planned, Phase 6 (§25.2) |
 | F7 | Complete Progress Dashboard | Supporting | Implemented |
 
@@ -633,7 +633,7 @@ As a user planning my week, I want to place recipes into breakfast, lunch, dinne
 ### F5 — Student Survival Mode
 
 **Category:** Supporting feature  
-**Status:** Planned — fully scoped for Phase 6 (§25.1)
+**Status:** Implemented — delivered in Phase 6 A (§25.1); deterministic verification in TEST_PLAN
 
 #### Feature objective
 
@@ -1230,7 +1230,7 @@ All items in this section are **Deferred** unless explicitly added to a future M
 
 ## 25. Phase 6 — Student Survival Mode, guided cooking and ingredient substitution
 
-Status: **Planned**. Scoped on 2026-12-02 after Phases 1–5 shipped to production. This section is the committed Phase 6 scope; §24 remains deferred post-hackathon work.
+Status: **Partially implemented**. Scoped on 2026-12-02 after Phases 1–5 shipped to production. A (Student Survival Mode) is implemented and verified; B (guided Cook With Me flow) and C (recipe editor with user-picked roles) remain planned. This section is the committed Phase 6 scope; §24 remains deferred post-hackathon work.
 
 Phase 6 delivers three connected pieces:
 
@@ -1250,6 +1250,8 @@ Phase 6 delivers three connected pieces:
 ---
 
 ### 25.1 A — Student Survival Mode
+
+Status: **Implemented** (2026-12-02). Delivered as scoped below, with one deviation: the Firestore rule addition (`users/{uid}/studentProfile/profile`) reuses the owner-only pattern in `firestore.rules` and must be published in the Firebase Console (the published rules' recursive wildcard may already cover it; the explicit rule is the source of truth). The library grew to 121 recipes (11 equipment-specific additions, 21 one-pot tags) and the `MealPlanGenerateRequest` gained the `equipment` field with prompt and honest-warning handling.
 
 #### Feature objective
 
@@ -1302,7 +1304,7 @@ A recipe is only suggestible if every piece of equipment it requires is in the s
 
 | Item | Location | New Firestore rule? |
 |---|---|---|
-| Student profile | `users/{uid}/studentProfile/profile` · guest `GuestData.studentProfile` | **Yes — one new owner-only rule**, published from the Firebase Console exactly like the Phase 4 `groceryPrices` rule |
+| Student profile | `users/{uid}/studentProfile/profile` · guest `GuestData.studentProfile` | Explicit owner-only rule added to `firestore.rules` (publish in the Firebase Console, like Phase 4's `groceryPrices`) |
 | Recipe equipment tags | `recipes` documents (optional field) | No |
 | Student plan | existing `mealPlans` documents | No |
 | Student budget | existing `budgets` documents | No |

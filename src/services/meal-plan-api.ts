@@ -13,6 +13,7 @@ import type {
   AllergenId,
   CuisineId,
   DietaryPreferenceId,
+  EquipmentId,
   FitnessGoalId,
   GeneratedMealPlan,
   RecipeSource,
@@ -28,6 +29,8 @@ export interface MealPlanGenerationInput {
   allergies: AllergenId[]
   mealsPerDay: number
   dietaryPreferences: DietaryPreferenceId[]
+  /** Kitchen equipment the user owns (Student Survival Mode, Phase 6). */
+  equipment?: EquipmentId[]
   seed?: number
 }
 
@@ -190,6 +193,9 @@ export async function requestMealPlanGeneration(
         allergies: input.allergies,
         mealsPerDay: input.mealsPerDay,
         dietaryPreferences: input.dietaryPreferences,
+        ...(input.equipment && input.equipment.length > 0
+          ? { equipment: input.equipment }
+          : {}),
         ...(input.seed !== undefined ? { seed: input.seed } : {}),
       }),
     })

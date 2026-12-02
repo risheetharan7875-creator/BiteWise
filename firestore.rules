@@ -56,6 +56,12 @@ service cloud.firestore {
       match /groceryPrices/{ingredientId} {
         allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
       }
+
+      // Student survival profile — owned by user (Phase 6)
+      match /studentProfile/{profileId} {
+        allow read, create, update: if request.auth != null && request.auth.uid == uid;
+        allow delete: if false; // The profile is replaced, never deleted
+      }
     }
 
     // Global catalogue — read-only for authenticated users

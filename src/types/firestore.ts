@@ -146,3 +146,16 @@ export interface CookingSessionDocument extends BaseDocument {
   currentStepIndex: number
   completedSteps: number[]
 }
+
+/**
+ * Student Survival Mode profile stored at users/{uid}/studentProfile/profile
+ * (Phase 6). A single owner-only document; the id is always "profile".
+ */
+export interface StudentProfileDocument extends BaseDocument {
+  preset: 'tight' | 'standard' | 'comfortable' | 'custom'
+  customWeeklyBudget: number
+  equipment: string[]
+  experience: 'beginner' | 'some-experience' | 'confident'
+  maxCookTimeMinutes: number
+  allergies: string[]
+}
