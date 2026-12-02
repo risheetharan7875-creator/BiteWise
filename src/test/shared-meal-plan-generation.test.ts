@@ -63,7 +63,7 @@ function geminiHttpOk(payload: unknown): Response {
 describe('generateMealPlan — Gemini success path', () => {
   it('accepts a Gemini plan with 1-based dayIndex values by normalising them', async () => {
     const payload = geminiPlanPayload()
-    payload.days = payload.days.map((day: { dayIndex: number }) => ({
+    payload.days = payload.days.map((day) => ({
       ...day,
       dayIndex: day.dayIndex + 1,
     }))
