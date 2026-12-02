@@ -17,6 +17,7 @@ import {
   buildPrompt,
   geminiMealPlanSchema,
   geminiRecipeSchema,
+  normalizeMealPlanDayIndices,
   type GeminiFailureReason,
   type GeminiMealPlan,
   type GeminiRecipe,
@@ -65,6 +66,8 @@ const RECIPE_SYSTEM_PROMPT = [
   '"dietTags": string[], "ingredients": [{"name": string, "quantity": number, "unit": string}],',
   '"instructions": string[], "preparationTime": integer minutes,',
   '"cookingTime": integer minutes, "servings": integer}.',
+  '"instructions" MUST be a JSON ARRAY of separate step strings, for example',
+  '["Chop the onion.", "Fry the egg.", "Serve with rice."] — never one long string.',
   'Quantities must be realistic. Units must be simple (g, ml, piece, cup, tbsp, tsp).',
 ].join(' ')
 
@@ -79,8 +82,34 @@ const MEAL_PLAN_SYSTEM_PROMPT = [
   'Each recipe object has the shape {"recipeName", "description", "cuisine", "dietTags",',
   '"ingredients": [{"name", "quantity", "unit"}], "instructions", "preparationTime",',
   '"cookingTime", "servings"}. recipeIndex refers to the zero-based index in "recipes".',
+  '"dayIndex" is ZERO-BASED: the first day is 0 and the last day is days-1.',
+  '"instructions" in every recipe MUST be a JSON ARRAY of separate step strings,',
+  'for example ["Chop the onion.", "Fry the egg."] — never one long string.',
   'Quantities must be realistic. Units must be simple (g, ml, piece, cup, tbsp, tsp).',
 ].join(' ')
+
+/**
+ * Some models (observed with gpt-oss) serialise "instructions" as one
+ * newline- or number-delimited string instead of an array of steps. Split
+ * such strings into steps before schema validation so a usable recipe is
+ * not rejected for a formatting quirk.
+ */
+function coerceRecipeInstructions(value: unknown): unknown {
+  if (typeof value !== 'object' || value === null) {
+    return value
+  }
+  const record = value as Record<string, unknown>
+  if (typeof record.instructions === 'string') {
+    const steps = record.instructions
+      .replace(/\r/g, '\n')
+      .split(/\n+|\s+(?=\d+[.)]\s)/)
+      .map((step) => step.replace(/^\s*\d+[.)]\s*/, '').trim())
+      .filter((step) => step.length > 0)
+      .slice(0, 30)
+    record.instructions = steps
+  }
+  return value
+}
 
 /**
  * Call Groq chat completions with JSON mode for a single recipe.
@@ -195,7 +224,7 @@ export async function generateMealPlanWithGroq(
     return { ok: false, failureReason: mapStatusToFailure(response.status), debug: `http:${response.status}` }
   }
 
-  const plan = parseMealPlanText(text)
+  const plan = parseMealPlanText(text, request.days)
   return plan
 }
 
@@ -266,14 +295,14 @@ function parseRecipeText(text: string): GroqResult {
     return { ok: false, failureReason: 'invalid-json' }
   }
 
-  const recipe = geminiRecipeSchema.safeParse(parsedJson)
+  const recipe = geminiRecipeSchema.safeParse(coerceRecipeInstructions(parsedJson))
   if (!recipe.success) {
     return { ok: false, failureReason: 'schema-rejected' }
   }
   return { ok: true, recipe: recipe.data }
 }
 
-function parseMealPlanText(text: string): GroqMealPlanResult {
+function parseMealPlanText(text: string, days: number): GroqMealPlanResult {
   let parsedJson: unknown
   try {
     parsedJson = JSON.parse(stripFences(text))
@@ -283,6 +312,14 @@ function parseMealPlanText(text: string): GroqMealPlanResult {
       failureReason: 'invalid-json',
       debug: `snippet:${text.slice(0, 120)}`,
     }
+  }
+
+  if (typeof parsedJson === 'object' && parsedJson !== null) {
+    const record = parsedJson as { recipes?: unknown }
+    if (Array.isArray(record.recipes)) {
+      record.recipes = record.recipes.map((recipe) => coerceRecipeInstructions(recipe))
+    }
+    parsedJson = normalizeMealPlanDayIndices(parsedJson, days)
   }
 
   const plan = geminiMealPlanSchema.safeParse(parsedJson)

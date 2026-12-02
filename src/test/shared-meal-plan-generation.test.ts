@@ -61,6 +61,21 @@ function geminiHttpOk(payload: unknown): Response {
 }
 
 describe('generateMealPlan — Gemini success path', () => {
+  it('accepts a Gemini plan with 1-based dayIndex values by normalising them', async () => {
+    const payload = geminiPlanPayload()
+    payload.days = payload.days.map((day: { dayIndex: number }) => ({
+      ...day,
+      dayIndex: day.dayIndex + 1,
+    }))
+
+    const outcome = await generateMealPlan(baseRequest, env, {
+      fetchImpl: () => Promise.resolve(geminiHttpOk(payload)),
+    })
+
+    const body = outcome.body as { source: string }
+    expect(body.source).toBe('gemini')
+  })
+
   it('returns a seven-day plan with the requested slots', async () => {
     const outcome = await generateMealPlan(baseRequest, env, {
       fetchImpl: () => Promise.resolve(geminiHttpOk(geminiPlanPayload())),

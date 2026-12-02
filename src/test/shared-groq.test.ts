@@ -172,6 +172,24 @@ describe('generateRecipeWithGroq — responses', () => {
     expect(result.failureReason).toBe('schema-rejected')
   })
 
+  it('coerces instructions written as a single string into a step array', async () => {
+    const stringInstructions = {
+      ...recipePayload,
+      instructions: 'Beat the eggs.\n2. Fry the rice. 3. Combine and serve.',
+    }
+
+    const result = await generateRecipeWithGroq(recipeRequest, env, () =>
+      Promise.resolve(groqHttpOk(stringInstructions)),
+    )
+
+    expect(result.ok).toBe(true)
+    expect(result.recipe?.instructions).toEqual([
+      'Beat the eggs.',
+      'Fry the rice.',
+      'Combine and serve.',
+    ])
+  })
+
   it('fails with timeout when the request is aborted', async () => {
     const result = await generateRecipeWithGroq(recipeRequest, env, () => {
       const error = new Error('The operation was aborted')
@@ -233,6 +251,29 @@ describe('generateMealPlanWithGroq — responses', () => {
 
     expect(result.ok).toBe(false)
     expect(result.failureReason).toBe('schema-rejected')
+  })
+
+  it('normalises 1-based dayIndex values from the model', async () => {
+    const sevenDays = Array.from({ length: 7 }, (_, dayIndex) => ({
+      dayIndex,
+      meals: [
+        { slot: 'breakfast', recipeIndex: 0, servings: 2 },
+        { slot: 'lunch', recipeIndex: 0, servings: 2 },
+        { slot: 'dinner', recipeIndex: 0, servings: 2 },
+        { slot: 'snack', recipeIndex: 0, servings: 2 },
+      ],
+    }))
+    const oneBased = {
+      ...planPayload,
+      days: sevenDays.map((day) => ({ ...day, dayIndex: day.dayIndex + 1 })),
+    }
+
+    const result = await generateMealPlanWithGroq(mealPlanRequest, env, () =>
+      Promise.resolve(groqHttpOk(oneBased)),
+    )
+
+    expect(result.ok).toBe(true)
+    expect(result.plan?.days.map((day) => day.dayIndex)).toEqual([0, 1, 2, 3, 4, 5, 6])
   })
 
   it('fails with not-configured without calling fetch when the key is missing', async () => {

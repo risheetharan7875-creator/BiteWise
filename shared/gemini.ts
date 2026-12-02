@@ -324,11 +324,55 @@ export function buildMealPlanPrompt(request: MealPlanGenerateRequest): string {
   }
   parts.push(
     `Return a pool of at most ${GEMINI_MEAL_PLAN_RECIPE_POOL_MAX} distinct recipes and then assign them to days.`,
+    `Number days with a zero-based dayIndex: the first day is 0 and the last day is ${request.days - 1}.`,
     'Every day must list meals with slots in this order: breakfast, lunch, dinner, snack.',
     'Use simple units (g, ml, piece, cup, tbsp, tsp) and realistic quantities.',
-    'Recipe instructions must be numbered beginner-friendly steps.',
+    'Recipe instructions must be an array of numbered beginner-friendly steps.',
   )
   return parts.join(' ')
+}
+
+/**
+ * Shift purely 1-based dayIndex values down to the 0-based indices the
+ * schema expects. Models frequently number days 1..N despite the prompt.
+ * Anything that is not cleanly 1-based is left untouched — the strict
+ * schema and deterministic review then reject genuinely malformed plans.
+ */
+export function normalizeMealPlanDayIndices(parsed: unknown, days: number): unknown {
+  if (typeof parsed !== 'object' || parsed === null) {
+    return parsed
+  }
+  const record = parsed as { days?: unknown }
+  if (!Array.isArray(record.days) || record.days.length !== days) {
+    return parsed
+  }
+
+  const indices: number[] = []
+  for (const day of record.days) {
+    if (typeof day !== 'object' || day === null) {
+      return parsed
+    }
+    const index = (day as { dayIndex?: unknown }).dayIndex
+    if (typeof index !== 'number' || !Number.isInteger(index)) {
+      return parsed
+    }
+    indices.push(index)
+  }
+
+  const unique = new Set(indices)
+  if (unique.size !== indices.length) {
+    return parsed
+  }
+  const oneBased = indices.every((index) => index >= 1 && index <= days)
+  const zeroBased = indices.every((index) => index >= 0 && index < days)
+  if (oneBased && !zeroBased) {
+    record.days = record.days.map((day) => {
+      const copy = { ...(day as Record<string, unknown>) }
+      copy.dayIndex = (day as { dayIndex: number }).dayIndex - 1
+      return copy
+    })
+  }
+  return parsed
 }
 
 /**
@@ -473,7 +517,9 @@ export async function generateMealPlanWithGemini(
     return { ok: false, failureReason: 'invalid-json' }
   }
 
-  const plan = geminiMealPlanSchema.safeParse(parsedJson)
+  const plan = geminiMealPlanSchema.safeParse(
+    normalizeMealPlanDayIndices(parsedJson, request.days),
+  )
   if (!plan.success) {
     return {
       ok: false,
