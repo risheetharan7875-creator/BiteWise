@@ -42,7 +42,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Firestore indexes configuration | Written, not yet deployed |
 | Vitest test setup | Implemented |
 | Guest storage tests | 17 tests passing |
-| Firebase auth smoke tests (real account) | Not yet verified in production |
+| Firebase auth smoke tests (real account) | Verified in production (2026-12-02) |
 | Guest-to-account migration (real data) | Not yet verified in production |
 
 ### Phase 3 — AI Recipe Generator (Complete)
@@ -67,8 +67,9 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Save / remove / regenerate recipes (guest + Firestore) | Implemented |
 | Add recipe to meal planner (next free dinner slot) | Implemented |
 | Cook With Me step checklist, timer and persistent sessions | Implemented |
-| Shared-logic, service and component tests | 110 tests passing |
-| Real Gemini call verified in production | Pending post-deploy manual test |
+| Shared-logic, service and component tests | 119 tests passing |
+| Real Gemini call verified in production | Verified (2026-12-02, manual test on production URL) |
+| Signed-in persistence to Firestore verified | Verified (2026-12-02, save + reload on production URL) |
 
 ### Phase 4+ — Remaining
 
@@ -276,15 +277,17 @@ Executed on 2026-12-02 in this repository.
 | Nutrition/cost integrity | Verified | Computed from reference data; Gemini output never trusted for numbers |
 | Response shape | Verified | Client-side Zod rejects malformed success responses before display |
 | Guest persistence | Verified | Save/load/remove survives in localStorage across reloads in tests |
+| Token verification | Verified | 119 Vitest assertions (now including locally-signed JWT crypto tests) |
+| Production end-to-end | Verified | 2026-12-02: sign-in, real Gemini generation, fallback path, save, reload persistence, Firestore rules all confirmed on `bitewise-7v0.pages.dev` |
 
-Remaining manual verification (post-deploy): real Gemini call on the production URL, guest vs registered persistence on the live site, and Firestore Security Rules behaviour once published.
+All Phase 3 verification is complete. Guest-to-account migration with real data remains untested in production (Phase 2 feature, not yet exercised).
 
 ---
 
 ## Remaining configuration requirements
 
-1. **Publish Firestore Security Rules** (`firestore.rules`) and indexes (`firestore.indexes.json`) from the Firebase Console — private data is not protected until this is done.
-2. Verify the real Gemini generation on `https://bitewise-7v0.pages.dev` (the secret and model name are already configured in Cloudflare).
+1. ~~Publish Firestore Security Rules~~ — done (2026-12-02).
+2. ~~Verify the real Gemini generation on production~~ — done (2026-12-02).
 3. Replace remaining placeholders with real feature logic only in approved later phases.
 
 ---

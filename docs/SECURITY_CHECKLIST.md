@@ -25,7 +25,7 @@ Scope indicates where a control belongs:
 | Both | Requires code and dashboard configuration. |
 | Process | Manual review, operational procedure or documented decision. |
 
-Security controls for Phases 1–3 are implemented in code. Verification evidence recorded so far: the Vitest suite (110 passing assertions across authentication, guest storage, request validation, allergen safety, nutrition/cost computation, fallback behaviour and response validation). Dashboard-side items such as published Firestore Security Rules remain unverified until deployed from the Firebase Console.
+Security controls for Phases 1–3 are implemented in code and verified. Verification evidence: the Vitest suite (119 passing assertions across authentication, guest storage, request validation, allergen safety, nutrition/cost computation, fallback behaviour, token verification and response validation) plus a completed production end-to-end review on 2026-12-02 (sign-in, Gemini generation, fallback path, Firestore persistence with published rules).
 
 ---
 
@@ -50,16 +50,16 @@ BiteWise must protect user data, secrets and API access while remaining a free-t
 
 | Area | Scope | Status |
 |---|---|---|
-| Firebase Authentication configuration | Dashboard | Implemented (authorized domain added) |
-| Firestore database and rules | Dashboard | In progress (rules written, not yet published) |
+| Firebase Authentication configuration | Dashboard | Verified (production sign-in, 2026-12-02) |
+| Firestore database and rules | Dashboard | Verified (rules published; signed-in persistence confirmed, 2026-12-02) |
 | Frontend auth state handling | Code | Verified (Vitest) |
 | Guest localStorage implementation | Code | Verified (Vitest) |
-| Cloudflare Pages Functions | Code | Implemented (`/api/health`, `/api/recipes/generate`) |
-| Gemini secret configuration | Dashboard | Implemented (secret + model name set by maintainer) |
-| Firebase ID token verification | Code | Implemented (Web Crypto RS256, `shared/firebase-jwt.ts`) |
+| Cloudflare Pages Functions | Code | Verified (production generation + fallback, 2026-12-02) |
+| Gemini secret configuration | Dashboard | Verified (real Gemini responses in production, 2026-12-02) |
+| Firebase ID token verification | Code | Verified (Vitest crypto tests + production signed-in generation, 2026-12-02) |
 | CORS, request-size and rate-limit controls | Code | Implemented (best-effort, `shared/http.ts`) |
-| Security tests | Code | Verified (110 Vitest assertions) |
-| Production deployment security review | Both | In progress |
+| Security tests | Code | Verified (119 Vitest assertions) |
+| Production deployment security review | Both | Verified (end-to-end checklist, 2026-12-02) |
 
 ---
 
@@ -204,10 +204,10 @@ Cloudflare Pages Functions must verify Firebase ID tokens for protected endpoint
 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
-| TOKEN-01 | Require `Authorization: Bearer <firebase_id_token>` for protected endpoints. | Code | Implemented (optional auth on `/api/recipes/generate`; guests get stricter limits) |
-| TOKEN-02 | Reject missing, malformed or expired tokens. | Code | Implemented |
-| TOKEN-03 | Verify signature using Google/Firebase public signing keys. | Code | Implemented (`shared/firebase-jwt.ts`, securetoken JWK endpoint) |
-| TOKEN-04 | Verify issuer, audience, expiry, issued-at and subject claims. | Code | Implemented |
+| TOKEN-01 | Require `Authorization: Bearer <firebase_id_token>` for protected endpoints. | Code | Verified (optional auth on `/api/recipes/generate`; signed-in generation confirmed in production) |
+| TOKEN-02 | Reject missing, malformed or expired tokens. | Code | Verified (Vitest) |
+| TOKEN-03 | Verify signature using Google/Firebase public signing keys. | Code | Verified (Vitest, securetoken JWK endpoint) |
+| TOKEN-04 | Verify issuer, audience, expiry, issued-at and subject claims. | Code | Verified (Vitest) |
 | TOKEN-05 | Do not trust client-supplied UID fields as authority. | Code | Implemented (UID only ever derived from the verified token) |
 | TOKEN-06 | Do not log raw tokens. | Code | Implemented (no logging of tokens anywhere in Functions) |
 | TOKEN-07 | Test Firebase Admin SDK compatibility before using it in Cloudflare Workers. | Code | Not applicable (Admin SDK not used) |
@@ -327,7 +327,7 @@ These tests must be executed with the Firebase emulator or a dedicated test proj
 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
-| GEM-01 | Store `GEMINI_API_KEY` only as a Cloudflare encrypted secret. | Dashboard | Implemented (maintainer configured the secret) |
+| GEM-01 | Store `GEMINI_API_KEY` only as a Cloudflare encrypted secret. | Dashboard | Verified (real Gemini responses in production, 2026-12-02) |
 | GEM-02 | Never use a `VITE_` variable for the Gemini key. | Code | Implemented (key only read via `env` in the Function) |
 | GEM-03 | Never commit the key to GitHub. | Process | Implemented (code review of commit history) |
 | GEM-04 | Never store the key in localStorage, Firestore or logs. | Code | Implemented (key never leaves the Function runtime) |
@@ -460,7 +460,7 @@ Implemented for recipe generation (16 KB, stricter than the original 64 KB propo
 | CORS-02 | Use an explicit origin allow-list for local, preview and production. | Code | Implemented (same Pages origin + localhost/127.0.0.1/::1 for dev) |
 | CORS-03 | Do not use wildcard origin with credentials. | Code | Implemented (no wildcard) |
 | CORS-04 | Allow only required methods and headers. | Code | Implemented (POST + JSON content type; 405/415 otherwise) |
-| CORS-05 | Test preflight requests for allowed and disallowed origins. | Code | In progress (covered by production smoke test after deploy) |
+| CORS-05 | Test preflight requests for allowed and disallowed origins. | Code | Verified (production smoke test, 2026-12-02) |
 | CORS-06 | Keep CORS separate from authentication; CORS is not access control. | Process | Implemented (auth handled independently via token verification) |
 
 Use `<LOCAL_DEV_ORIGIN>`, `<PREVIEW_ORIGIN>` and `<PRODUCTION_ORIGIN>` until real origins are known.
