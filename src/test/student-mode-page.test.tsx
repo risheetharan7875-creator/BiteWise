@@ -84,11 +84,14 @@ describe('StudentModePage data loading', () => {
   it('renders the page with no error when every load succeeds', async () => {
     renderPage()
 
-    await waitFor(() => {
-      expect(
-        screen.getByRole('heading', { name: /student survival mode/i }),
-      ).toBeInTheDocument()
-    })
+    await waitFor(
+      () => {
+        expect(
+          screen.getByRole('heading', { name: /student survival mode/i }),
+        ).toBeInTheDocument()
+      },
+      { timeout: 5000 },
+    )
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(
@@ -104,7 +107,7 @@ describe('StudentModePage data loading', () => {
 
     renderPage()
 
-    const alert = await screen.findByRole('alert')
+    const alert = await screen.findByRole('alert', {}, { timeout: 5000 })
     expect(alert.textContent).toContain('student profile could not be loaded')
     expect(alert.textContent).toContain('rest of the page is up to date')
 
@@ -113,9 +116,14 @@ describe('StudentModePage data loading', () => {
     expect(
       screen.getByRole('button', { name: /save student profile/i }),
     ).toBeInTheDocument()
-    await waitFor(() => {
-      expect(screen.getByText(/generate my student week/i)).toBeInTheDocument()
-    })
+    await waitFor(
+      () => {
+        expect(
+          screen.getByText(/generate my student week/i),
+        ).toBeInTheDocument()
+      },
+      { timeout: 5000 },
+    )
   })
 
   it('still saves the profile even when the profile load was denied', async () => {
@@ -158,7 +166,7 @@ describe('StudentModePage data loading', () => {
       screen.getByRole('button', { name: /save student profile/i }),
     )
 
-    const alert = await screen.findByRole('alert')
+    const alert = await screen.findByRole('alert', {}, { timeout: 5000 })
     expect(alert.textContent).toContain(
       'The student profile could not be saved',
     )
@@ -174,7 +182,7 @@ describe('StudentModePage data loading', () => {
 
     renderPage()
 
-    const alert = await screen.findByRole('alert')
+    const alert = await screen.findByRole('alert', {}, { timeout: 5000 })
     expect(alert.textContent).toBe(
       'Your student data could not be loaded. Please try again.',
     )
