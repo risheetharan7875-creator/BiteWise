@@ -338,7 +338,7 @@ These tests must be executed with the Firebase emulator or a dedicated test proj
 | GEM-03 | Never commit the key to GitHub. | Process | Implemented (code review of commit history) |
 | GEM-04 | Never store the key in localStorage, Firestore or logs. | Code | Implemented (key never leaves the Function runtime) |
 | GEM-05 | Configure a separate secret value for each environment that needs AI. | Dashboard | In progress (single production Pages project) |
-| GEM-06 | Use a configurable model name such as `<GEMINI_MODEL_NAME>`. | Dashboard | Implemented (`GEMINI_MODEL_NAME` set, default `gemini-2.0-flash`) |
+| GEM-06 | Use a configurable model name such as `<GEMINI_MODEL_NAME>`. | Dashboard | Implemented (`GEMINI_MODEL_NAME` optional, default `gemini-3.5-flash-lite` — free tier ~500 requests/day) |
 | GEM-07 | Rotate the key if exposure is suspected. | Process | Not started (contingency) |
 | GEM-08 | Verify absence from the production frontend bundle. | Code | Implemented (verified: no `VITE_` Gemini variables; Gemini code not importable from `src/`) |
 

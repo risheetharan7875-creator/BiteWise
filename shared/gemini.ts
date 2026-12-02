@@ -20,7 +20,12 @@ export interface GeminiEnv {
   GEMINI_MODEL_NAME?: string
 }
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-2.0-flash'
+/**
+ * Free-tier-friendly default: Flash-Lite models allow ~500 requests/day on
+ * the Gemini API free tier versus ~20/day for full Flash models, and are
+ * well suited to structured recipe/meal-plan generation.
+ */
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite'
 const GEMINI_ENDPOINT_BASE = 'https://generativelanguage.googleapis.com/v1beta/models'
 export const GEMINI_TIMEOUT_MS = 12_000
 
