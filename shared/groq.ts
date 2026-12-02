@@ -209,6 +209,9 @@ export async function generateMealPlanWithGroq(
           },
         ],
         temperature: 0.6,
+        // Explicit generous completion budget: the default cap truncates
+        // long meal-plan JSON mid-string (observed in production).
+        max_tokens: 6000,
         // JSON mode is deliberately NOT used for meal plans: with long
         // structured outputs the small model intermittently fails Groq's
         // own json_validate check, which returns HTTP 400 before we can
