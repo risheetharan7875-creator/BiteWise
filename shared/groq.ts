@@ -209,7 +209,10 @@ export async function generateMealPlanWithGroq(
           },
         ],
         temperature: 0.6,
-        response_format: { type: 'json_object' },
+        // JSON mode is deliberately NOT used for meal plans: with long
+        // structured outputs the small model intermittently fails Groq's
+        // own json_validate check, which returns HTTP 400 before we can
+        // parse (and salvage) the text ourselves.
         reasoning_effort: 'low',
       }),
       signal: controller.signal,
