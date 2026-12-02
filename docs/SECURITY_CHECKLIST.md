@@ -1,6 +1,6 @@
 # BiteWise Security Checklist
 
-Status: **Written**. Phase 4 security controls for the meal-plan generation API, budget/grocery logic and planner persistence are **Implemented**; controls with direct Vitest coverage in the repository are marked **Verified**. Firestore rules are published for Phase 3; the Phase 4 `groceryPrices` rule must be republished.  
+Status: **Written**. Phase 4 security controls for the meal-plan generation API, budget/grocery logic and planner persistence are **Implemented**; controls with direct Vitest coverage in the repository are marked **Verified**. Firestore rules are published, including the Phase 4 `groceryPrices` rule, and signed-in price-override persistence is verified in production.  
 Last reviewed: 2026-12-02  
 Source of truth: BiteWise Master Prompt, `docs/ARCHITECTURE.md`, `docs/AI_AGENT_RULES.md` and the current repository state.
 
@@ -51,7 +51,7 @@ BiteWise must protect user data, secrets and API access while remaining a free-t
 | Area | Scope | Status |
 |---|---|---|
 | Firebase Authentication configuration | Dashboard | Verified (production sign-in, 2026-12-02) |
-| Firestore database and rules | Dashboard | Verified for Phase 3 (published, signed-in persistence confirmed); Phase 4 `groceryPrices` rule must be republished |
+| Firestore database and rules | Dashboard | Verified (Phase 3 + Phase 4 `groceryPrices` published; signed-in persistence and price overrides confirmed, 2026-12-02) |
 | Frontend auth state handling | Code | Verified (Vitest) |
 | Guest localStorage implementation | Code | Verified (Vitest, schema v2 migration) |
 | Cloudflare Pages Functions | Code | Verified (production recipe generation + fallback, 2026-12-02; meal-plan endpoint production-verified 2026-12-02 with labelled fallback, validation and error paths) |
@@ -224,8 +224,8 @@ The confirmed architecture does not require a Firebase service account. Service 
 
 | Path | Read | Write | Scope | Status |
 |---|---|---|---|---|
-| `users/{uid}/**` | Only matching authenticated UID | Only matching authenticated UID | Dashboard | Verified (Phase 3 rules published; Phase 4 block must be republished) |
-| `users/{uid}/groceryPrices/{ingredientId}` | Only matching authenticated UID | Only matching authenticated UID | Budget | Implemented — republish required |
+| `users/{uid}/**` | Only matching authenticated UID | Only matching authenticated UID | Dashboard | Verified (rules published, including Phase 4 `groceryPrices`) |
+| `users/{uid}/groceryPrices/{ingredientId}` | Only matching authenticated UID | Only matching authenticated UID | Budget | Verified (published; signed-in price-override persistence confirmed, 2026-12-02) |
 | `foodCatalog/{foodId}` | Public read if exposed through app | Client write denied | Dashboard | Not applicable (catalogues are bundled in `shared/`) |
 | `groceryCatalog/{itemId}` | Public read if exposed through app | Client write denied | Dashboard | Not applicable (catalogues are bundled in `shared/`) |
 
@@ -234,7 +234,7 @@ The confirmed architecture does not require a Firebase service account. Service 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
 | FS-01 | Require `request.auth != null` for all private records. | Dashboard | Implemented (published Phase 3 rules) |
-| FS-02 | Require `request.auth.uid == uid` for every private document and subcollection. | Dashboard | Implemented (published Phase 3 rules; Phase 4 republish pending) |
+| FS-02 | Require `request.auth.uid == uid` for every private document and subcollection. | Dashboard | Verified (all rules published, including Phase 4) |
 | FS-03 | Deny client writes to reference catalogues. | Dashboard | Implemented |
 | FS-04 | Avoid rules that rely on client-supplied owner fields. | Dashboard | Implemented |
 | FS-05 | Publish rules only to the correct Firebase project. | Dashboard | Verified (published to `bitewise-b88f5`) |
@@ -242,7 +242,7 @@ The confirmed architecture does not require a Firebase service account. Service 
 
 ### 10.3 Implemented rule pattern
 
-The rules below are implemented in `firestore.rules`; the Phase 4 `groceryPrices` block must be republished.
+The rules below are implemented in `firestore.rules` and published (Phase 4 `groceryPrices` included, 2026-12-02).
 
 ```text
 rules_version = '2';
@@ -275,7 +275,7 @@ service cloud.firestore {
 
 ### 10.4 Specific unauthorised-access tests
 
-These tests must be executed with the Firebase emulator or a dedicated test project. Never use production user data.
+These tests must be executed with the Firebase emulator or a dedicated test project. Never use production user data. Owner-path access (including `groceryPrices` writes by the signed-in owner) was verified in production on 2026-12-02; cross-user denial remains to be exercised in the emulator.
 
 | Test ID | Test description | Expected result | Status |
 |---|---|---|---|

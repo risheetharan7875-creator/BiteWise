@@ -1,6 +1,6 @@
 # BiteWise Database Schema
 
-Status: **Written**. The recipe, budget, expense, meal-plan, grocery-price and cooking-session document shapes are **Implemented** in application code (`src/types/firestore.ts`, `src/types/guest.ts`) and exercised by Vitest. The Firestore database itself is created; Security Rules are published for the Phase 3 collections, and the Phase 4 `groceryPrices` rule is written but must be republished from the Firebase Console.  
+Status: **Written**. The recipe, budget, expense, meal-plan, grocery-price and cooking-session document shapes are **Implemented** in application code (`src/types/firestore.ts`, `src/types/guest.ts`) and exercised by Vitest. The Firestore database itself is created; Security Rules are published, including the Phase 4 `groceryPrices` rule, and signed-in price-override persistence was verified in production on 2026-12-02.  
 Last reviewed: 2026-12-02  
 Database: Cloud Firestore on the Firebase Spark plan.  
 Source of truth: BiteWise Master Prompt, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/API_SPEC.md` and `docs/SECURITY_CHECKLIST.md`.
@@ -8,7 +8,7 @@ Source of truth: BiteWise Master Prompt, `docs/PRD.md`, `docs/ARCHITECTURE.md`, 
 ## Implementation status
 
 - Firebase project `bitewise-b88f5` exists with Firestore; the app reads and writes `users/{uid}/recipes`, `users/{uid}/budgets`, `users/{uid}/expenses`, `users/{uid}/mealPlans`, `users/{uid}/groceryPrices` and `users/{uid}/cookingSessions` through the client SDK.
-- `firestore.rules` is written and published for Phase 3; the Phase 4 `users/{uid}/groceryPrices` rule is written and **must be republished** before price overrides work for registered users in production (see §25).
+- `firestore.rules` is published with all Phase 4 rules, including `users/{uid}/groceryPrices`; signed-in price-override persistence was verified in production on 2026-12-02 (see §25).
 - The implemented recipe document shape differs from the original §15 plan (a flatter shape was chosen in Phase 2/3); §15 now documents the **implemented** shape, and the original richer plan is preserved as a forward-looking note.
 - Guest storage is versioned as `bitewise_guest_v1` with schema version `2`. Version 1 payloads are migrated on read by adding `groceryPriceOverrides`; no data is discarded.
 - The implemented meal plan stores day/slot assignments inline in the plan document rather than in a nested `meals` subcollection. This keeps a week read to one document and matches the Phase 4 planner.
@@ -811,7 +811,7 @@ Guest users store the same shape in `GuestData.groceryPriceOverrides`. Resetting
 
 ## 25. Firestore Security Rules
 
-The following is the implemented rule pattern. Phase 3 rules are published; the Phase 4 `groceryPrices` block must be republished from the Firebase Console.
+The following is the implemented and published rule pattern (Phase 3 + Phase 4, verified in production on 2026-12-02).
 
 ```text
 rules_version = '2';

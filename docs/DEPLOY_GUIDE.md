@@ -217,7 +217,9 @@ groceryCatalog/{itemId}
 
 ## 10. Firestore Security Rules deployment
 
-Planned rule files:
+Status: **Published**. The Phase 3 + Phase 4 rules (including `users/{uid}/groceryPrices`) were published from the Firebase Console on 2026-12-02, and signed-in price-override persistence was verified in production. The CLI steps below are an alternative for future updates.
+
+Rule files:
 
 ```text
 firebase.json

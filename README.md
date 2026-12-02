@@ -38,7 +38,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Guest profile, recipes, budgets, expenses, meal plans, food logs, nutrition goals, cooking sessions | Implemented |
 | Guest-to-account migration service | Implemented |
 | Firestore service layer | Implemented |
-| Firestore Security Rules | Published for Phase 3; Phase 4 `groceryPrices` rule must be republished |
+| Firestore Security Rules | Published (Phase 3 + Phase 4 `groceryPrices`, verified 2026-12-02) |
 | Firestore indexes configuration | Single-field indexes are automatic; composite indexes not yet required |
 | Vitest test setup | Implemented |
 | Guest storage tests | 17 tests passing |
@@ -97,7 +97,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 
 | Area | Status |
 |---|---|
-| Publish updated Firestore Security Rules (adds `groceryPrices`) | Rules written, awaiting manual deploy |
+| Publish updated Firestore Security Rules (adds `groceryPrices`) | Done — published and production-verified (2026-12-02) |
 | Nutrition tracker (food logs, goals, Recharts dashboard) | Planned |
 | Student Survival Mode | Planned |
 | Dashboard aggregation | Planned |
@@ -312,15 +312,15 @@ Executed on 2026-12-02 in this repository.
 | Token verification | Verified | Locally-signed JWT crypto tests plus production checks |
 | Production end-to-end | Verified | 2026-12-02: sign-in, Gemini recipe generation, fallback, save, reload and Firestore rules confirmed |
 
-All Phase 4 local verification is complete, and the build was committed (commit `1e232db`), pushed to `main` and verified on the production deployment on 2026-12-02: all routes serve the Phase 4 asset, `/api/health` returns `ok`, `POST /api/meal-plans/generate` returns a validated labelled fallback plan with correct cost/nutrition/warnings, and 400/405/415 error paths behave per contract. During the production check the Gemini API was quota-limited, so both generation endpoints served the designed fallback path; real Gemini production evidence is recorded from the Phase 3 review. Guest-to-account migration with real data remains untested in production (Phase 2 feature, not yet exercised).
+All Phase 4 local verification is complete, and the build was committed (commit `1e232db`), pushed to `main` and verified on the production deployment on 2026-12-02: all routes serve the Phase 4 asset, `/api/health` returns `ok`, `POST /api/meal-plans/generate` returns a validated labelled fallback plan with correct cost/nutrition/warnings, and 400/405/415 error paths behave per contract. The Phase 4 `groceryPrices` Firestore rule was published and signed-in price-override persistence was verified in production on 2026-12-02. During the production check the Gemini API was quota-limited, so both generation endpoints served the designed fallback path; real Gemini production evidence is recorded from the Phase 3 review. Guest-to-account migration with real data remains untested in production (Phase 2 feature, not yet exercised).
 
 ---
 
 ## Remaining configuration requirements
 
-1. ~~Publish Firestore Security Rules~~ — done (2026-12-02); **republish after Phase 4** so the new `users/{uid}/groceryPrices` rule is live.
+1. ~~Publish Firestore Security Rules~~ — done (2026-12-02), including the Phase 4 `users/{uid}/groceryPrices` rule; signed-in price-override persistence verified in production.
 2. ~~Verify the real Gemini generation on production~~ — done (2026-12-02).
-3. Deploy the Phase 4 build to Cloudflare Pages and verify meal-plan generation and price overrides in production.
+3. ~~Deploy the Phase 4 build to Cloudflare Pages and verify meal-plan generation and price overrides in production~~ — done (2026-12-02).
 4. Replace remaining placeholders with real feature logic only in approved later phases.
 
 ---
