@@ -298,8 +298,6 @@ export interface GeminiMealPlanResult {
   ok: boolean
   plan?: GeminiMealPlan
   failureReason?: GeminiFailureReason
-  /** Temporary diagnostic detail for production debugging. */
-  debug?: string
 }
 
 const MEAL_SLOT_ENUM: MealSlot[] = ['breakfast', 'lunch', 'dinner', 'snack']
@@ -492,21 +490,10 @@ export async function generateMealPlanWithGemini(
     return { ok: false, failureReason: 'http-429' }
   }
   if (response.status >= 500) {
-    return {
-      ok: false,
-      failureReason: 'http-5xx',
-      debug: `http:${response.status} body:${await response
-        .text()
-        .then((t) => t.slice(0, 200))
-        .catch(() => '-')}`,
-    }
+    return { ok: false, failureReason: 'http-5xx' }
   }
   if (!response.ok) {
-    return {
-      ok: false,
-      failureReason: 'invalid-json',
-      debug: `http:${response.status}`,
-    }
+    return { ok: false, failureReason: 'invalid-json' }
   }
 
   let payload: unknown
@@ -532,14 +519,7 @@ export async function generateMealPlanWithGemini(
     normalizeMealPlanDayIndices(parsedJson, request.days),
   )
   if (!plan.success) {
-    return {
-      ok: false,
-      failureReason: 'schema-rejected',
-      debug: plan.error.issues
-        .slice(0, 3)
-        .map((issue) => `${issue.path.join('.')}:${issue.message}`)
-        .join(' | '),
-    }
+    return { ok: false, failureReason: 'schema-rejected' }
   }
 
   return { ok: true, plan: plan.data }

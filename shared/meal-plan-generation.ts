@@ -88,8 +88,6 @@ export async function generateMealPlan(
 
   const gemini = await generateMealPlanWithGemini(request, env, fetchImpl)
 
-  let groqFailure: string = 'not-tried'
-  let groqDebug = '-'
   let geminiReview: PlanReview | null = null
 
   if (gemini.ok && gemini.plan) {
@@ -131,10 +129,6 @@ export async function generateMealPlan(
           now,
         )
       }
-      groqFailure = `review-rejected:${review.reason ?? '-'}`
-    } else {
-      groqFailure = groq.failureReason ?? 'unknown'
-      groqDebug = groq.debug ?? '-'
     }
   }
 
@@ -149,15 +143,10 @@ export async function generateMealPlan(
 
   if (gemini.failureReason === 'timeout') {
     fallback.warnings.unshift(
-      `The AI service took too long, so a BiteWise library plan was used instead. [diagnostic gemini=${gemini.failureReason} groq=${groqFailure}]`,
+      'The AI service took too long, so a BiteWise library plan was used instead.',
     )
   } else {
-    const geminiStatus = gemini.ok
-      ? `review-rejected (${geminiReview?.reason ?? '-'})`
-      : `${gemini.failureReason} (${gemini.debug ?? '-'})`
-    fallback.warnings.unshift(
-      `${GEMINI_FALLBACK_WARNING} [diagnostic gemini=${geminiStatus} groq=${groqFailure} (${groqDebug})]`,
-    )
+    fallback.warnings.unshift(GEMINI_FALLBACK_WARNING)
   }
 
   return successResponse(fallback, 'fallback', now)

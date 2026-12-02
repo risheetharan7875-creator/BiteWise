@@ -47,15 +47,11 @@ export type GroqResult = {
   ok: boolean
   recipe?: GeminiRecipe
   failureReason?: GroqFailureReason
-  /** Temporary diagnostic detail for production debugging. */
-  debug?: string
 }
 export type GroqMealPlanResult = {
   ok: boolean
   plan?: GeminiMealPlan
   failureReason?: GroqFailureReason
-  /** Temporary diagnostic detail for production debugging. */
-  debug?: string
 }
 
 /** System prompt describing the exact JSON contract for a single recipe. */
@@ -253,14 +249,9 @@ export async function generateMealPlanWithGroq(
 
   const text = await extractText(response)
   if (text === null) {
-    const bodySnippet = await response
-      .text()
-      .then((t) => t.slice(0, 200))
-      .catch(() => '-')
     return {
       ok: false,
       failureReason: mapStatusToFailure(response.status),
-      debug: `http:${response.status} body:${bodySnippet}`,
     }
   }
 
@@ -347,11 +338,7 @@ function parseMealPlanText(text: string, days: number): GroqMealPlanResult {
   try {
     parsedJson = JSON.parse(stripFences(text))
   } catch {
-    return {
-      ok: false,
-      failureReason: 'invalid-json',
-      debug: `snippet:${text.slice(0, 120)}`,
-    }
+    return { ok: false, failureReason: 'invalid-json' }
   }
 
   if (typeof parsedJson === 'object' && parsedJson !== null) {
@@ -364,14 +351,7 @@ function parseMealPlanText(text: string, days: number): GroqMealPlanResult {
 
   const plan = geminiMealPlanSchema.safeParse(parsedJson)
   if (!plan.success) {
-    return {
-      ok: false,
-      failureReason: 'schema-rejected',
-      debug: plan.error.issues
-        .slice(0, 3)
-        .map((issue) => `${issue.path.join('.')}:${issue.message}`)
-        .join(' | '),
-    }
+    return { ok: false, failureReason: 'schema-rejected' }
   }
   return { ok: true, plan: plan.data }
 }
