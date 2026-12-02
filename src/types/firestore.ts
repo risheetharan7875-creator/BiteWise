@@ -163,8 +163,8 @@ export interface CookingSessionDocument extends BaseDocument {
 }
 
 /**
- * Student Survival Mode profile stored at users/{uid}/studentProfile/profile
- * (Phase 6). A single owner-only document; the id is always "profile".
+ * Student Survival Mode profile stored at users/{uid}/profile/student
+ * (Phase 6). A single owner-only document; the id is always "student".
  */
 export interface StudentProfileDocument extends BaseDocument {
   preset: 'tight' | 'standard' | 'comfortable' | 'custom'

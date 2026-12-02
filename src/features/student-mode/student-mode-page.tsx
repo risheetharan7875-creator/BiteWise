@@ -135,23 +135,41 @@ export default function StudentModePage() {
   const refresh = useCallback(async () => {
     setLoading(true)
     setError(null)
-    try {
-      const [savedProfile, savedRecipes, savedPlan, savedExpenses] =
-        await Promise.all([
-          loadStudentProfile(store),
-          loadRecipes(store),
-          loadMealPlan(store, weekStart),
-          loadExpenses(store),
-        ])
-      setProfile(savedProfile ?? createDefaultStudentProfile())
-      setRecipes(savedRecipes)
-      setPlan(savedPlan)
-      setExpenses(savedExpenses)
-    } catch {
+    // Load each part independently: a failure in one subcollection (for
+    // example a permission error on a brand-new Firestore path) must not
+    // block the rest of the page.
+    const [profileResult, recipesResult, planResult, expensesResult] =
+      await Promise.allSettled([
+        loadStudentProfile(store),
+        loadRecipes(store),
+        loadMealPlan(store, weekStart),
+        loadExpenses(store),
+      ])
+
+    setProfile(
+      profileResult.status === 'fulfilled'
+        ? (profileResult.value ?? createDefaultStudentProfile())
+        : createDefaultStudentProfile(),
+    )
+    setRecipes(recipesResult.status === 'fulfilled' ? recipesResult.value : [])
+    setPlan(planResult.status === 'fulfilled' ? planResult.value : null)
+    setExpenses(expensesResult.status === 'fulfilled' ? expensesResult.value : [])
+
+    const failedParts = [
+      profileResult.status === 'rejected' ? 'student profile' : null,
+      recipesResult.status === 'rejected' ? 'saved recipes' : null,
+      planResult.status === 'rejected' ? 'meal plan' : null,
+      expensesResult.status === 'rejected' ? 'expenses' : null,
+    ].filter((part): part is string => part !== null)
+
+    if (failedParts.length === 4) {
       setError('Your student data could not be loaded. Please try again.')
-    } finally {
-      setLoading(false)
+    } else if (failedParts.length > 0) {
+      setError(
+        `Your ${failedParts.join(', ')} could not be loaded — the rest of the page is up to date. Please try again.`,
+      )
     }
+    setLoading(false)
   }, [store, weekStart])
 
   useEffect(() => {

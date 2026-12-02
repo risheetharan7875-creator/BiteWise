@@ -1,6 +1,7 @@
 import { Menu } from 'lucide-react'
 
 import { usePageMeta } from '@/hooks/use-page-meta'
+import { useAuth } from '@/auth/auth-context'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { BrandMark } from './brand-mark'
@@ -12,6 +13,7 @@ interface AppHeaderProps {
 
 export function AppHeader({ mobileNavOpen, onToggleMobileNav }: AppHeaderProps) {
   const { title } = usePageMeta()
+  const { user, isGuest } = useAuth()
 
   return (
     <header className="sticky top-0 z-30 border-b border-border-soft bg-surface/95 backdrop-blur">
@@ -23,8 +25,11 @@ export function AppHeader({ mobileNavOpen, onToggleMobileNav }: AppHeaderProps) 
             <p className="text-caption text-subtle">Current page</p>
             <p className="text-body-sm font-medium text-ink">{title}</p>
           </div>
-          <Badge variant="outline" className="hidden sm:inline-flex">
-            Guest preview
+          <Badge
+            variant={isGuest ? 'secondary' : 'outline'}
+            className="hidden sm:inline-flex"
+          >
+            {user ? 'Signed in' : isGuest ? 'Guest mode' : 'Signed out'}
           </Badge>
           <Button
             variant="ghost"

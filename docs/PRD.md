@@ -1252,7 +1252,7 @@ Phase 6 delivers three connected pieces:
 
 ### 25.1 A — Student Survival Mode
 
-Status: **Implemented** (2026-12-02). Delivered as scoped below, with one deviation: the Firestore rule addition (`users/{uid}/studentProfile/profile`) reuses the owner-only pattern in `firestore.rules` and must be published in the Firebase Console (the published rules' recursive wildcard may already cover it; the explicit rule is the source of truth). The library grew to 121 recipes (11 equipment-specific additions, 21 one-pot tags) and the `MealPlanGenerateRequest` gained the `equipment` field with prompt and honest-warning handling.
+Status: **Implemented** (2026-12-02). Delivered as scoped below, with one deviation resolved on 2026-12-03: the student profile is stored at `users/{uid}/profile/student` inside the Phase 1 profile subcollection permitted by the already-published Firestore rules (the original `users/{uid}/studentProfile` path was never permitted by the published rules and failed with permission-denied in production; the redundant rule block was removed from `firestore.rules`). The library grew to 121 recipes (11 equipment-specific additions, 21 one-pot tags) and the `MealPlanGenerateRequest` gained the `equipment` field with prompt and honest-warning handling.
 
 #### Feature objective
 
@@ -1305,7 +1305,7 @@ A recipe is only suggestible if every piece of equipment it requires is in the s
 
 | Item | Location | New Firestore rule? |
 |---|---|---|
-| Student profile | `users/{uid}/studentProfile/profile` · guest `GuestData.studentProfile` | Explicit owner-only rule added to `firestore.rules` (publish in the Firebase Console, like Phase 4's `groceryPrices`) |
+| Student profile | `users/{uid}/profile/student` · guest `GuestData.studentProfile` | Inside the Phase 1 owner-only `profile` rule — already published, no action needed |
 | Recipe equipment tags | `recipes` documents (optional field) | No |
 | Student plan | existing `mealPlans` documents | No |
 | Student budget | existing `budgets` documents | No |

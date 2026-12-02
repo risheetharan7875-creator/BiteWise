@@ -7,7 +7,7 @@ Source of truth: BiteWise Master Prompt, `docs/PRD.md`, `docs/ARCHITECTURE.md`, 
 
 ## Implementation status
 
-- Firebase project `bitewise-b88f5` exists with Firestore; the app reads and writes `users/{uid}/recipes`, `users/{uid}/budgets`, `users/{uid}/expenses`, `users/{uid}/mealPlans`, `users/{uid}/groceryPrices` and `users/{uid}/cookingSessions` through the client SDK. The Phase 6 `users/{uid}/studentProfile/profile` document follows the same owner-only pattern.
+- Firebase project `bitewise-b88f5` exists with Firestore; the app reads and writes `users/{uid}/recipes`, `users/{uid}/budgets`, `users/{uid}/expenses`, `users/{uid}/mealPlans`, `users/{uid}/groceryPrices` and `users/{uid}/cookingSessions` through the client SDK. The Phase 6 `users/{uid}/profile/student` document follows the same owner-only pattern (inside the Phase 1 profile subcollection, which the published rules already permit — no rules publish needed; see the 2026-12-03 bug-hunt note in §25).
 - `firestore.rules` is published with all Phase 4 rules, including `users/{uid}/groceryPrices`; signed-in price-override persistence was verified in production on 2026-12-02 (see §25).
 - The implemented recipe document shape differs from the original §15 plan (a flatter shape was chosen in Phase 2/3); §15 now documents the **implemented** shape, and the original richer plan is preserved as a forward-looking note.
 - Guest storage is versioned as `bitewise_guest_v1` with schema version `2`. Version 1 payloads are migrated on read by adding `groceryPriceOverrides`; v2 payloads written before grocery line price overrides existed gain an empty `groceryLinePriceOverrides` array. No data is discarded.
@@ -79,7 +79,7 @@ The dashboard reads from these same records. It must not create duplicate author
 | `users/{uid}/nutritionGoals/primary-goal` | One per user | Current nutrition targets and profile |
 | `users/{uid}/cookingSessions/{sessionId}` | Many | Cook With Me session state |
 | `users/{uid}/groceryPrices/{ingredientId}` | Many | User-edited price estimates per catalogue ingredient |
-| `users/{uid}/studentProfile/profile` | One per user | Student Survival Mode profile (Phase 6) |
+| `users/{uid}/profile/student` | One per user | Student Survival Mode profile (Phase 6) |
 
 ### 3.2 Public reference collections (forward-looking)
 
@@ -929,8 +929,8 @@ Implemented and forward-looking queries:
 | Load daily food logs | `users/{uid}/foodLogs` | Range on `date` (ISO day, newest first) | Implemented |
 | Load nutrition history | `users/{uid}/foodLogs` | Range on `date`, newest first | Implemented |
 | Load nutrition goal | `users/{uid}/nutritionGoals` | Document `primary-goal`, newest first, limit 1 | Implemented |
-| Load student profile | `users/{uid}/studentProfile/profile` | Single document get | Implemented (Phase 6) |
-| Save student profile | `users/{uid}/studentProfile/profile` | Merge write (replaces the single profile) | Implemented (Phase 6) |
+| Load student profile | `users/{uid}/profile/student` | Single document get | Implemented (Phase 6) |
+| Save student profile | `users/{uid}/profile/student` | Merge write (replaces the single profile) | Implemented (Phase 6) |
 | Delete food log | `users/{uid}/foodLogs/{foodLogId}` | Document delete | Implemented |
 | Save nutrition goal | `users/{uid}/nutritionGoals/primary-goal` | Merge write (replaces the single goal) | Implemented |
 | Search foods | `foodCatalog` | Prefix search on `nameLower`; no full-text search assumed | Planned |
@@ -1145,7 +1145,7 @@ Migration requires explicit user permission.
 | `foodLogs` | `users/{uid}/foodLogs/{logId}` | `guest_<guestLogId>` | Skip if exists |
 | `nutritionGoals` | `users/{uid}/nutritionGoals/primary-goal` | Fixed `primary-goal` | Replaces the single goal document |
 | `cookingSessions` | `users/{uid}/cookingSessions/{sessionId}` | `guest_<guestSessionId>` | Skip if exists |
-| `studentProfile` | `users/{uid}/studentProfile/profile` | Fixed `profile` | Replaces the single profile document |
+| `studentProfile` | `users/{uid}/profile/student` | Fixed `student` | Replaces the single profile document |
 
 Migration process:
 
@@ -1168,11 +1168,11 @@ Unsupported or invalid guest records must be skipped or reported, not silently c
 
 ## 32. Student survival profile schema (Phase 6)
 
-Path: `users/{uid}/studentProfile/profile` (single document, id fixed to `profile`)
+Path: `users/{uid}/profile/student` (single document inside the Phase 1 profile subcollection, id fixed to `student`)
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `id` | string | Yes | Always `profile` |
+| `id` | string | Yes | Always `student` |
 | `ownerId` | string | Yes | Owning user's UID |
 | `preset` | string | Yes | `tight` (RM 30/week), `standard` (RM 50/week), `comfortable` (RM 75/week) or `custom` |
 | `customWeeklyBudget` | number | Yes | Weekly MYR amount used when `preset` is `custom` |

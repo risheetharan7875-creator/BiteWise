@@ -294,12 +294,18 @@ export async function saveUserCookingSession(
   await setDoc(ref, session, { merge: true })
 }
 
-/** Load the single student survival profile (Phase 6). */
+/**
+ * Load the single student survival profile (Phase 6).
+ *
+ * Stored at `users/{uid}/profile/student` — the profile subcollection that
+ * the published Firestore rules have permitted since Phase 1, so student
+ * persistence works without any manual rules publish.
+ */
 export async function loadUserStudentProfile(
   uid: string,
 ): Promise<StudentProfileDocument | null> {
   const db = getFirebaseDb()
-  const ref = doc(db, userSubcollectionPath(uid, 'studentProfile'), 'profile')
+  const ref = doc(db, userSubcollectionPath(uid, 'profile'), 'student')
   const snapshot = await getDoc(ref)
   return snapshot.exists() ? (snapshot.data() as StudentProfileDocument) : null
 }
@@ -310,7 +316,7 @@ export async function saveUserStudentProfile(
   profile: StudentProfileDocument,
 ): Promise<void> {
   const db = getFirebaseDb()
-  const ref = doc(db, userSubcollectionPath(uid, 'studentProfile'), 'profile')
+  const ref = doc(db, userSubcollectionPath(uid, 'profile'), 'student')
   await setDoc(ref, profile, { merge: true })
 }
 

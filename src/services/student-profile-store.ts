@@ -2,7 +2,8 @@
  * Student Survival Mode profile storage (Phase 6).
  *
  * A single profile per session: Firestore document at
- * `users/{uid}/studentProfile/profile` for registered users, the optional
+ * `users/{uid}/profile/student` for registered users (the profile
+ * subcollection permitted by the rules published in Phase 1), the optional
  * `studentProfile` field of the guest payload for guests. The two shapes
  * match field-for-field, exactly like every other BiteWise feature.
  */
@@ -106,7 +107,7 @@ export async function saveStudentProfile(
 ): Promise<StudentProfileDocument> {
   const now = new Date().toISOString()
   const document: StudentProfileDocument = {
-    id: 'profile',
+    id: 'student',
     ownerId: user?.uid ?? '',
     preset: profile.preset,
     customWeeklyBudget: profile.customWeeklyBudget,
