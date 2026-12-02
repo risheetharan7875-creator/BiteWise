@@ -1,7 +1,7 @@
 # BiteWise Documentation Index
 
 Last reviewed: 2026-12-02  
-Repository snapshot reviewed: `main` at commit `0b3bf77` (Phase 5 implemented, local verification complete; production verification follows the push)  
+Repository snapshot reviewed: `main` at commit `5d0c330` (Phase 5 implemented, local verification complete; production verification follows the push)  
 Product: **BiteWise — Eat Smart. Spend Less.**
 
 This directory is the authoritative documentation space for BiteWise. It translates the BiteWise Master Prompt into actionable product, architecture, API, database, security, testing and deployment documentation.
