@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { recipeGenerateRequestSchema, toFieldDetails } from '@shared/request-schema'
+import {
+  mealPlanGenerateRequestSchema,
+  recipeGenerateRequestSchema,
+  toFieldDetails,
+} from '@shared/request-schema'
 
 const validRequest = {
   availableIngredients: ['egg', 'rice'],
@@ -103,5 +107,107 @@ describe('recipeGenerateRequestSchema', () => {
     expect(recipeGenerateRequestSchema.safeParse({ ...validRequest, seed: 5000 }).success).toBe(
       false,
     )
+  })
+})
+
+const validMealPlanRequest = {
+  startDate: '2026-12-07',
+  days: 7,
+  budget: 150,
+  servings: 2,
+  goal: 'balanced_eating',
+  cuisine: 'any',
+  allergies: [],
+  mealsPerDay: 3,
+  dietaryPreferences: [],
+}
+
+describe('mealPlanGenerateRequestSchema', () => {
+  it('accepts a valid weekly request and defaults MYR/MY', () => {
+    const result = mealPlanGenerateRequestSchema.safeParse(validMealPlanRequest)
+    expect(result.success).toBe(true)
+    if (result.success) {
+      expect(result.data.currency).toBe('MYR')
+      expect(result.data.country).toBe('MY')
+    }
+  })
+
+  it('rejects real-calendar-date violations', () => {
+    expect(
+      mealPlanGenerateRequestSchema.safeParse({
+        ...validMealPlanRequest,
+        startDate: '2026-02-30',
+      }).success,
+    ).toBe(false)
+    expect(
+      mealPlanGenerateRequestSchema.safeParse({
+        ...validMealPlanRequest,
+        startDate: '07-12-2026',
+      }).success,
+    ).toBe(false)
+  })
+
+  it('rejects durations outside one to seven days', () => {
+    expect(
+      mealPlanGenerateRequestSchema.safeParse({ ...validMealPlanRequest, days: 0 }).success,
+    ).toBe(false)
+    expect(
+      mealPlanGenerateRequestSchema.safeParse({ ...validMealPlanRequest, days: 8 }).success,
+    ).toBe(false)
+  })
+
+  it('rejects out-of-range budgets and servings', () => {
+    expect(
+      mealPlanGenerateRequestSchema.safeParse({ ...validMealPlanRequest, budget: 0 }).success,
+    ).toBe(false)
+    expect(
+      mealPlanGenerateRequestSchema.safeParse({ ...validMealPlanRequest, servings: 0 }).success,
+    ).toBe(false)
+    expect(
+      mealPlanGenerateRequestSchema.safeParse({ ...validMealPlanRequest, mealsPerDay: 5 })
+        .success,
+    ).toBe(false)
+  })
+
+  it('rejects unknown allergies, cuisines, goals and diets', () => {
+    expect(
+      mealPlanGenerateRequestSchema.safeParse({
+        ...validMealPlanRequest,
+        allergies: ['latex'],
+      }).success,
+    ).toBe(false)
+    expect(
+      mealPlanGenerateRequestSchema.safeParse({
+        ...validMealPlanRequest,
+        cuisine: 'martian',
+      }).success,
+    ).toBe(false)
+    expect(
+      mealPlanGenerateRequestSchema.safeParse({
+        ...validMealPlanRequest,
+        goal: 'get_huge',
+      }).success,
+    ).toBe(false)
+    expect(
+      mealPlanGenerateRequestSchema.safeParse({
+        ...validMealPlanRequest,
+        dietaryPreferences: ['carnivore'],
+      }).success,
+    ).toBe(false)
+  })
+
+  it('only accepts MYR and MY for now', () => {
+    expect(
+      mealPlanGenerateRequestSchema.safeParse({
+        ...validMealPlanRequest,
+        currency: 'USD',
+      }).success,
+    ).toBe(false)
+    expect(
+      mealPlanGenerateRequestSchema.safeParse({
+        ...validMealPlanRequest,
+        country: 'US',
+      }).success,
+    ).toBe(false)
   })
 })

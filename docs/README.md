@@ -1,7 +1,7 @@
 # BiteWise Documentation Index
 
-Last reviewed: 2026-12-01  
-Repository snapshot reviewed: `main` at `306cd96 Initial commit`  
+Last reviewed: 2026-12-02  
+Repository snapshot reviewed: `main` with Phase 4 implemented locally (pending push)  
 Product: **BiteWise — Eat Smart. Spend Less.**
 
 This directory is the authoritative documentation space for BiteWise. It translates the BiteWise Master Prompt into actionable product, architecture, API, database, security, testing and deployment documentation.
@@ -22,16 +22,15 @@ Use these labels consistently in every document.
 
 ## Current repository state
 
-At the time of the Phase 2 implementation:
+At the time of the Phase 4 implementation:
 
-- **Implemented**: Git repository, documentation set, React + Vite + TypeScript application, editorial landing page, Firebase Authentication (email/password + Google), guest mode with localStorage, Firestore service layer, Firestore Security Rules, protected routes and Vitest tests.
-- **Deployed**: Cloudflare Pages at `https://bitewise-7v0.pages.dev`.
-- **Verified locally**: `npm install`, `npm run typecheck`, `npm run lint`, `npm run test` (17 tests passing), `npm run build`, and direct route loads.
-- **Not implemented**: feature business logic, Gemini API, Cloudflare Functions, Recharts dashboards, Playwright browser tests.
+- **Implemented**: React + Vite + TypeScript application, editorial landing page, Firebase Authentication (email/password + Google), guest mode with versioned localStorage, Firestore service layer, Firestore Security Rules, protected routes, AI recipe generation, seven-day meal planner, Smart Budget Planner, grocery lists with price estimates and purchase tracking, Cook With Me and Vitest tests.
+- **Deployed**: Cloudflare Pages at `https://bitewise-7v0.pages.dev`; Phase 4 deployment verification pending.
+- **Verified locally**: `npm run typecheck`, `npm run lint` (0 errors, 3 warnings), `npm run test` (170 tests across 16 suites) and `npm run build`.
+- **Not implemented**: Nutrition Tracker, Student Survival Mode, aggregate dashboard and Playwright browser tests.
 - **Firebase configured**: project `bitewise-b88f5`, Firestore in `asia-southeast1`, Email/Password and Google auth enabled.
-- **Firestore rules**: written in `firestore.rules`, not yet deployed to Firebase Console.
+- **Firestore rules**: `firestore.rules` is published for Phase 3; the Phase 4 `groceryPrices` rule must be republished.
 - **No credentials are committed**: `.env.local` contains Firebase public web config only and is in `.gitignore`.
-- **No automated browser tests exist yet**: Playwright is planned for Phase 3+.
 
 ### Repository naming discrepancy
 
@@ -52,15 +51,15 @@ If a document conflicts with the Master Prompt, the Master Prompt wins. If a doc
 
 | Document | Purpose | Status |
 |---|---|---|
-| [PRD.md](./PRD.md) | Product problem, goals, users, scope, features, user journeys and acceptance criteria. | Written; product features are Planned. |
-| [ARCHITECTURE.md](./ARCHITECTURE.md) | System architecture, technology stack, data flows, service responsibilities and key decisions. | Written; architecture is Confirmed/Planned. |
+| [PRD.md](./PRD.md) | Product problem, goals, users, scope, features, user journeys and acceptance criteria. | Written; Phases 1–4 implemented. |
+| [ARCHITECTURE.md](./ARCHITECTURE.md) | System architecture, technology stack, data flows, service responsibilities and key decisions. | Written; Phases 1–4 implemented. |
 | [AI_AGENT_RULES.md](./AI_AGENT_RULES.md) | Rules for AI agents implementing BiteWise phase by phase. | Written. |
 | [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) | Brand identity, design tokens, reusable components and UI states. | Written; tokens are Adopted proposals. |
-| [SECURITY_CHECKLIST.md](./SECURITY_CHECKLIST.md) | Authentication, secrets, Firestore, API, privacy and launch security controls. | Written; controls are Planned or Checklist items. |
-| [API_SPEC.md](./API_SPEC.md) | REST endpoint contracts, request/response examples, validation and errors. | Written; endpoints are Planned. |
-| [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md) | Firestore collections, fields, relationships, indexes, rules and migration design. | Written; schema is Planned. |
-| [TEST_PLAN.md](./TEST_PLAN.md) | Test strategy, coverage goals, test cases, edge cases and completion criteria. | Written; tests are Planned. |
-| [DEPLOY_GUIDE.md](./DEPLOY_GUIDE.md) | Local, preview and production environments; Cloudflare/Firebase setup; rollback. | Written; deployment is Planned. |
+| [SECURITY_CHECKLIST.md](./SECURITY_CHECKLIST.md) | Authentication, secrets, Firestore, API, privacy and launch security controls. | Written; Phases 1–4 controls implemented and largely verified. |
+| [API_SPEC.md](./API_SPEC.md) | REST endpoint contracts, request/response examples, validation and errors. | Written; health, recipe and meal-plan endpoints implemented. |
+| [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md) | Firestore collections, fields, relationships, indexes, rules and migration design. | Written; Phase 4 budget, expense, plan and grocery-price shapes implemented. |
+| [TEST_PLAN.md](./TEST_PLAN.md) | Test strategy, coverage goals, test cases, edge cases and completion criteria. | Written; 170 automated tests implemented; browser E2E planned. |
+| [DEPLOY_GUIDE.md](./DEPLOY_GUIDE.md) | Local, preview and production environments; Cloudflare/Firebase setup; rollback. | Written; Phases 1–4 deployment implemented. |
 | [Root README](../README.md) | Project introduction, current state, documentation links and setup overview. | Updated. |
 
 ## Cross-document consistency map
@@ -82,14 +81,13 @@ The following checks were performed while creating this documentation set:
 
 - PRD features match the seven features in the Master Prompt.
 - Architecture uses the confirmed frontend, Firebase, Cloudflare, Gemini and hosting stack.
-- API documentation does not claim that endpoints exist; all are marked Planned.
-- Database documentation describes the proposed Firestore structure and explicitly states that no collections exist yet.
-- Security documentation does not claim that rules, tokens or secrets are operational.
-- Test plan maps test cases to PRD acceptance criteria.
-- Deployment guide uses placeholders for project IDs and domains.
-- README describes the actual repository state and avoids claiming a live deployment.
-- Local development ports are shown as placeholders rather than invented fixed values.
-- Product features remain Planned; only documentation and repository setup are marked Implemented.
+- API documentation marks implemented endpoints **Implemented** and the rest Planned.
+- Database documentation describes the implemented Firestore shapes for Phases 1–4 and identifies forward-looking fields.
+- Security documentation separates implemented controls from pending manual checks.
+- Test plan maps test cases to PRD acceptance criteria and records the automated suite.
+- Deployment guide reflects the live Cloudflare Pages project and configured services.
+- README describes the actual repository state and the live deployment.
+- Product features for Phases 1–4 are marked Implemented; later-phase features remain Planned.
 
 ## Documentation maintenance rules
 

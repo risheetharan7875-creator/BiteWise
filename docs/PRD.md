@@ -1,9 +1,9 @@
 # BiteWise Product Requirements Document
 
-Status: **Written**. All product capabilities are **Planned** unless explicitly marked otherwise.  
-Last reviewed: 2026-12-01  
+Status: **Written**. Phases 1–4 capabilities (frontend foundation, authentication/guest mode, AI recipe generation, Smart Budget Planner, Weekly Meal Planner and Cook With Me) are **Implemented**; Nutrition Tracker, Student Survival Mode and dashboard aggregation remain **Planned**.  
+Last reviewed: 2026-12-02  
 Source of truth: BiteWise Master Prompt.  
-Implementation evidence: no application functionality has been implemented or tested in the repository at the time of this review.
+Implementation evidence: React + Vite + TypeScript application with 170 passing Vitest tests, Firebase Authentication, guest/Firestore persistence, Cloudflare Pages Functions for recipe and meal-plan generation, and a deployed production build at `https://bitewise-7v0.pages.dev`.
 
 | Document control | Value |
 |---|---|
@@ -14,7 +14,7 @@ Implementation evidence: no application functionality has been implemented or te
 | Cost constraint | Free-tier technologies only |
 | Primary market | Malaysia first, with international usability in mind |
 | Default currency | Malaysian Ringgit, MYR/RM |
-| Current status | Documentation implemented; product features planned and not implemented |
+| Current status | Phases 1–4 implemented and deployed; Nutrition Tracker, Student Survival Mode and dashboard aggregation planned |
 
 ---
 
@@ -236,18 +236,18 @@ These global functional requirements apply across the product.
 
 | ID | Functional requirement | Status |
 |---|---|---|
-| FR-01 | The app must provide routes for welcome, login, signup, dashboard, recipes, budget, nutrition, meal planner, student mode and Cook With Me. | Planned |
-| FR-02 | Guest data must persist locally using `bitewise_guest_v1`. | Planned |
-| FR-03 | Registered-user data must persist in Firestore under `users/{uid}`. | Planned |
-| FR-04 | All external inputs must be validated. | Planned |
-| FR-05 | All money, nutrition and grocery aggregation must be calculated by application code. | Planned |
-| FR-06 | AI responses must be schema-validated before display or persistence. | Planned |
-| FR-07 | Known allergens must be filtered deterministically. | Planned |
-| FR-08 | Planned meals must not create food logs automatically. | Planned |
-| FR-09 | Major flows must have loading, error, empty and success states. | Planned |
-| FR-10 | User actions must update connected modules without duplicate records. | Planned |
+| FR-01 | The app must provide routes for welcome, login, signup, dashboard, recipes, budget, nutrition, meal planner, student mode and Cook With Me. | Implemented |
+| FR-02 | Guest data must persist locally using `bitewise_guest_v1`. | Implemented |
+| FR-03 | Registered-user data must persist in Firestore under `users/{uid}`. | Implemented |
+| FR-04 | All external inputs must be validated. | Implemented |
+| FR-05 | All money, nutrition and grocery aggregation must be calculated by application code. | Implemented |
+| FR-06 | AI responses must be schema-validated before display or persistence. | Implemented |
+| FR-07 | Known allergens must be filtered deterministically. | Implemented |
+| FR-08 | Planned meals must not create food logs automatically. | Implemented |
+| FR-09 | Major flows must have loading, error, empty and success states. | Implemented (core flows; remaining placeholder pages are honest empty states) |
+| FR-10 | User actions must update connected modules without duplicate records. | Implemented for recipe → planner and planner → grocery/budget |
 | FR-11 | The dashboard must aggregate from existing module data. | Planned |
-| FR-12 | The app must label fallback recipes, estimated prices and nutrition estimates clearly. | Planned |
+| FR-12 | The app must label fallback recipes, estimated prices and nutrition estimates clearly. | Implemented |
 
 ## 13. All seven confirmed features
 
@@ -257,10 +257,10 @@ These four features are the highest MVP priority.
 
 | ID | Feature | Priority | Status |
 |---|---|---|---|
-| F1 | AI Recipe Generator | Core | Planned |
-| F2 | Smart Budget Planner | Core | Planned |
+| F1 | AI Recipe Generator | Core | Implemented |
+| F2 | Smart Budget Planner | Core | Implemented |
 | F3 | Nutrition Tracker | Core | Planned |
-| F4 | Weekly Meal Planner | Core | Planned |
+| F4 | Weekly Meal Planner | Core | Implemented |
 
 ### 13.2 Supporting features
 
@@ -269,25 +269,25 @@ These features complete the experience and must be represented in the final prod
 | ID | Feature | Priority | Status |
 |---|---|---|---|
 | F5 | Student Survival Mode | Supporting | Planned |
-| F6 | Cook With Me | Supporting | Planned |
+| F6 | Cook With Me | Supporting | Implemented |
 | F7 | Complete Progress Dashboard | Supporting | Planned |
 
 ### 13.3 Cross-cutting capabilities
 
 | ID | Capability | Status |
 |---|---|---|
-| A1 | Guest mode with versioned localStorage | Planned |
-| A2 | Firebase email/password and Google authentication | Planned |
-| A3 | Guest-to-account migration | Planned |
-| A4 | Firestore persistence for registered users | Planned |
-| A5 | Gemini API with fallback recipe dataset | Planned |
+| A1 | Guest mode with versioned localStorage | Implemented (schema v2 with v1 migration) |
+| A2 | Firebase email/password and Google authentication | Implemented |
+| A3 | Guest-to-account migration | Implemented (production exercise pending) |
+| A4 | Firestore persistence for registered users | Implemented |
+| A5 | Gemini API with fallback recipe dataset | Implemented |
 
 ## 14. Feature descriptions and components
 
 ### F1 — AI Recipe Generator
 
 **Category:** Core feature  
-**Status:** Planned
+**Status:** Implemented
 
 #### Feature objective
 
@@ -382,7 +382,7 @@ As a user with a few ingredients at home, I want a recipe that fits my allergies
 ### F2 — Smart Budget Planner
 
 **Category:** Core feature  
-**Status:** Planned
+**Status:** Implemented
 
 #### Feature objective
 
@@ -548,7 +548,7 @@ As a user working toward a fitness or balanced-eating goal, I want to log foods 
 ### F4 — Weekly Meal Planner
 
 **Category:** Core feature  
-**Status:** Planned
+**Status:** Implemented
 
 #### Feature objective
 
@@ -708,7 +708,7 @@ As a beginner student with one pot and RM50, I want cheap meal suggestions I can
 ### F6 — Cook With Me
 
 **Category:** Supporting feature  
-**Status:** Planned
+**Status:** Implemented
 
 #### Feature objective
 

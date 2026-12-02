@@ -8,7 +8,12 @@
 
 import { z } from 'zod'
 
-import type { DietaryPreferenceId, RecipeGenerateRequest } from './types'
+import type {
+  DietaryPreferenceId,
+  MealPlanGenerateRequest,
+  MealSlot,
+  RecipeGenerateRequest,
+} from './types'
 
 export interface GeminiEnv {
   GEMINI_API_KEY?: string
@@ -245,4 +250,226 @@ function extractText(payload: unknown): string | null {
 /** Map a dietary preference to prompt-friendly wording. */
 export function describeDietaryPreference(pref: DietaryPreferenceId): string {
   return pref.replace(/_/g, ' ')
+}
+
+// ---------------------------------------------------------------------------
+// Meal-plan generation (Phase 4)
+//
+// Gemini proposes a pool of recipes and day/slot assignments. The Functions
+// layer then validates every assignment and recomputes allergens, nutrition
+// and cost from trusted data — Gemini never owns those numbers.
+// ---------------------------------------------------------------------------
+
+export const GEMINI_MEAL_PLAN_RECIPE_POOL_MAX = 10
+
+export const geminiMealPlanSchema = z.object({
+  planName: z.string().min(1).max(120),
+  recipes: z.array(geminiRecipeSchema).min(1).max(GEMINI_MEAL_PLAN_RECIPE_POOL_MAX),
+  days: z
+    .array(
+      z.object({
+        /** Zero-based index within the requested plan window. */
+        dayIndex: z.number().int().min(0).max(6),
+        meals: z
+          .array(
+            z.object({
+              slot: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
+              /** Index into the `recipes` pool. */
+              recipeIndex: z.number().int().min(0),
+              servings: z.number().int().min(1).max(12),
+            }),
+          )
+          .min(1)
+          .max(4),
+      }),
+    )
+    .min(1)
+    .max(7),
+})
+
+export type GeminiMealPlan = z.infer<typeof geminiMealPlanSchema>
+
+export interface GeminiMealPlanResult {
+  ok: boolean
+  plan?: GeminiMealPlan
+  failureReason?: GeminiFailureReason
+}
+
+const MEAL_SLOT_ENUM: MealSlot[] = ['breakfast', 'lunch', 'dinner', 'snack']
+
+/** Build the meal-plan prompt from a validated request. */
+export function buildMealPlanPrompt(request: MealPlanGenerateRequest): string {
+  const parts: string[] = [
+    `Create a ${request.days}-day home-cooking meal plan starting ${request.startDate}.`,
+    `The plan must include exactly ${request.mealsPerDay} meals per day.`,
+    `Each meal serves ${request.servings} people.`,
+    `The total grocery budget for the whole plan is MYR ${request.budget.toFixed(2)}; keep ingredient choices affordable.`,
+    `Nutrition goal: ${request.goal.replace(/_/g, ' ')}.`,
+    `Cuisine style: ${request.cuisine === 'any' ? 'cook-friendly, any style' : request.cuisine}.`,
+  ]
+  if (request.allergies.length > 0) {
+    parts.push(
+      `STRICT ALLERGY REQUIREMENT: no recipe may contain any of these allergens: ${request.allergies.join(', ')}.`,
+    )
+  }
+  if (request.dietaryPreferences.length > 0) {
+    parts.push(`Dietary preferences: ${request.dietaryPreferences.join(', ')}.`)
+  }
+  parts.push(
+    `Return a pool of at most ${GEMINI_MEAL_PLAN_RECIPE_POOL_MAX} distinct recipes and then assign them to days.`,
+    'Every day must list meals with slots in this order: breakfast, lunch, dinner, snack.',
+    'Use simple units (g, ml, piece, cup, tbsp, tsp) and realistic quantities.',
+    'Recipe instructions must be numbered beginner-friendly steps.',
+  )
+  return parts.join(' ')
+}
+
+/**
+ * Call Gemini for a structured meal plan. Injected fetch keeps tests offline.
+ */
+export async function generateMealPlanWithGemini(
+  request: MealPlanGenerateRequest,
+  env: GeminiEnv,
+  fetchImpl: typeof fetch = fetch,
+): Promise<GeminiMealPlanResult> {
+  const apiKey = env.GEMINI_API_KEY
+  if (!apiKey || apiKey.trim() === '') {
+    return { ok: false, failureReason: 'not-configured' }
+  }
+
+  const model = env.GEMINI_MODEL_NAME?.trim() || DEFAULT_GEMINI_MODEL
+  const url = `${GEMINI_ENDPOINT_BASE}/${encodeURIComponent(model)}:generateContent`
+  const prompt = buildMealPlanPrompt(request)
+
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS)
+
+  let response: Response
+  try {
+    response = await fetchImpl(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.6,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              planName: { type: 'STRING' },
+              recipes: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    recipeName: { type: 'STRING' },
+                    description: { type: 'STRING' },
+                    cuisine: { type: 'STRING' },
+                    dietTags: { type: 'ARRAY', items: { type: 'STRING' } },
+                    ingredients: {
+                      type: 'ARRAY',
+                      items: {
+                        type: 'OBJECT',
+                        properties: {
+                          name: { type: 'STRING' },
+                          quantity: { type: 'NUMBER' },
+                          unit: { type: 'STRING' },
+                        },
+                        required: ['name', 'quantity', 'unit'],
+                      },
+                    },
+                    instructions: { type: 'ARRAY', items: { type: 'STRING' } },
+                    preparationTime: { type: 'INTEGER' },
+                    cookingTime: { type: 'INTEGER' },
+                    servings: { type: 'INTEGER' },
+                  },
+                  required: [
+                    'recipeName',
+                    'description',
+                    'cuisine',
+                    'ingredients',
+                    'instructions',
+                    'preparationTime',
+                    'cookingTime',
+                    'servings',
+                  ],
+                },
+              },
+              days: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    dayIndex: { type: 'INTEGER' },
+                    meals: {
+                      type: 'ARRAY',
+                      items: {
+                        type: 'OBJECT',
+                        properties: {
+                          slot: { type: 'STRING', enum: MEAL_SLOT_ENUM },
+                          recipeIndex: { type: 'INTEGER' },
+                          servings: { type: 'INTEGER' },
+                        },
+                        required: ['slot', 'recipeIndex', 'servings'],
+                      },
+                    },
+                  },
+                  required: ['dayIndex', 'meals'],
+                },
+              },
+            },
+            required: ['planName', 'recipes', 'days'],
+          },
+        },
+      }),
+      signal: controller.signal,
+    })
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      return { ok: false, failureReason: 'timeout' }
+    }
+    return { ok: false, failureReason: 'network-error' }
+  } finally {
+    clearTimeout(timeout)
+  }
+
+  if (response.status === 429) {
+    return { ok: false, failureReason: 'http-429' }
+  }
+  if (response.status >= 500) {
+    return { ok: false, failureReason: 'http-5xx' }
+  }
+  if (!response.ok) {
+    return { ok: false, failureReason: 'invalid-json' }
+  }
+
+  let payload: unknown
+  try {
+    payload = await response.json()
+  } catch {
+    return { ok: false, failureReason: 'invalid-json' }
+  }
+
+  const text = extractText(payload)
+  if (text === null) {
+    return { ok: false, failureReason: 'invalid-json' }
+  }
+
+  let parsedJson: unknown
+  try {
+    parsedJson = JSON.parse(text)
+  } catch {
+    return { ok: false, failureReason: 'invalid-json' }
+  }
+
+  const plan = geminiMealPlanSchema.safeParse(parsedJson)
+  if (!plan.success) {
+    return { ok: false, failureReason: 'schema-rejected' }
+  }
+
+  return { ok: true, plan: plan.data }
 }

@@ -7,6 +7,8 @@ import { z } from 'zod'
 
 import {
   ALLERGEN_IDS,
+  BUDGET_AMOUNT_MAX,
+  BUDGET_AMOUNT_MIN,
   COOKING_TIME_OPTIONS,
   CUISINE_IDS,
   DIETARY_PREFERENCE_IDS,
@@ -14,6 +16,10 @@ import {
   INGREDIENTS_MAX,
   INGREDIENTS_MIN,
   INGREDIENT_NAME_MAX_LENGTH,
+  MEALS_PER_DAY_MAX,
+  MEALS_PER_DAY_MIN,
+  MEAL_PLAN_DAYS_MAX,
+  MEAL_PLAN_DAYS_MIN,
   SERVINGS_MAX,
   SERVINGS_MIN,
 } from './registries'
@@ -73,3 +79,49 @@ export function toFieldDetails(
 }
 
 export type RecipeGenerateRequestParsed = z.infer<typeof recipeGenerateRequestSchema>
+
+const isoDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a YYYY-MM-DD date.')
+  .refine((value) => {
+    const date = new Date(`${value}T00:00:00Z`)
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+  }, 'Use a real calendar date.')
+
+/** Server-side validation for POST /api/meal-plans/generate. */
+export const mealPlanGenerateRequestSchema = z.object({
+  startDate: isoDate,
+  days: z
+    .number()
+    .int('Days must be a whole number.')
+    .min(MEAL_PLAN_DAYS_MIN, `Plan at least ${MEAL_PLAN_DAYS_MIN} day.`)
+    .max(MEAL_PLAN_DAYS_MAX, `At most ${MEAL_PLAN_DAYS_MAX} days can be planned.`),
+  budget: z
+    .number()
+    .finite('Budget must be a number.')
+    .min(BUDGET_AMOUNT_MIN, `Budget must be at least RM ${BUDGET_AMOUNT_MIN}.`)
+    .max(BUDGET_AMOUNT_MAX, `Budget must be at most RM ${BUDGET_AMOUNT_MAX}.`),
+  currency: z.literal('MYR').default('MYR'),
+  country: z.literal('MY').default('MY'),
+  servings: z
+    .number()
+    .int('Servings must be a whole number.')
+    .min(SERVINGS_MIN, `Servings must be at least ${SERVINGS_MIN}.`)
+    .max(SERVINGS_MAX, `Servings must be at most ${SERVINGS_MAX}.`),
+  goal: z.enum(FITNESS_GOAL_IDS),
+  cuisine: z.enum(CUISINE_IDS),
+  allergies: z
+    .array(z.enum(ALLERGEN_IDS))
+    .max(ALLERGEN_IDS.length, 'Too many allergies selected.'),
+  mealsPerDay: z
+    .number()
+    .int('Meals per day must be a whole number.')
+    .min(MEALS_PER_DAY_MIN, `Plan at least ${MEALS_PER_DAY_MIN} meal per day.`)
+    .max(MEALS_PER_DAY_MAX, `At most ${MEALS_PER_DAY_MAX} meals per day are supported.`),
+  dietaryPreferences: z
+    .array(z.enum(DIETARY_PREFERENCE_IDS))
+    .max(DIETARY_PREFERENCE_IDS.length, 'Too many dietary preferences selected.'),
+  seed: z.number().int().min(0).max(100000).optional(),
+})
+
+export type MealPlanGenerateRequestParsed = z.infer<typeof mealPlanGenerateRequestSchema>

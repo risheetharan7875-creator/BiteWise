@@ -1,14 +1,24 @@
 # BiteWise Test Plan
 
-Status: **Written**. Testing is **Planned**. No tests have been executed.  
-Last reviewed: 2026-12-01  
+Status: **Written**. Testing is **Implemented** for the automated suite. As of 2026-12-02, `npm run test` executes 170 Vitest tests across 16 suites and all pass; `npm run typecheck`, `npm run lint` and `npm run build` also pass. Browser E2E and Firebase emulator tests remain planned.  
+Last reviewed: 2026-12-02  
 Source of truth: [PRD.md](./PRD.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [API_SPEC.md](./API_SPEC.md), [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md), [SECURITY_CHECKLIST.md](./SECURITY_CHECKLIST.md) and [AI_AGENT_RULES.md](./AI_AGENT_RULES.md).
 
 ## Evidence notice
 
-No test framework, application code, Cloudflare Function, Firebase project, deployment or test result exists at the time of review.
+The repository now contains a React/Vite/TypeScript application, Cloudflare Pages Functions, shared pure logic, Firebase configuration and a Vitest suite. The automated results above are recorded evidence for implemented behaviour.
 
-Every test in this document is a requirement or planned case. Words such as “expected” and “should” describe intended behaviour only. A test may be reported as **Pass** only after it has actually been executed successfully and evidence has been recorded.
+Every case below remains a requirement or test specification. Words such as “expected” and “should” describe intended behaviour. A case may be reported as **Pass** only after it has actually been executed successfully and evidence has been recorded.
+
+### Automated Phase 4 coverage
+
+| Area | Coverage |
+|---|---|
+| Budget arithmetic | Daily/weekly/monthly normalisation, 80% warning threshold, remaining budget, cost per serving |
+| Grocery list | Catalogue lookup, gram-based consolidation, incompatible-unit separation, price overrides, cheaper alternatives |
+| Meal-plan endpoint | Request validation, Gemini success, fallback triggers, safety review, budget-aware fallback, response shape |
+| Planner persistence | Empty week creation, add/replace/remove meals, serving changes, guest reload, sign-out isolation |
+| Guest migration | v1 → v2 normalisation retains existing records and adds `groceryPriceOverrides` |
 
 ---
 
@@ -316,7 +326,7 @@ Security tests also include:
 | MIG-T-05 | Duplicate migration retry | No duplicate authoritative records |
 | MIG-T-06 | Successful verification | Local guest data cleared only after verification |
 | MIG-T-07 | Invalid guest record | Skipped or reported; not coerced |
-| MIG-T-08 | Nested meal plan migration | Parent plan and nested meals both written |
+| MIG-T-08 | Meal plan migration | Plan document with inline days is written once |
 | MIG-T-09 | Batch limit boundary | Writes split safely within Firestore limits |
 | MIG-T-10 | Source labels | `source`, `basis` and `estimated` values preserved |
 

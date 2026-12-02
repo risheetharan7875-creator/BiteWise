@@ -128,5 +128,7 @@ export function resetRateLimits(): void {
 export const RATE_LIMITS = {
   guestRecipesPerHour: 30,
   authenticatedRecipesPerHour: 120,
+  guestMealPlansPerHour: 30,
+  authenticatedMealPlansPerHour: 120,
   windowMs: 60 * 60 * 1000,
 }

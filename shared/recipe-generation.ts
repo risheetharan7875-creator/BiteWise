@@ -179,8 +179,11 @@ function buildRecipeFromFallback(
   })
 }
 
-/** Shared assembly: nutrition, cost and allergens are ALWAYS computed here. */
-function assembleRecipe(input: {
+/**
+ * Shared assembly: nutrition, cost and allergens are ALWAYS computed here.
+ * Exported so the meal-plan generator reuses the exact same trusted pipeline.
+ */
+export function assembleRecipe(input: {
   id: string
   name: string
   description: string

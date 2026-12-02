@@ -1,6 +1,6 @@
 # BiteWise API Specification
 
-Status: **Partially implemented**. `GET /api/health` and `POST /api/recipes/generate` are implemented and match the contracts in §18 and §19; all other endpoints remain **Planned — not implemented**.  
+Status: **Partially implemented**. `GET /api/health`, `POST /api/recipes/generate` and `POST /api/meal-plans/generate` are implemented and match the contracts in §18, §19 and §20; all other endpoints remain **Planned — not implemented**.  
 Last reviewed: 2026-12-02  
 Backend: Cloudflare Pages Functions with TypeScript.  
 Source of truth: BiteWise Master Prompt, `docs/ARCHITECTURE.md`, `docs/PRD.md`, `docs/SECURITY_CHECKLIST.md` and the current repository state.
@@ -11,9 +11,10 @@ Repository inspection at the time of review found:
 
 - `functions/api/health.ts` implements `GET /api/health` (§18).
 - `functions/api/recipes/generate.ts` implements `POST /api/recipes/generate` (§19) on top of the shared, Vitest-tested generation core in `shared/recipe-generation.ts`.
+- `functions/api/meal-plans/generate.ts` implements `POST /api/meal-plans/generate` (§20) on top of `shared/meal-plan-generation.ts`, `shared/grocery.ts` and `shared/budget.ts`.
 - No other `functions/` routes exist yet; their sections remain planned contracts.
 
-For the implemented endpoints, request and response behaviour is enforced by code: server-side Zod validation (`shared/request-schema.ts`), the generation orchestrator (`shared/recipe-generation.ts`) and HTTP adapters in `functions/`. The shared layer has 110 passing Vitest assertions covering validation, allergen safety, nutrition/cost computation, fallback triggers and response shape. Live production behaviour was verified on the deployed Cloudflare Pages URL after Phase 3 deployment.
+For the implemented endpoints, request and response behaviour is enforced by code: server-side Zod validation (`shared/request-schema.ts`), the generation orchestrators (`shared/recipe-generation.ts`, `shared/meal-plan-generation.ts`) and HTTP adapters in `functions/`. The shared layer has 170 passing Vitest tests covering validation, allergen safety, nutrition/cost computation, budget arithmetic, grocery consolidation, fallback triggers and response shape. Live production behaviour was verified on the deployed Cloudflare Pages URL after the Phase 3 deployment; Phase 4 production verification follows the same procedure.
 
 Before any endpoint is marked Implemented, its function file must exist at the documented route path and its request/response behaviour must match this specification. If implementation differs, the code and this document must be updated together.
 
@@ -32,7 +33,7 @@ BiteWise exposes a small REST-style JSON API from Cloudflare Pages Functions. Th
 
 The React client must not call Gemini directly. Firebase client SDK reads and writes Firestore under Security Rules; Cloudflare Functions do not proxy normal private-data CRUD.
 
-All planned endpoints are under `/api/*`. Routes are file-based under the planned root-level `functions/` directory. For example:
+All implemented endpoints are under `/api/*`. Routes are file-based under the root-level `functions/` directory. For example:
 
 ```text
 functions/api/recipes/generate.ts -> POST /api/recipes/generate
@@ -45,7 +46,7 @@ functions/api/foods/search.ts     -> GET /api/foods/search
 |---|---|
 | `GET /api/health` | **Implemented** — `functions/api/health.ts` |
 | `POST /api/recipes/generate` | **Implemented** — `functions/api/recipes/generate.ts` |
-| `POST /api/meal-plans/generate` | Planned — not implemented |
+| `POST /api/meal-plans/generate` | **Implemented** — `functions/api/meal-plans/generate.ts` |
 | `POST /api/substitutions/suggest` | Planned — not implemented |
 | `POST /api/cooking/generate-steps` | Planned — not implemented |
 | `GET /api/foods/search` | Planned — not implemented |
@@ -397,7 +398,7 @@ All of these are implemented triggers (each has a Vitest case in `src/test/share
 
 ## 15. CORS policy
 
-Planned CORS policy:
+Implemented CORS policy:
 
 - Prefer same-origin requests between the Cloudflare Pages SPA and Pages Functions.
 - Allow only known origins:
@@ -439,9 +440,9 @@ API security requirements:
 
 | Method | Route | Auth | Status |
 |---|---|---|---|
-| GET | `/api/health` | Public | Planned — not implemented |
-| POST | `/api/recipes/generate` | Optional | Planned — not implemented |
-| POST | `/api/meal-plans/generate` | Optional | Planned — not implemented |
+| GET | `/api/health` | Public | **Implemented** |
+| POST | `/api/recipes/generate` | Optional | **Implemented** |
+| POST | `/api/meal-plans/generate` | Optional | **Implemented** |
 | POST | `/api/substitutions/suggest` | Optional | Planned — not implemented |
 | POST | `/api/cooking/generate-steps` | Required | Planned — not implemented |
 | GET | `/api/foods/search` | Public | Planned — not implemented |
@@ -714,11 +715,11 @@ Gemini quota errors (429/5xx), timeouts, invalid JSON, schema violations and fai
 
 ## 20. POST `/api/meal-plans/generate`
 
-**Status:** Planned — not implemented.
+**Status:** Implemented — `functions/api/meal-plans/generate.ts`, `shared/meal-plan-generation.ts`, `shared/request-schema.ts`.
 
 ### Purpose
 
-Generate a structured seven-day meal-plan suggestion using Gemini or fallback recipes.
+Generate a structured seven-day meal-plan suggestion using Gemini or a budget-aware fallback recipe plan. Gemini plans are reviewed deterministically before use; nutrition, cost, allergens and per-day totals are always recomputed by application code.
 
 ### HTTP method and route
 
@@ -743,23 +744,22 @@ Optional. Guests may call with stricter limits. A present `Authorization` header
 
 No path or query parameters. Body fields are defined in the validation rules.
 
-### Example request JSON — planned
+### Example request JSON
 
 ```json
 {
-  "startDate": "<iso-date>",
+  "startDate": "2026-12-07",
   "days": 7,
-  "mealTypes": ["breakfast", "lunch", "dinner", "snack"],
-  "availableIngredients": ["egg", "rice", "tofu"],
-  "allergies": ["peanut"],
-  "dietaryPreferences": ["balanced"],
-  "cuisine": "Malaysian",
-  "fitnessGoal": "balanced_eating",
-  "maxCookingMinutes": 30,
-  "servings": 1,
-  "weeklyBudget": 80,
+  "budget": 150,
   "currency": "MYR",
-  "country": "MY"
+  "country": "MY",
+  "servings": 2,
+  "goal": "balanced_eating",
+  "cuisine": "malaysian",
+  "allergies": ["peanut"],
+  "mealsPerDay": 3,
+  "dietaryPreferences": ["vegetarian"],
+  "seed": 0
 }
 ```
 
@@ -767,51 +767,86 @@ No path or query parameters. Body fields are defined in the validation rules.
 
 | Field | Type | Required | Rules |
 |---|---|---|---|
-| `startDate` | string | Yes | ISO date, `YYYY-MM-DD` |
-| `days` | integer | Yes | Must currently be 7 |
-| `mealTypes` | string[] | Yes | Allowed values only |
-| `availableIngredients` | string[] | No | 0–30 items |
-| `allergies` | string[] | No | Registry values where possible |
-| `dietaryPreferences` | string[] | No | Registry values where possible |
-| `cuisine` | string | No | Controlled list where possible |
-| `fitnessGoal` | string | No | Controlled list where possible |
-| `maxCookingMinutes` | integer | No | 5–240 |
-| `servings` | integer | Yes | 1–12 |
-| `weeklyBudget` | number | No | Non-negative and bounded |
-| `currency` | string | No | Supported currency |
-| `country` | string | No | Supported country code |
+| `startDate` | string | Yes | Real ISO calendar date, `YYYY-MM-DD` |
+| `days` | integer | Yes | 1–7 |
+| `budget` | number | Yes | 1–100000 MYR for the whole plan |
+| `currency` | string | No | Only `MYR`; defaults to `MYR` |
+| `country` | string | No | Only `MY`; defaults to `MY` |
+| `servings` | integer | Yes | 1–12 servings per meal |
+| `goal` | string | Yes | Registry fitness goal id |
+| `cuisine` | string | Yes | Registry cuisine id, including `any` |
+| `allergies` | string[] | Yes | Registry allergen ids only |
+| `mealsPerDay` | integer | Yes | 1–4; maps to breakfast, lunch, dinner, snack in that order |
+| `dietaryPreferences` | string[] | Yes | Registry dietary preference ids only |
+| `seed` | integer | No | 0–100000, deterministic fallback rotation |
 
-### Example success response JSON — planned
+### Example success response JSON
 
-The production response must contain seven day objects. This example shows one day for brevity.
+The production response contains seven day objects and a recipe pool. This example shows one day for brevity.
 
 ```json
 {
   "plan": {
-    "planId": "<generated-or-deterministic-id>",
-    "startDate": "<iso-date>",
-    "endDate": "<iso-date>",
+    "planId": "plan-2026-12-07-<uuid>",
+    "planName": "Malaysian meal plan",
+    "startDate": "2026-12-07",
+    "endDate": "2026-12-13",
     "days": [
       {
-        "date": "<iso-date>",
+        "date": "2026-12-07",
         "meals": [
-          {
-            "mealType": "breakfast",
-            "recipeId": "<recipe-id>",
-            "recipeName": "<recipe-name>",
-            "servings": 1,
-            "source": "fallback",
-            "estimatedCalories": 0,
-            "estimatedProtein": 0,
-            "estimatedCarbs": 0,
-            "estimatedFat": 0,
-            "estimatedCost": 0
-          }
+          { "slot": "breakfast", "recipeId": "<recipe-id>", "servings": 2 },
+          { "slot": "lunch", "recipeId": "<recipe-id>", "servings": 2 },
+          { "slot": "dinner", "recipeId": "<recipe-id>", "servings": 2 },
+          { "slot": "snack", "recipeId": null, "servings": 2 }
         ]
+      }
+    ],
+    "recipes": [
+      {
+        "recipeId": "<recipe-id>",
+        "recipeName": "<recipe-name>",
+        "description": "<description>",
+        "cuisine": "Malaysian",
+        "dietTags": ["balanced"],
+        "ingredients": [
+          {
+            "name": "White rice",
+            "quantity": 150,
+            "unit": "g",
+            "isAvailable": false,
+            "estimatedPrice": 0.9,
+            "currency": "MYR",
+            "priceSource": "<catalogue-source>",
+            "priceLastUpdated": "2026-01-01"
+          }
+        ],
+        "instructions": ["Step one.", "Step two."],
+        "preparationTime": 5,
+        "cookingTime": 10,
+        "servings": 2,
+        "nutritionPerServing": {
+          "calories": 0,
+          "protein": 0,
+          "carbohydrates": 0,
+          "fat": 0,
+          "basis": "reference-data"
+        },
+        "estimatedCost": {
+          "total": 0,
+          "perServing": 0,
+          "currency": "MYR",
+          "basis": "estimated"
+        },
+        "allergens": [],
+        "warnings": []
       }
     ],
     "estimatedWeeklyCost": 0,
     "currency": "MYR",
+    "nutritionPerDay": [
+      { "date": "2026-12-07", "calories": 0, "protein": 0, "carbohydrates": 0, "fat": 0 }
+    ],
     "warnings": ["Check packaging and cross-contamination information."]
   },
   "source": "fallback",
@@ -819,17 +854,17 @@ The production response must contain seven day objects. This example shows one d
 }
 ```
 
-### Example error response JSON — planned
+### Example error response JSON
 
 ```json
 {
   "error": {
     "code": "INVALID_REQUEST",
-    "message": "The weekly plan request is invalid.",
+    "message": "The meal plan request is invalid.",
     "details": [
       {
         "field": "days",
-        "message": "Must be 7 for the weekly planner."
+        "message": "Number must be less than or equal to 7."
       }
     ]
   }
@@ -855,20 +890,22 @@ The production response must contain seven day objects. This example shows one d
 
 ### Rate-limit behaviour
 
-- Guest: proposed 30/hour/IP.
-- Authenticated: proposed 120/hour/verified UID.
+- Guest: 30 requests/hour/IP (best-effort per isolate).
+- Authenticated: 120 requests/hour/verified UID (best-effort per isolate).
 - Invalid present token returns 401.
-- Rate-limit errors use `429 RATE_LIMITED`.
+- Rate-limit errors use `429 RATE_LIMITED` with `Retry-After`.
 
 ### Relevant business rules
 
 - The endpoint returns a plan suggestion only.
-- The client writes the plan to guest storage or Firestore only after user confirmation.
+- The client validates the success payload with Zod and writes the plan to guest storage or Firestore only after user confirmation.
 - Planned meals must never create food logs.
-- Cost and nutrition are calculated by application code.
+- Cost and nutrition are calculated by application code from reference data, never accepted from Gemini.
 - Source must be explicit: `gemini` or `fallback`.
-- Fallback plans assemble suitable recipes from the built-in dataset.
-- Serving changes recalculate quantities and estimates client-side or through shared logic.
+- Gemini plans are reviewed deterministically; a plan failing allergen, diet or day/slot shape checks is rejected and replaced by the fallback.
+- Fallback plans assemble suitable recipes from the built-in dataset, preferring a plan within the requested budget and otherwise the cheapest safe plan found.
+- Serving changes recalculate quantities and estimates through shared logic.
+- Incompatible units are never summed together in derived grocery lists.
 
 ---
 

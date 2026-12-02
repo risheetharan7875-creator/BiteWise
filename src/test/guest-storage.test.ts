@@ -36,7 +36,7 @@ describe('guest-storage', () => {
     it('creates a valid guest data structure', () => {
       const data = createEmptyGuestData()
 
-      expect(data.version).toBe(1)
+      expect(data.version).toBe(2)
       expect(data.profile).toBeDefined()
       expect(data.profile.currency).toBe('MYR')
       expect(data.recipes).toEqual([])
@@ -46,6 +46,7 @@ describe('guest-storage', () => {
       expect(data.foodLogs).toEqual([])
       expect(data.nutritionGoals).toEqual([])
       expect(data.cookingSessions).toEqual([])
+      expect(data.groceryPriceOverrides).toEqual([])
     })
 
     it('sets valid ISO timestamps', () => {
@@ -68,7 +69,8 @@ describe('guest-storage', () => {
 
       const result = readGuestData()
       expect(result).not.toBeNull()
-      expect(result?.version).toBe(1)
+      expect(result?.version).toBe(2)
+      expect(result?.groceryPriceOverrides).toEqual([])
       expect(result?.profile.currency).toBe('MYR')
     })
 

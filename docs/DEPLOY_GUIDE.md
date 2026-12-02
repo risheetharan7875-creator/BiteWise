@@ -1,7 +1,7 @@
 # BiteWise Development and Deployment Guide
 
-Status: **Written**. Deployment is **Planned**. No Cloudflare project, Firebase project, Gemini secret, deployment URL or production release exists at the time of review.  
-Last reviewed: 2026-12-01  
+Status: **Written**. Deployment is **Implemented** for Phases 1–4. The app runs on Cloudflare Pages at `https://bitewise-7v0.pages.dev`, with Firebase project `bitewise-b88f5`, encrypted `GEMINI_API_KEY` and `GEMINI_MODEL_NAME` configured.  
+Last reviewed: 2026-12-02  
 Source of truth: BiteWise Master Prompt, `docs/ARCHITECTURE.md`, `docs/API_SPEC.md`, `docs/SECURITY_CHECKLIST.md` and `docs/TEST_PLAN.md`.
 
 ## 1. Deployment overview
@@ -197,7 +197,7 @@ Google sign-in may fail until the OAuth consent screen and authorised domains ar
 6. Do not claim live grocery pricing.
 7. Apply indexes only after the queries are implemented and verified.
 
-Planned collections:
+Implemented collections:
 
 ```text
 users/{uid}/profile/details
@@ -205,10 +205,10 @@ users/{uid}/recipes/{recipeId}
 users/{uid}/budgets/{budgetId}
 users/{uid}/expenses/{expenseId}
 users/{uid}/mealPlans/{planId}
-users/{uid}/mealPlans/{planId}/meals/{mealId}
 users/{uid}/foodLogs/{logId}
 users/{uid}/nutritionGoals/current
 users/{uid}/cookingSessions/{sessionId}
+users/{uid}/groceryPrices/{ingredientId}
 foodCatalog/{foodId}
 groceryCatalog/{itemId}
 ```
@@ -318,7 +318,7 @@ Required build settings:
 | Functions directory | Root-level `/functions` |
 | Deployment domain | Free `pages.dev` subdomain |
 
-Cloudflare Pages detects a root-level `functions` directory automatically. Confirm that generated function routes map as planned:
+Cloudflare Pages detects a root-level `functions` directory automatically. Confirm that generated function routes map as implemented:
 
 ```text
 functions/api/health.ts                  -> /api/health

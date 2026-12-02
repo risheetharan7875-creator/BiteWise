@@ -4,7 +4,8 @@
  */
 
 export const GUEST_STORAGE_KEY = 'bitewise_guest_v1'
-export const GUEST_STORAGE_VERSION = 1
+/** v2 adds Phase 4 grocery price overrides. v1 data is migrated on read. */
+export const GUEST_STORAGE_VERSION = 2
 
 export interface GuestProfile {
   id: string
@@ -48,6 +49,10 @@ export interface GuestBudget {
   endDate: string
   createdAt: string
   updatedAt: string
+  /** Phase 4 fields (optional so older records stay valid). */
+  householdSize?: number
+  currency?: 'MYR'
+  country?: 'MY'
 }
 
 export interface GuestExpense {
@@ -57,6 +62,21 @@ export interface GuestExpense {
   date: string
   category: string
   createdAt: string
+  updatedAt: string
+  /** Phase 4 purchase fields (optional so older records stay valid). */
+  groceryLineKey?: string
+  quantity?: number
+  unit?: string
+  recipeIds?: string[]
+  source?: 'manual' | 'grocery'
+}
+
+/** A user-edited price estimate for one grocery catalogue item. */
+export interface GuestGroceryPriceOverride {
+  ingredientId: string
+  pricePer100g: number
+  currency: 'MYR'
+  source: string
   updatedAt: string
 }
 
@@ -72,6 +92,9 @@ export interface GuestMealPlan {
       servings: number
     }>
   }>
+  /** Restrictions the generated plan was built under (Phase 4). */
+  allergies?: string[]
+  dietaryPreferences?: string[]
   createdAt: string
   updatedAt: string
 }
@@ -125,4 +148,5 @@ export interface GuestData {
   foodLogs: GuestFoodLog[]
   nutritionGoals: GuestNutritionGoal[]
   cookingSessions: GuestCookingSession[]
+  groceryPriceOverrides: GuestGroceryPriceOverride[]
 }

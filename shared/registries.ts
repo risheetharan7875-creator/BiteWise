@@ -6,9 +6,11 @@
 
 import type {
   AllergenId,
+  BudgetPeriod,
   CuisineId,
   DietaryPreferenceId,
   FitnessGoalId,
+  MealSlot,
 } from './types'
 
 export interface RegistryOption<T extends string> {
@@ -133,6 +135,48 @@ export const INGREDIENTS_MAX = 30
 
 /** How long a single string ingredient name may be. */
 export const INGREDIENT_NAME_MAX_LENGTH = 60
+
+/** Canonical meal slots in display order. */
+export const MEAL_SLOTS: RegistryOption<MealSlot>[] = [
+  { id: 'breakfast', label: 'Breakfast' },
+  { id: 'lunch', label: 'Lunch' },
+  { id: 'dinner', label: 'Dinner' },
+  { id: 'snack', label: 'Snack' },
+]
+
+export const MEAL_SLOT_IDS = ['breakfast', 'lunch', 'dinner', 'snack'] as const
+
+export const MEAL_SLOT_LABELS: Record<MealSlot, string> = MEAL_SLOTS.reduce(
+  (acc, slot) => {
+    acc[slot.id] = slot.label
+    return acc
+  },
+  {} as Record<MealSlot, string>,
+)
+
+/** Meal-plan generation bounds. */
+export const MEAL_PLAN_DAYS_MIN = 1
+export const MEAL_PLAN_DAYS_MAX = 7
+export const MEALS_PER_DAY_MIN = 1
+export const MEALS_PER_DAY_MAX = 4
+
+/** Budget bounds in MYR. */
+export const BUDGET_AMOUNT_MIN = 1
+export const BUDGET_AMOUNT_MAX = 100000
+export const HOUSEHOLD_SIZE_MIN = 1
+export const HOUSEHOLD_SIZE_MAX = 20
+
+/** Budget periods accepted by the planner. */
+export const BUDGET_PERIODS: RegistryOption<BudgetPeriod>[] = [
+  { id: 'daily', label: 'Daily' },
+  { id: 'weekly', label: 'Weekly' },
+  { id: 'monthly', label: 'Monthly' },
+]
+
+export const BUDGET_PERIOD_IDS = ['daily', 'weekly', 'monthly'] as const
+
+/** Up to how many recipes Gemini may return for a meal plan in one call. */
+export const MEAL_PLAN_GEMINI_POOL_MAX = 10
 
 /** Universal warning shown whenever allergens are relevant. */
 export const CROSS_CONTAMINATION_WARNING =

@@ -1,9 +1,9 @@
 # BiteWise System Architecture
 
-Status: **Written**. Phase 1 frontend foundation, Phase 2 authentication/guest mode and Phase 3 AI recipe generator are **Implemented**. The recipe generation backend (`GET /api/health`, `POST /api/recipes/generate`), the shared pure-logic layer and the Gemini integration are live on Cloudflare Pages. Firestore Security Rules are written but not yet deployed to Firebase. Remaining Functions endpoints (meal plans, substitutions, cooking steps, catalogue search) remain **Planned**.  
+Status: **Written**. Phase 1 frontend foundation, Phase 2 authentication/guest mode, Phase 3 AI recipe generator and Phase 4 Smart Budget Planner + Weekly Meal Planner are **Implemented**. The backend (`GET /api/health`, `POST /api/recipes/generate`, `POST /api/meal-plans/generate`), the shared pure-logic layer and the Gemini integration are live on Cloudflare Pages. Firestore Security Rules are published for the Phase 3 collections; the Phase 4 `groceryPrices` rule must be republished. Remaining Functions endpoints (substitutions, cooking steps, catalogue search) remain **Planned**.  
 Last reviewed: 2026-12-02  
 Source of truth: BiteWise Master Prompt.  
-Repository state: a React + Vite + TypeScript application with editorial landing page, Firebase Authentication, guest mode, Firestore service layer, Cloudflare Pages Functions for recipe generation, Gemini + labelled fallback recipes, recipe management (save/remove/regenerate), meal-planner integration and Cook With Me sessions, with 110 passing Vitest tests, deployed to Cloudflare Pages at `https://bitewise-7v0.pages.dev`. Nutrition tracking, budget tracking and grocery lists are not yet implemented.
+Repository state: a React + Vite + TypeScript application with editorial landing page, Firebase Authentication, guest mode, Firestore service layer, Cloudflare Pages Functions for recipe and meal-plan generation, Gemini + labelled fallbacks, recipe management, a seven-day meal planner, a budget planner with grocery lists and purchase tracking, and Cook With Me sessions, with 170 passing Vitest tests, deployed to Cloudflare Pages at `https://bitewise-7v0.pages.dev`. Nutrition tracking, Student Survival Mode and dashboard aggregation are not yet implemented.
 
 ## 1. System overview
 
@@ -307,7 +307,7 @@ Cloudflare Pages Functions are selected to keep the backend close to the static 
 |---|---|---|
 | `functions/api/health.ts` | `GET /api/health` | **Implemented** |
 | `functions/api/recipes/generate.ts` | `POST /api/recipes/generate` | **Implemented** |
-| `functions/api/meal-plans/generate.ts` | `POST /api/meal-plans/generate` | Planned |
+| `functions/api/meal-plans/generate.ts` | `POST /api/meal-plans/generate` | **Implemented** |
 | `functions/api/substitutions/suggest.ts` | `POST /api/substitutions/suggest` | Planned |
 | `functions/api/cooking/generate-steps.ts` | `POST /api/cooking/generate-steps` | Planned |
 | `functions/api/foods/search.ts` | `GET /api/foods/search` | Planned |
@@ -324,13 +324,16 @@ Implemented as the root-level `shared/` directory instead of `functions/lib`, so
 - `allergen-check.ts` — deterministic allergen detection and conflict checking.
 - `nutrition.ts` / `cost.ts` — app-owned nutrition and cost computation.
 - `fallback-recipes.ts` — the 12-recipe fallback library and deterministic selection.
-- `request-schema.ts` — server-side Zod request validation.
-- `gemini.ts` — Gemini REST call, structured-output schema, 12 s timeout.
-- `recipe-generation.ts` — the orchestrator: Gemini → safety review → assemble → fallback.
+- `request-schema.ts` — server-side Zod request validation for recipes and meal plans.
+- `budget.ts` — budget period normalisation, status, summary and cost-per-serving.
+- `grocery.ts` — Malaysian grocery catalogue, gram-based consolidation, price overrides and cheaper alternatives.
+- `gemini.ts` — Gemini REST calls, structured-output schemas, 12 s timeout.
+- `recipe-generation.ts` — the recipe orchestrator: Gemini → safety review → assemble → fallback.
+- `meal-plan-generation.ts` — the meal-plan orchestrator: Gemini → safety review → budget-aware fallback.
 - `http.ts` — JSON/error responses, origin check, bearer extraction, best-effort rate limiting.
 - `firebase-jwt.ts` — Web Crypto RS256 Firebase ID token verification.
 
-Import restrictions (enforced by convention and review): the frontend may import only `types.ts`, `registries.ts`, `ingredient-data.ts` and `allergen-check.ts` from `shared/` — never `gemini.ts` or `recipe-generation.ts`, so no Gemini code or prompt text enters the browser bundle. Files in `shared/` must not import React, Cloudflare or Firebase.
+Import restrictions (enforced by convention and review): the frontend may import only `types.ts`, `registries.ts`, `ingredient-data.ts`, `allergen-check.ts` and the pure Phase 4 modules `budget.ts` and `grocery.ts` from `shared/` — never `gemini.ts`, `recipe-generation.ts` or `meal-plan-generation.ts`, so no Gemini code or prompt text enters the browser bundle. Files in `shared/` must not import React, Cloudflare or Firebase.
 
 ### 9.3 Why Cloudflare Pages Functions were selected
 
@@ -711,14 +714,14 @@ Generation rules:
 
 1. User opens the meal planner and selects a week.
 2. User chooses manual planning or generated plan.
-3. For manual planning, user adds recipes or manual meals to slots.
-4. For generated planning, client calls `POST /api/meal-plans/generate`.
-5. Backend validates preferences and calls Gemini.
-6. If Gemini fails, backend assembles a plan from fallback recipes.
-7. Backend returns a structured seven-day plan with source.
-8. Client shows plan preview.
+3. For manual planning, user adds recipes or manual meals to slots, then adjusts servings or replaces/removes meals.
+4. For generated planning, client calls `POST /api/meal-plans/generate` with start date, duration, budget, servings, goal, cuisine, allergies, dietary preferences and meals per day.
+5. Backend validates the request, reviews restrictions and calls Gemini.
+6. If Gemini fails, is unsafe or over time, backend assembles a budget-aware plan from the recipe library.
+7. Backend returns a structured plan with source, trusted nutrition/cost totals and warnings.
+8. Client validates the success response with Zod and shows a preview.
 9. User confirms saving the plan.
-10. Client writes plan to guest storage or Firestore under `users/{uid}`.
+10. Client writes the plan to guest storage or Firestore under `users/{uid}`.
 11. Grocery list and budget summaries are derived from the saved plan.
 
 Rules:

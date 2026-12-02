@@ -20,6 +20,7 @@ import {
 import { isFirebaseConfigured } from '@/services/firebase'
 import {
   clearGuestData,
+  createEmptyGuestData,
   readGuestData,
   writeGuestData,
 } from '@/services/guest-storage'
@@ -106,23 +107,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
 
     // Create fresh guest data
-    const now = new Date().toISOString()
-    const fresh: GuestData = {
-      version: 1,
-      profile: {
-        id: `guest-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
-        currency: 'MYR',
-        createdAt: now,
-        updatedAt: now,
-      },
-      recipes: [],
-      budgets: [],
-      expenses: [],
-      mealPlans: [],
-      foodLogs: [],
-      nutritionGoals: [],
-      cookingSessions: [],
-    }
+    const fresh = createEmptyGuestData()
 
     if (writeGuestData(fresh)) {
       setGuestState({ guest: true, data: fresh })

@@ -69,6 +69,12 @@ export type SupportedCurrency = 'MYR'
 /** Country: only MY is supported. */
 export type SupportedCountry = 'MY'
 
+/** Meal slots used by the weekly planner and meal-plan generation. */
+export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'snack'
+
+/** Budget period supported by the Smart Budget Planner. */
+export type BudgetPeriod = 'daily' | 'weekly' | 'monthly'
+
 /** Client request to POST /api/recipes/generate. */
 export interface RecipeGenerateRequest {
   availableIngredients: string[]
@@ -160,4 +166,69 @@ export interface ApiErrorBody {
     message: string
     details: ErrorDetail[]
   }
+}
+
+/** Client request to POST /api/meal-plans/generate. */
+export interface MealPlanGenerateRequest {
+  /** ISO date (YYYY-MM-DD) of the first planned day. */
+  startDate: string
+  /** Duration in days. The weekly planner uses 7. */
+  days: number
+  /** Total budget for the whole plan in MYR. */
+  budget: number
+  currency: SupportedCurrency
+  country: SupportedCountry
+  /** Servings per meal. */
+  servings: number
+  goal: FitnessGoalId
+  cuisine: CuisineId
+  allergies: AllergenId[]
+  mealsPerDay: number
+  dietaryPreferences: DietaryPreferenceId[]
+  /** Optional deterministic fallback rotation seed. */
+  seed?: number
+}
+
+/** A single meal slot inside a generated or saved plan. */
+export interface PlannedMeal {
+  slot: MealSlot
+  recipeId: string | null
+  servings: number
+}
+
+/** One day of a meal plan. Always contains the four canonical slots. */
+export interface PlannedDay {
+  date: string
+  meals: PlannedMeal[]
+}
+
+/** Per-day nutrition totals derived from trusted recipe data. */
+export interface MealPlanNutritionDay {
+  date: string
+  calories: number
+  protein: number
+  carbohydrates: number
+  fat: number
+}
+
+/** Structured meal plan returned by POST /api/meal-plans/generate. */
+export interface GeneratedMealPlan {
+  planId: string
+  planName: string
+  startDate: string
+  endDate: string
+  days: PlannedDay[]
+  /** Full recipe payloads referenced by the plan, ready to save. */
+  recipes: GeneratedRecipe[]
+  estimatedWeeklyCost: number
+  currency: SupportedCurrency
+  nutritionPerDay: MealPlanNutritionDay[]
+  warnings: string[]
+}
+
+/** Success response of POST /api/meal-plans/generate. */
+export interface MealPlanGenerateSuccess {
+  plan: GeneratedMealPlan
+  source: RecipeSource
+  generatedAt: string
 }

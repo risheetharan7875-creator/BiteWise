@@ -8,7 +8,10 @@
 
 import type { User } from 'firebase/auth'
 
+import type { GeneratedMealPlan, MealSlot, RecipeSource } from '@shared/types'
+
 import {
+  deleteUserMealPlan,
   listUserMealPlans,
   saveUserMealPlan,
 } from '@/services/firestore-service'
@@ -17,9 +20,10 @@ import {
   touchGuestData,
   writeGuestData,
 } from '@/services/guest-storage'
+import { saveRecipe } from '@/services/recipe-store'
 import type { GuestData, GuestMealPlan } from '@/types/guest'
 import type { MealPlanDocument } from '@/types/firestore'
-import type { RecipeRecord } from '@/types/recipe'
+import { generatedRecipeToRecord, type RecipeRecord } from '@/types/recipe'
 
 export interface MealPlannerStoreUser {
   user: User | null
@@ -49,7 +53,8 @@ function addDays(isoDate: string, days: number): string {
   return d.toISOString().slice(0, 10)
 }
 
-function createEmptyPlan(startISO: string, id: string): MealPlanDocument {
+/** Create a seven-day plan with four empty canonical slots per day. */
+export function createEmptyWeekPlan(startISO: string, id: string): MealPlanDocument {
   const now = new Date().toISOString()
   return {
     id,
@@ -83,7 +88,7 @@ export async function addRecipeToMealPlan(
     const plans = await listUserMealPlans(user.uid)
     let plan = plans.find((p) => p.startDate === weekStart)
     if (!plan) {
-      plan = createEmptyPlan(weekStart, `plan-${weekStart}`)
+      plan = createEmptyWeekPlan(weekStart, `plan-${weekStart}`)
     }
     const updated = placeRecipe(plan, recipe)
     if (!updated) {
@@ -103,7 +108,7 @@ export async function addRecipeToMealPlan(
   let plan = data.mealPlans.find((p) => p.startDate === weekStart)
   if (!plan) {
     plan = {
-      ...createEmptyPlan(weekStart, `plan-${weekStart}`),
+      ...createEmptyWeekPlan(weekStart, `plan-${weekStart}`),
       createdAt: new Date().toISOString(),
     } as GuestMealPlan
   }
@@ -180,4 +185,171 @@ function placeRecipe<T extends PlanShape>(
   }
 
   return null
+}
+
+// ---------------------------------------------------------------------------
+// Phase 4 planner operations
+// ---------------------------------------------------------------------------
+
+export interface PlannerStoreUser {
+  user: User | null
+  guestData: GuestData | null
+}
+
+/** Load the plan that starts on the given ISO date, if one exists. */
+export async function loadMealPlan(
+  { user, guestData }: PlannerStoreUser,
+  startISO: string,
+): Promise<MealPlanDocument | null> {
+  if (user) {
+    const plans = await listUserMealPlans(user.uid)
+    return plans.find((plan) => plan.startDate === startISO) ?? null
+  }
+  const data = readGuestData() ?? guestData
+  if (!data) {
+    return null
+  }
+  const plan = data.mealPlans.find((candidate) => candidate.startDate === startISO)
+  return plan ? (plan as MealPlanDocument) : null
+}
+
+/** Persist a plan for the active session. */
+export async function saveMealPlan(
+  { user, guestData }: PlannerStoreUser,
+  plan: MealPlanDocument,
+): Promise<void> {
+  const now = new Date().toISOString()
+  if (user) {
+    // One plan per week: remove a previous generated plan for the same start
+    // date before writing the replacement.
+    const existing = await listUserMealPlans(user.uid)
+    for (const candidate of existing) {
+      if (candidate.id !== plan.id && candidate.startDate === plan.startDate) {
+        await deleteUserMealPlan(user.uid, candidate.id)
+      }
+    }
+    await saveUserMealPlan(user.uid, {
+      ...plan,
+      ownerId: user.uid,
+      updatedAt: now,
+    })
+    return
+  }
+
+  const data = readGuestData() ?? guestData
+  if (!data) {
+    throw new Error('No active session to save the meal plan into.')
+  }
+
+  const existing = data.mealPlans.find((candidate) => candidate.id === plan.id)
+  const guestPlan: GuestMealPlan = {
+    id: plan.id,
+    name: plan.name,
+    startDate: plan.startDate,
+    days: plan.days,
+    allergies: plan.allergies,
+    dietaryPreferences: plan.dietaryPreferences,
+    createdAt: existing?.createdAt ?? plan.createdAt ?? now,
+    updatedAt: now,
+  }
+
+  const updated = touchGuestData({
+    ...data,
+    mealPlans: [
+      guestPlan,
+      ...data.mealPlans.filter(
+        (candidate) =>
+          candidate.id !== plan.id && candidate.startDate !== plan.startDate,
+      ),
+    ],
+  })
+  if (!writeGuestData(updated)) {
+    throw new Error('Could not save the meal plan to local storage.')
+  }
+}
+
+/** Clone a plan with one slot replaced (or cleared when recipeId is null). */
+export function updatePlannedMeal(
+  plan: MealPlanDocument,
+  date: string,
+  slot: MealSlot,
+  recipeId: string | null,
+  servings: number,
+): MealPlanDocument {
+  return {
+    ...plan,
+    days: plan.days.map((day) =>
+      day.date !== date
+        ? day
+        : {
+            ...day,
+            meals: day.meals.map((meal) =>
+              meal.slot === slot
+                ? { ...meal, recipeId, servings: Math.max(1, Math.floor(servings)) }
+                : meal,
+            ),
+          },
+    ),
+    updatedAt: new Date().toISOString(),
+  }
+}
+
+/** Clone a plan with a changed serving count for one slot. */
+export function updatePlannedServings(
+  plan: MealPlanDocument,
+  date: string,
+  slot: MealSlot,
+  servings: number,
+): MealPlanDocument {
+  return updatePlannedMeal(
+    plan,
+    date,
+    slot,
+    plan.days
+      .find((day) => day.date === date)
+      ?.meals.find((meal) => meal.slot === slot)?.recipeId ?? null,
+    servings,
+  )
+}
+
+/**
+ * Persist a generated plan and every recipe it references.
+ * Recipes are stored first so the plan never points at missing data.
+ */
+export async function saveGeneratedMealPlan(
+  storeUser: PlannerStoreUser,
+  plan: GeneratedMealPlan,
+  source: RecipeSource,
+  generatedAt: string,
+  restrictions: { allergies: string[]; dietaryPreferences: string[] } = {
+    allergies: [],
+    dietaryPreferences: [],
+  },
+): Promise<void> {
+  for (const recipe of plan.recipes) {
+    await saveRecipe(
+      storeUser,
+      generatedRecipeToRecord(recipe, source, generatedAt),
+    )
+  }
+
+  const now = new Date().toISOString()
+  await saveMealPlan(storeUser, {
+    id: plan.planId,
+    ownerId: storeUser.user?.uid ?? '',
+    name: plan.planName,
+    startDate: plan.startDate,
+    days: plan.days.map((day) => ({
+      date: day.date,
+      meals: day.meals.map((meal) => ({
+        slot: meal.slot,
+        recipeId: meal.recipeId,
+        servings: meal.servings,
+      })),
+    })),
+    allergies: restrictions.allergies,
+    dietaryPreferences: restrictions.dietaryPreferences,
+    createdAt: now,
+    updatedAt: now,
+  })
 }

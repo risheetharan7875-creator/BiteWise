@@ -4,7 +4,7 @@
 
 BiteWise is a budget-aware meal planning and nutrition web application designed to turn ingredients people already have into affordable meals, plan a seven-day week, build grocery lists, record actual spending and monitor nutrition estimates in one connected place.
 
-> **Current status:** Phase 3 is implemented. The AI Recipe Generator works end-to-end: a validated 9-input form, `POST /api/recipes/generate` as a Cloudflare Pages Function with optional Firebase authentication, Gemini integration with labelled fallback recipes, app-owned nutrition/cost/allergen computation, recipe saving (guest localStorage or Firestore), meal-planner integration and Cook With Me step sessions. The app is deployed to Cloudflare Pages at `https://bitewise-7v0.pages.dev`. Phases 1 (frontend foundation) and 2 (Firebase auth + guest mode) are complete. Nutrition tracking, budget tracking, grocery lists and the dashboard remain for later phases.
+> **Current status:** Phase 4 is implemented. The Smart Budget Planner and Weekly Meal Planner work end-to-end: `POST /api/meal-plans/generate` as a Cloudflare Pages Function with optional Firebase authentication, Gemini integration with a budget-aware labelled fallback, app-owned nutrition/cost/allergen computation, seven-day planner with add/remove/replace/serving controls, consolidated grocery lists with unit-safe merging, editable price estimates and actual purchase tracking. Guest data uses localStorage and registered users use Firestore. The app is deployed to Cloudflare Pages at `https://bitewise-7v0.pages.dev`. Phases 1 (frontend foundation), 2 (Firebase auth + guest mode) and 3 (AI recipe generator) are complete. Nutrition tracking, Student Survival Mode and dashboard aggregation remain for later phases.
 
 ---
 
@@ -38,8 +38,8 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Guest profile, recipes, budgets, expenses, meal plans, food logs, nutrition goals, cooking sessions | Implemented |
 | Guest-to-account migration service | Implemented |
 | Firestore service layer | Implemented |
-| Firestore Security Rules | Written, not yet deployed |
-| Firestore indexes configuration | Written, not yet deployed |
+| Firestore Security Rules | Published for Phase 3; Phase 4 `groceryPrices` rule must be republished |
+| Firestore indexes configuration | Single-field indexes are automatic; composite indexes not yet required |
 | Vitest test setup | Implemented |
 | Guest storage tests | 17 tests passing |
 | Firebase auth smoke tests (real account) | Verified in production (2026-12-02) |
@@ -67,20 +67,40 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Save / remove / regenerate recipes (guest + Firestore) | Implemented |
 | Add recipe to meal planner (next free dinner slot) | Implemented |
 | Cook With Me step checklist, timer and persistent sessions | Implemented |
-| Shared-logic, service and component tests | 119 tests passing |
+| Shared-logic, service and component tests | 119 tests passing at Phase 3 completion (170 total after Phase 4) |
 | Real Gemini call verified in production | Verified (2026-12-02, manual test on production URL) |
 | Signed-in persistence to Firestore verified | Verified (2026-12-02, save + reload on production URL) |
 
-### Phase 4+ — Remaining
+### Phase 4 — Smart Budget Planner and Weekly Meal Planner (Complete)
 
 | Area | Status |
 |---|---|
-| Firestore Security Rules deployment to Firebase Console | Written, awaiting manual deploy |
+| Shared budget calculations (daily/weekly/monthly normalisation, warnings, per-person) | Implemented |
+| Malaysian grocery catalogue with estimated MYR prices, source and last-updated labels | Implemented |
+| Grocery list generation with gram-based consolidation for known items | Implemented |
+| Unit-safe merging: incompatible unknown units never summed | Implemented |
+| User-editable prices (per 100 g) with catalogue reset | Implemented |
+| Cheaper alternatives that respect allergies and vegetarian/vegan preferences | Implemented |
+| `POST /api/meal-plans/generate` Cloudflare Pages Function | Implemented |
+| Gemini meal-plan generation with strict response schema and 12 s timeout | Implemented |
+| Deterministic safety review of every Gemini recipe (allergens, diet, day/slot shape) | Implemented |
+| Budget-aware deterministic fallback across the BiteWise recipe library | Implemented |
+| Seven-day × four-slot weekly planner (breakfast, lunch, dinner, snack) | Implemented |
+| Add, remove, replace meals and adjust servings | Implemented |
+| Generated-planner persistence (guest localStorage + Firestore) | Implemented |
+| Grocery list built from the current week's plan | Implemented |
+| Actual purchase recording, purchased marking and purchase history | Implemented |
+| Cost per serving, weekly estimate and per-day nutrition estimates | Implemented |
+| Phase 4 unit tests (budget, grocery, meal-plan generation, planner persistence) | 170 total tests passing across 16 suites |
+
+### Phase 5+ — Remaining
+
+| Area | Status |
+|---|---|
+| Publish updated Firestore Security Rules (adds `groceryPrices`) | Rules written, awaiting manual deploy |
 | Nutrition tracker (food logs, goals, Recharts dashboard) | Planned |
-| Smart Budget Planner (budgets, expenses, weekly totals) | Planned |
-| Weekly Meal Planner page UI | Planned |
-| Grocery list generation from meal plans | Planned |
 | Student Survival Mode | Planned |
+| Dashboard aggregation | Planned |
 | Playwright browser tests | Planned |
 
 ---
@@ -96,8 +116,8 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Forms and validation | React Hook Form, Zod, `@hookform/resolvers` |
 | Charts | Recharts |
 | Authentication and database | Firebase Authentication and Cloud Firestore — implemented |
-| Backend | Root-level Cloudflare Pages Functions — implemented (health, recipes/generate) |
-| AI | Google Gemini via Cloudflare Functions with labelled fallback — implemented |
+| Backend | Root-level Cloudflare Pages Functions — implemented (health, recipes/generate, meal-plans/generate) |
+| AI | Google Gemini via Cloudflare Functions with labelled, budget-aware fallback — implemented |
 | Hosting | Cloudflare Pages, free `pages.dev` domain — deployed |
 
 No paid services are configured.
@@ -115,9 +135,9 @@ All routes render from a single SPA. The built `dist/_redirects` file provides t
 | `/signup` | Signup page | Implemented |
 | `/dashboard` | Progress dashboard placeholder | Foundation implemented |
 | `/recipes` | AI Recipe Generator | **Implemented** |
-| `/budget` | Smart Budget Planner placeholder | Foundation implemented |
+| `/budget` | Smart Budget Planner | **Implemented** |
 | `/nutrition` | Nutrition Tracker placeholder | Foundation implemented |
-| `/meal-planner` | Weekly Meal Planner placeholder | Foundation implemented |
+| `/meal-planner` | Weekly Meal Planner | **Implemented** |
 | `/student-mode` | Student Survival Mode placeholder | Foundation implemented |
 | `/cook` | Cook With Me recipe picker | **Implemented** |
 | `/cook/:recipeId` | Cook With Me session (steps + timer) | **Implemented** |
@@ -143,14 +163,18 @@ SmartBite/
 │   ├── nutrition.ts / cost.ts     # App-owned nutrition and cost computation
 │   ├── fallback-recipes.ts        # Labelled fallback library + selection
 │   ├── request-schema.ts          # Server-side Zod validation
+│   ├── budget.ts                  # Budget normalisation, status and warnings
+│   ├── grocery.ts                 # Catalogue, consolidation, alternatives
 │   ├── gemini.ts                  # Gemini REST call (server-only import)
-│   ├── recipe-generation.ts       # Orchestrator (server-only import)
+│   ├── recipe-generation.ts       # Recipe orchestrator (server-only import)
+│   ├── meal-plan-generation.ts    # Meal-plan orchestrator (server-only import)
 │   ├── http.ts                    # Responses, CORS, rate limiting
 │   └── firebase-jwt.ts            # Web Crypto token verification
 ├── functions/
 │   └── api/
 │       ├── health.ts              # GET /api/health
-│       └── recipes/generate.ts    # POST /api/recipes/generate
+│       ├── recipes/generate.ts    # POST /api/recipes/generate
+│       └── meal-plans/generate.ts # POST /api/meal-plans/generate
 ├── src/
 │   ├── app/                       # routes.ts, navigation, not-found
 │   ├── auth/                      # AuthContext
@@ -161,10 +185,13 @@ SmartBite/
 │   ├── features/
 │   │   ├── auth/                  # Login, signup
 │   │   ├── recipes/               # Generator form, result, saved list, page
+│   │   ├── budget/                # Budget, grocery list, purchases
+│   │   ├── meal-planner/          # Seven-day grid and plan generator
 │   │   └── cooking/               # Cook index, session, timer
 │   ├── services/                  # recipe-api, recipe-store, meal-planner,
+│   │                              # meal-plan-api, budget-service, grocery-store,
 │   │                              # cooking-session, firestore, guest-storage, auth
-│   ├── test/                      # Vitest suites (110 assertions)
+│   ├── test/                      # Vitest suites (170 tests)
 │   ├── lib/                       # cn helper and brand constants
 │   └── types/                     # recipe, firestore, guest types
 ├── .env.example / .dev.vars.example
@@ -180,7 +207,7 @@ SmartBite/
 └── wrangler.toml                  # Cloudflare Pages build output config
 ```
 
-Import rule: the frontend may import only `shared/types.ts`, `shared/registries.ts`, `shared/ingredient-data.ts` and `shared/allergen-check.ts`. Files in `shared/` never import React, Cloudflare or Firebase.
+Import rule: the frontend may import only `shared/types.ts`, `shared/registries.ts`, `shared/ingredient-data.ts`, `shared/allergen-check.ts` and the pure Phase 4 modules `shared/budget.ts` and `shared/grocery.ts`. Server-only modules (`gemini.ts`, `recipe-generation.ts`, `meal-plan-generation.ts`) are never imported by frontend code. Files in `shared/` never import React, Cloudflare or Firebase.
 
 ---
 
@@ -267,28 +294,34 @@ Executed on 2026-12-02 in this repository.
 | Check | Result | Evidence |
 |---|---|---|
 | `npm run typecheck` | Verified | No TypeScript errors across `src/`, `shared/` and `functions/` |
-| `npm run lint` | Verified | 0 ESLint errors (2 non-blocking warnings) |
-| `npm run test` | Verified | 110 Vitest assertions passing across 12 suites |
+| `npm run lint` | Verified | 0 ESLint errors (3 non-blocking warnings) |
+| `npm run test` | Verified | 170 Vitest tests passing across 16 suites |
 | `npm run build` | Verified | Vite build completed; `dist/index.html` created |
 | `dist/_redirects` | Verified | Contains `/* /index.html 200` |
-| Request validation | Verified | Zod schema rejects empty ingredients, unknown registries, out-of-range servings/times |
+| Request validation | Verified | Zod schemas reject invalid dates, durations, budgets, servings, registries |
 | Allergen safety | Verified | Deterministic conflicts, unknown-ingredient warnings, cross-contamination notice |
+| Meal-plan safety review | Verified | Gemini plans rejected on allergen conflict, diet conflict or wrong day/slot shape |
 | Fallback triggers | Verified | 429, 5xx, timeout, invalid JSON, schema failure, missing key, allergen conflict, time overrun |
-| Nutrition/cost integrity | Verified | Computed from reference data; Gemini output never trusted for numbers |
+| Nutrition/cost integrity | Verified | Computed from reference data; Gemini output never trusted for nutrition, cost or allergens |
+| Budget arithmetic | Verified | Daily/weekly/monthly normalisation, 80% near-limit threshold, per-person figures |
+| Grocery consolidation | Verified | Same item merged in grams; incompatible unknown units kept separate |
+| Price estimates | Verified | Catalogue source/last-updated shown; user overrides apply and reset |
+| Cheaper alternatives | Verified | Respect declared allergies and vegetarian/vegan preferences |
+| Planner persistence | Verified | Add/replace/remove/servings survive guest reload; stale context copy is ignored |
 | Response shape | Verified | Client-side Zod rejects malformed success responses before display |
-| Guest persistence | Verified | Save/load/remove survives in localStorage across reloads in tests |
-| Token verification | Verified | 119 Vitest assertions (now including locally-signed JWT crypto tests) |
-| Production end-to-end | Verified | 2026-12-02: sign-in, real Gemini generation, fallback path, save, reload persistence, Firestore rules all confirmed on `bitewise-7v0.pages.dev` |
+| Token verification | Verified | Locally-signed JWT crypto tests plus production checks |
+| Production end-to-end | Verified | 2026-12-02: sign-in, Gemini recipe generation, fallback, save, reload and Firestore rules confirmed |
 
-All Phase 3 verification is complete. Guest-to-account migration with real data remains untested in production (Phase 2 feature, not yet exercised).
+All Phase 4 local verification is complete. The Phase 4 build still needs to be committed, pushed and checked on the production deployment; guest-to-account migration with real data remains untested in production (Phase 2 feature, not yet exercised).
 
 ---
 
 ## Remaining configuration requirements
 
-1. ~~Publish Firestore Security Rules~~ — done (2026-12-02).
+1. ~~Publish Firestore Security Rules~~ — done (2026-12-02); **republish after Phase 4** so the new `users/{uid}/groceryPrices` rule is live.
 2. ~~Verify the real Gemini generation on production~~ — done (2026-12-02).
-3. Replace remaining placeholders with real feature logic only in approved later phases.
+3. Deploy the Phase 4 build to Cloudflare Pages and verify meal-plan generation and price overrides in production.
+4. Replace remaining placeholders with real feature logic only in approved later phases.
 
 ---
 

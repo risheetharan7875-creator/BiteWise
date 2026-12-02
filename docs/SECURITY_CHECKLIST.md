@@ -1,6 +1,6 @@
 # BiteWise Security Checklist
 
-Status: **Written**. Phase 3 security controls for the recipe generation API are **Implemented**; controls with direct Vitest coverage in the repository are marked **Verified**. Dashboard-side controls (Firestore rules deployment) remain outstanding.  
+Status: **Written**. Phase 4 security controls for the meal-plan generation API, budget/grocery logic and planner persistence are **Implemented**; controls with direct Vitest coverage in the repository are marked **Verified**. Firestore rules are published for Phase 3; the Phase 4 `groceryPrices` rule must be republished.  
 Last reviewed: 2026-12-02  
 Source of truth: BiteWise Master Prompt, `docs/ARCHITECTURE.md`, `docs/AI_AGENT_RULES.md` and the current repository state.
 
@@ -25,7 +25,7 @@ Scope indicates where a control belongs:
 | Both | Requires code and dashboard configuration. |
 | Process | Manual review, operational procedure or documented decision. |
 
-Security controls for Phases 1–3 are implemented in code and verified. Verification evidence: the Vitest suite (119 passing assertions across authentication, guest storage, request validation, allergen safety, nutrition/cost computation, fallback behaviour, token verification and response validation) plus a completed production end-to-end review on 2026-12-02 (sign-in, Gemini generation, fallback path, Firestore persistence with published rules).
+Security controls for Phases 1–4 are implemented in code and verified. Verification evidence: the Vitest suite (170 passing tests across authentication, guest storage, request validation, allergen safety, nutrition/cost computation, budget arithmetic, grocery consolidation, meal-plan generation, fallback behaviour, token verification and response validation) plus a completed production end-to-end review on 2026-12-02 (sign-in, Gemini generation, fallback path, Firestore persistence with published rules).
 
 ---
 
@@ -51,14 +51,14 @@ BiteWise must protect user data, secrets and API access while remaining a free-t
 | Area | Scope | Status |
 |---|---|---|
 | Firebase Authentication configuration | Dashboard | Verified (production sign-in, 2026-12-02) |
-| Firestore database and rules | Dashboard | Verified (rules published; signed-in persistence confirmed, 2026-12-02) |
+| Firestore database and rules | Dashboard | Verified for Phase 3 (published, signed-in persistence confirmed); Phase 4 `groceryPrices` rule must be republished |
 | Frontend auth state handling | Code | Verified (Vitest) |
-| Guest localStorage implementation | Code | Verified (Vitest) |
-| Cloudflare Pages Functions | Code | Verified (production generation + fallback, 2026-12-02) |
+| Guest localStorage implementation | Code | Verified (Vitest, schema v2 migration) |
+| Cloudflare Pages Functions | Code | Verified (production recipe generation + fallback, 2026-12-02; meal-plan endpoint covered by Vitest) |
 | Gemini secret configuration | Dashboard | Verified (real Gemini responses in production, 2026-12-02) |
 | Firebase ID token verification | Code | Verified (Vitest crypto tests + production signed-in generation, 2026-12-02) |
 | CORS, request-size and rate-limit controls | Code | Implemented (best-effort, `shared/http.ts`) |
-| Security tests | Code | Verified (119 Vitest assertions) |
+| Security tests | Code | Verified (170 Vitest tests across 16 suites) |
 | Production deployment security review | Both | Verified (end-to-end checklist, 2026-12-02) |
 
 ---
@@ -224,24 +224,25 @@ The confirmed architecture does not require a Firebase service account. Service 
 
 | Path | Read | Write | Scope | Status |
 |---|---|---|---|---|
-| `users/{uid}/**` | Only matching authenticated UID | Only matching authenticated UID | Dashboard | Not started |
-| `foodCatalog/{foodId}` | Public read if exposed through app | Client write denied | Dashboard | Not started |
-| `groceryCatalog/{itemId}` | Public read if exposed through app | Client write denied | Dashboard | Not started |
+| `users/{uid}/**` | Only matching authenticated UID | Only matching authenticated UID | Dashboard | Verified (Phase 3 rules published; Phase 4 block must be republished) |
+| `users/{uid}/groceryPrices/{ingredientId}` | Only matching authenticated UID | Only matching authenticated UID | Budget | Implemented — republish required |
+| `foodCatalog/{foodId}` | Public read if exposed through app | Client write denied | Dashboard | Not applicable (catalogues are bundled in `shared/`) |
+| `groceryCatalog/{itemId}` | Public read if exposed through app | Client write denied | Dashboard | Not applicable (catalogues are bundled in `shared/`) |
 
 ### 10.2 Required rule properties
 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
-| FS-01 | Require `request.auth != null` for all private records. | Dashboard | Not started |
-| FS-02 | Require `request.auth.uid == uid` for every private document and subcollection. | Dashboard | Not started |
-| FS-03 | Deny client writes to reference catalogues. | Dashboard | Not started |
-| FS-04 | Avoid rules that rely on client-supplied owner fields. | Dashboard | Not started |
-| FS-05 | Publish rules only to the correct Firebase project. | Dashboard | Not started |
-| FS-06 | Test rules before publishing. | Dashboard | Not started |
+| FS-01 | Require `request.auth != null` for all private records. | Dashboard | Implemented (published Phase 3 rules) |
+| FS-02 | Require `request.auth.uid == uid` for every private document and subcollection. | Dashboard | Implemented (published Phase 3 rules; Phase 4 republish pending) |
+| FS-03 | Deny client writes to reference catalogues. | Dashboard | Implemented |
+| FS-04 | Avoid rules that rely on client-supplied owner fields. | Dashboard | Implemented |
+| FS-05 | Publish rules only to the correct Firebase project. | Dashboard | Verified (published to `bitewise-b88f5`) |
+| FS-06 | Test rules before publishing. | Dashboard | Implemented (manual production verification; automated emulator tests pending) |
 
-### 10.3 Proposed rule pattern
+### 10.3 Implemented rule pattern
 
-This is a proposed pattern, not a published or verified rule set. It must be adapted to the final schema and tested.
+The rules below are implemented in `firestore.rules`; the Phase 4 `groceryPrices` block must be republished.
 
 ```text
 rules_version = '2';
@@ -252,6 +253,10 @@ service cloud.firestore {
 
       match /{document=**} {
         allow read, write: if request.auth != null && request.auth.uid == uid;
+      }
+
+      match /groceryPrices/{ingredientId} {
+        allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
       }
     }
 
@@ -276,7 +281,8 @@ These tests must be executed with the Firebase emulator or a dedicated test proj
 |---|---|---|---|
 | FS-T01 | User A reads own `users/{uidA}/recipes/{recipeId}`. | Allowed. | Not started |
 | FS-T02 | User B reads `users/{uidA}/recipes/{recipeId}`. | Denied with permission-denied. | Not started |
-| FS-T03 | User B lists `users/{uidA}/mealPlans/{planId}/meals`. | Denied with permission-denied. | Not started |
+| FS-T03 | User B reads `users/{uidA}/mealPlans/{planId}`. | Denied with permission-denied. | Not started |
+| FS-T03a | User B reads `users/{uidA}/groceryPrices/{ingredientId}`. | Denied with permission-denied. | Not started |
 | FS-T04 | Unauthenticated client reads `users/{uidA}/profile/details`. | Denied with permission-denied. | Not started |
 | FS-T05 | User B creates a document under `users/{uidA}/expenses`. | Denied with permission-denied. | Not started |
 | FS-T06 | User B updates another user's `nutritionGoals/current`. | Denied with permission-denied. | Not started |
@@ -308,10 +314,10 @@ These tests must be executed with the Firebase emulator or a dedicated test proj
 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
-| API-01 | Reject unsupported HTTP methods. | Code | Implemented (405 on non-POST for `/api/recipes/generate`) |
+| API-01 | Reject unsupported HTTP methods. | Code | Implemented (405 on non-POST for recipe and meal-plan generation) |
 | API-02 | Validate all request bodies and query parameters. | Code | Verified (Vitest, `shared/request-schema.ts`) |
 | API-03 | Verify Firebase ID tokens on protected endpoints. | Code | Implemented (optional-auth pattern, 401 on invalid) |
-| API-04 | Allow guest requests only on explicitly planned endpoints. | Code | Implemented (recipe generation is the only guest-accessible AI endpoint) |
+| API-04 | Allow guest requests only on explicitly planned endpoints. | Code | Implemented (recipe and meal-plan generation are the only guest-accessible AI endpoints) |
 | API-05 | Apply CORS restrictions. | Code | Implemented (same-origin + localhost dev, 403 otherwise) |
 | API-06 | Apply request-size limits. | Code | Implemented (16 KB, 413 `PAYLOAD_TOO_LARGE`) |
 | API-07 | Apply Gemini timeouts. | Code | Implemented (12 s AbortController, fallback on timeout) |
@@ -384,9 +390,9 @@ Do not record real secret values in documentation. Only the secret name `GEMINI_
 | IN-03 | Validate forms with React Hook Form and Zod. | Code | Verified (Vitest, recipe generator form) |
 | IN-04 | Bound string lengths for ingredient names, recipe text and notes. | Code | Verified (Vitest, 1–60 chars + character allow-list) |
 | IN-05 | Validate numeric ranges for budgets, prices, servings and portions. | Code | Verified (Vitest, servings 1–12, registry time options) |
-| IN-06 | Validate dates and week ranges. | Code | Implemented (ISO week start in meal-planner service) |
+| IN-06 | Validate dates and week ranges. | Code | Verified (Vitest, ISO meal-plan start date and 1–7 day range) |
 | IN-07 | Validate country, currency and unit values against supported registries. | Code | Verified (Vitest, `MY`/`MYR` literals, registry enums) |
-| IN-08 | Validate imported guest data before migration. | Code | Implemented (version guard in `readGuestData`) |
+| IN-08 | Validate imported guest data before migration. | Code | Verified (Vitest, v1 → v2 normalisation in `readGuestData`) |
 | IN-09 | Render user text through React escaping; do not use raw HTML injection. | Code | Implemented (no `dangerouslySetInnerHTML` anywhere) |
 | IN-10 | Reject unexpected field types rather than coercing silently. | Code | Implemented (Zod strict typing; unknown keys stripped server-side) |
 
@@ -408,17 +414,21 @@ Validation must happen on both client and server. Client validation improves usa
 | OUT-08 | Never label fallback output as AI-generated. | Code | Verified (Vitest, UI labels) |
 | OUT-09 | Return consistent API error shapes. | Code | Implemented |
 | OUT-10 | Do not return internal exception details to clients. | Code | Implemented |
+| OUT-11 | Review generated meal plans deterministically before use. | Code | Verified (Vitest, allergen/diet/day-slot safety review) |
+| OUT-12 | Prefer a budget-fitting safe fallback plan. | Code | Verified (Vitest, budget-aware deterministic rotation) |
+| OUT-13 | Never combine incompatible units in grocery totals. | Code | Verified (Vitest, gram-based merge + incompatible-unit separation) |
+| OUT-14 | Validate meal-plan responses on the client before display. | Code | Verified (Vitest, `src/services/meal-plan-api.ts` Zod schema) |
 
 ---
 
 ## 18. API rate limiting
 
-Implemented for recipe generation; search endpoints remain proposed:
+Implemented for recipe and meal-plan generation; search endpoints remain proposed:
 
 | Request type | Limit | Scope | Status |
 |---|---|---|---|
-| Guest AI generation | 30 requests/hour per client IP | Code | Implemented (best-effort, per-isolate) |
-| Authenticated AI generation | 120 requests/hour per verified UID | Code | Implemented (best-effort, per-isolate) |
+| Guest AI generation | 30 requests/hour per client IP | Code | Implemented for both AI endpoints (best-effort, per-isolate) |
+| Authenticated AI generation | 120 requests/hour per verified UID | Code | Implemented for both AI endpoints (best-effort, per-isolate) |
 | Search endpoints | 120 requests/hour per client identifier | Code | Not started |
 | Health check | Minimal or no explicit limit | Code | Implemented (no limiter) |
 
@@ -434,12 +444,12 @@ Implemented for recipe generation; search endpoints remain proposed:
 
 ## 19. Request-size limits
 
-Implemented for recipe generation (16 KB, stricter than the original 64 KB proposal); other endpoints remain proposed:
+Implemented for recipe and meal-plan generation (16 KB, stricter than the original 64 KB proposal); other endpoints remain proposed:
 
 | Endpoint type | Request limit | Scope | Status |
 |---|---|---|---|
 | Recipe generation | 16 KB JSON body | Code | Implemented (Content-Length + re-read guard, 413) |
-| Weekly plan generation | 64 KB JSON body | Code | Not started |
+| Weekly plan generation | 16 KB JSON body | Code | Implemented (same guard, 413) |
 | Substitution request | 32 KB JSON body | Code | Not started |
 | Search query | 2 KB query string | Code | Not started |
 

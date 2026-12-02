@@ -31,6 +31,21 @@ export function createEmptyGuestData(): GuestData {
     foodLogs: [],
     nutritionGoals: [],
     cookingSessions: [],
+    groceryPriceOverrides: [],
+  }
+}
+
+/**
+ * Bring older guest payloads up to the current shape without discarding data.
+ * v1 → v2 only adds the grocery price override array.
+ */
+function normaliseGuestData(data: GuestData): GuestData {
+  return {
+    ...data,
+    version: GUEST_STORAGE_VERSION,
+    groceryPriceOverrides: Array.isArray(data.groceryPriceOverrides)
+      ? data.groceryPriceOverrides
+      : [],
   }
 }
 
@@ -60,13 +75,9 @@ export function readGuestData(): GuestData | null {
       return null
     }
 
-    if (parsed.version < GUEST_STORAGE_VERSION) {
-      // Storage is from an older version — could migrate in future
-      // For now, return it as-is since v1 is the only version
-      return parsed
-    }
-
-    return parsed
+    // Older versions are migrated in memory on read; the next write persists
+    // the upgraded shape.
+    return normaliseGuestData(parsed)
   } catch {
     // JSON.parse failed — corrupted data
     return null
@@ -145,7 +156,8 @@ export function countGuestRecords(data: GuestData): number {
     data.mealPlans.length +
     data.foodLogs.length +
     data.nutritionGoals.length +
-    data.cookingSessions.length
+    data.cookingSessions.length +
+    (data.groceryPriceOverrides?.length ?? 0)
   )
 }
 

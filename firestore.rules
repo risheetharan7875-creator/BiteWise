@@ -51,6 +51,11 @@ service cloud.firestore {
       match /cookingSessions/{sessionId} {
         allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
       }
+
+      // Grocery price overrides — owned by user (Phase 4)
+      match /groceryPrices/{ingredientId} {
+        allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
+      }
     }
 
     // Global catalogue — read-only for authenticated users

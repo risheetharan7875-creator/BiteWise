@@ -51,6 +51,10 @@ export interface BudgetDocument extends BaseDocument {
   amount: number
   startDate: string
   endDate: string
+  /** Phase 4 fields (optional so older documents stay valid). */
+  householdSize?: number
+  currency?: 'MYR'
+  country?: 'MY'
 }
 
 /** Expense document stored at users/{uid}/expenses/{expenseId}. */
@@ -59,6 +63,20 @@ export interface ExpenseDocument extends BaseDocument {
   amount: number
   date: string
   category: string
+  /** Phase 4 purchase fields (optional so older documents stay valid). */
+  groceryLineKey?: string
+  quantity?: number
+  unit?: string
+  recipeIds?: string[]
+  source?: 'manual' | 'grocery'
+}
+
+/** Grocery price override stored at users/{uid}/groceryPrices/{ingredientId}. */
+export interface GroceryPriceDocument extends BaseDocument {
+  ingredientId: string
+  pricePer100g: number
+  currency: 'MYR'
+  source: string
 }
 
 /** Meal plan document stored at users/{uid}/mealPlans/{mealPlanId}. */
@@ -73,6 +91,9 @@ export interface MealPlanDocument extends BaseDocument {
       servings: number
     }>
   }>
+  /** Restrictions the generated plan was built under (Phase 4). */
+  allergies?: string[]
+  dietaryPreferences?: string[]
 }
 
 /** Food log document stored at users/{uid}/foodLogs/{foodLogId}. */

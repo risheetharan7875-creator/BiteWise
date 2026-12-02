@@ -1,15 +1,17 @@
 # BiteWise Database Schema
 
-Status: **Written**. The recipe, meal-plan and cooking-session document shapes are **Implemented** in application code (`src/types/firestore.ts`, `src/types/guest.ts`) and exercised by Vitest. The Firestore database itself is created; Security Rules and indexes are written but not yet published from the Firebase Console.  
+Status: **Written**. The recipe, budget, expense, meal-plan, grocery-price and cooking-session document shapes are **Implemented** in application code (`src/types/firestore.ts`, `src/types/guest.ts`) and exercised by Vitest. The Firestore database itself is created; Security Rules are published for the Phase 3 collections, and the Phase 4 `groceryPrices` rule is written but must be republished from the Firebase Console.  
 Last reviewed: 2026-12-02  
 Database: Cloud Firestore on the Firebase Spark plan.  
 Source of truth: BiteWise Master Prompt, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/API_SPEC.md` and `docs/SECURITY_CHECKLIST.md`.
 
 ## Implementation status
 
-- Firebase project `bitewise-b88f5` exists with Firestore; the app reads and writes `users/{uid}/recipes`, `users/{uid}/mealPlans` and `users/{uid}/cookingSessions` through the client SDK.
-- `firestore.rules` is written but **not yet published** — private data cannot be considered protected until it is deployed (see §25).
+- Firebase project `bitewise-b88f5` exists with Firestore; the app reads and writes `users/{uid}/recipes`, `users/{uid}/budgets`, `users/{uid}/expenses`, `users/{uid}/mealPlans`, `users/{uid}/groceryPrices` and `users/{uid}/cookingSessions` through the client SDK.
+- `firestore.rules` is written and published for Phase 3; the Phase 4 `users/{uid}/groceryPrices` rule is written and **must be republished** before price overrides work for registered users in production (see §25).
 - The implemented recipe document shape differs from the original §15 plan (a flatter shape was chosen in Phase 2/3); §15 now documents the **implemented** shape, and the original richer plan is preserved as a forward-looking note.
+- Guest storage is versioned as `bitewise_guest_v1` with schema version `2`. Version 1 payloads are migrated on read by adding `groceryPriceOverrides`; no data is discarded.
+- The implemented meal plan stores day/slot assignments inline in the plan document rather than in a nested `meals` subcollection. This keeps a week read to one document and matches the Phase 4 planner.
 
 This document defines the canonical schema. TypeScript types in `shared/types` or `src/types` must mirror these shapes exactly. If implementation differs, the code and this document must be updated together.
 
@@ -19,7 +21,7 @@ This document uses Firestore terminology only. A Firestore **collection** is not
 
 ## 1. Database overview
 
-BiteWise uses Cloud Firestore for registered-user persistence and two public reference catalogues.
+BiteWise uses Cloud Firestore for registered-user persistence. The two public reference catalogues (`foodCatalog`, `groceryCatalog`) are **not yet Firestore collections**: nutrition and price reference data is bundled in `shared/ingredient-data.ts` and `shared/grocery.ts`. The catalogue documents below describe the forward-looking migration shape.
 
 Runtime data model:
 
@@ -30,10 +32,10 @@ users/{uid}
   budgets/{budgetId}
   expenses/{expenseId}
   mealPlans/{planId}
-    meals/{mealId}
   foodLogs/{logId}
   nutritionGoals/current
   cookingSessions/{sessionId}
+  groceryPrices/{ingredientId}
 
 foodCatalog/{foodId}
 groceryCatalog/{itemId}
@@ -72,13 +74,15 @@ The dashboard reads from these same records. It must not create duplicate author
 | `users/{uid}/recipes/{recipeId}` | Many | Saved generated or manual recipes |
 | `users/{uid}/budgets/{budgetId}` | Many | Budget periods |
 | `users/{uid}/expenses/{expenseId}` | Many | Actual grocery purchases |
-| `users/{uid}/mealPlans/{planId}` | Many | Weekly meal-plan metadata |
-| `users/{uid}/mealPlans/{planId}/meals/{mealId}` | Many per plan | Meals in weekly slots |
+| `users/{uid}/mealPlans/{planId}` | Many | Weekly meal plan with inline day/slot meals |
 | `users/{uid}/foodLogs/{logId}` | Many | Foods the user explicitly confirmed eating |
 | `users/{uid}/nutritionGoals/current` | One per user | Current nutrition targets |
 | `users/{uid}/cookingSessions/{sessionId}` | Many | Cook With Me session state |
+| `users/{uid}/groceryPrices/{ingredientId}` | Many | User-edited price estimates per catalogue ingredient |
 
-### 3.2 Public reference collections
+### 3.2 Public reference collections (forward-looking)
+
+These Firestore collections are not implemented. The app currently ships the same reference data as bundled TypeScript modules.
 
 | Path | Cardinality | Purpose |
 |---|---|---|
@@ -103,18 +107,17 @@ The dashboard reads from these same records. It must not create duplicate author
 
 ```text
 recipes/{recipeId}
-  <- referenced by mealPlans/{planId}/meals/{mealId}.recipeId
+  <- referenced by mealPlans/{planId}.days[].meals[].recipeId
   <- optionally referenced by foodLogs/{logId}.recipeId
   <- referenced by cookingSessions/{sessionId}.recipeId
 
 mealPlans/{planId}
-  <- owns nested meals/{mealId} subcollection
-  -> ingredients from meals feed grocery estimates
+  -> inline day/slot assignments feed grocery estimates
   -> grocery estimates feed budgets/{budgetId} summary
 
 budgets/{budgetId}
-  <- referenced by expenses/{expenseId}.budgetId
   -> actual spending derived from expenses
+  -> grocery line estimates derived from the current plan
 
 foodCatalog/{foodId}
   -> used to calculate recipe and food-log nutrition
@@ -133,7 +136,7 @@ Relationship rules:
 
 ### Nested-deletion warning
 
-Firestore does **not** automatically cascade-delete nested subcollections. Deleting `users/{uid}/mealPlans/{planId}` does not delete `users/{uid}/mealPlans/{planId}/meals/{mealId}` documents. Account deletion must enumerate and delete all nested collections before or alongside parent deletion.
+Firestore does **not** automatically cascade-delete subcollections. Deleting `users/{uid}/mealPlans/{planId}` removes that plan and its inline days, but account deletion must still enumerate and delete every other subcollection under `users/{uid}`.
 
 ---
 
@@ -255,7 +258,7 @@ Rules:
 
 - `createdAt` is set once and never changed.
 - `updatedAt` changes on every meaningful modification.
-- `loggedAt` and `purchasedAt` represent user-specified event times.
+- `loggedAt` and `date` represent user-specified event times.
 - `generatedAt` in API responses is a serialized instant, not necessarily stored in Firestore.
 
 ---
@@ -408,39 +411,41 @@ Example document — implemented shape:
 
 Path: `users/{uid}/budgets/{budgetId}`
 
+**Status: Implemented** (`BudgetDocument` / `GuestBudget`). Budget amounts are normalised to a daily rate for cross-period comparison; derived spending and remaining values are computed for display and are not stored as authoritative records.
+
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `budgetId` | string | Yes | Must equal document ID |
-| `amount` | number | Yes | Budget amount in major currency units |
-| `currency` | string | Yes | Default `MYR` |
-| `country` | string | Yes | Default `MY` |
-| `duration` | string | Yes | `daily`, `weekly` or `monthly` |
+| `id` | string | Yes | Document ID |
+| `ownerId` | string | Yes | Owning UID (Firestore only) |
+| `name` | string | Yes | User-defined budget name |
+| `period` | string | Yes | `daily`, `weekly` or `monthly` |
+| `amount` | number | Yes | Budget amount in major currency units for the whole period |
 | `startDate` | string | Yes | `YYYY-MM-DD` |
 | `endDate` | string | Yes | `YYYY-MM-DD` |
-| `householdSize` | number | Yes | Positive integer |
-| `isActive` | boolean | No | Default `true` |
-| `notes` | string | No | User note |
-| `createdAt` | timestamp | Yes | Server timestamp |
-| `updatedAt` | timestamp | Yes | Server timestamp |
+| `householdSize` | number | No | Phase 4 addition; positive integer, defaults to 1 |
+| `currency` | string | No | Phase 4 addition; `MYR` only |
+| `country` | string | No | Phase 4 addition; `MY` only |
+| `createdAt` | string | Yes | ISO-8601 timestamp |
+| `updatedAt` | string | Yes | ISO-8601 timestamp |
 
-Derived values such as `estimatedSpending`, `actualSpending` and `remainingBudget` should be computed for display from meal plans and expenses. They should not be stored as separate authoritative records unless implementation requires cached summaries, in which case they must be documented and recomputed on relevant writes.
+Derived values such as `estimatedSpending`, `actualSpending` and `remainingBudget` are computed from meal plans and expenses. The budget UI uses a trailing seven-day window.
 
-Example document — illustrative:
+Example document — implemented shape:
 
 ```json
 {
-  "budgetId": "budget_week_2026_w49",
-  "amount": 80,
-  "currency": "MYR",
-  "country": "MY",
-  "duration": "weekly",
+  "id": "budget_week_2026_w49",
+  "ownerId": "user_abc123",
+  "name": "Weekly grocery budget",
+  "period": "weekly",
+  "amount": 150,
   "startDate": "2026-12-07",
   "endDate": "2026-12-13",
-  "householdSize": 1,
-  "isActive": true,
-  "notes": "Weekly grocery budget",
-  "createdAt": "<timestamp>",
-  "updatedAt": "<timestamp>"
+  "householdSize": 2,
+  "currency": "MYR",
+  "country": "MY",
+  "createdAt": "2026-12-02T00:00:00.000Z",
+  "updatedAt": "2026-12-02T00:00:00.000Z"
 }
 ```
 
@@ -450,41 +455,41 @@ Example document — illustrative:
 
 Path: `users/{uid}/expenses/{expenseId}`
 
+**Status: Implemented** (`ExpenseDocument` / `GuestExpense`). Expenses record actual purchases; estimates remain separate in the grocery list.
+
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `expenseId` | string | Yes | Must equal document ID |
-| `budgetId` | string | No | Related budget |
-| `itemName` | string | Yes | Purchased item |
-| `quantity` | number | Yes | Positive |
-| `unit` | string | Yes | Controlled unit |
-| `actualPrice` | number | Yes | Actual amount paid |
-| `currency` | string | Yes | Default `MYR` |
-| `category` | string | No | Grocery category |
-| `storeName` | string | No | Optional store name |
-| `purchasedAt` | timestamp | Yes | Purchase time/date |
-| `estimated` | boolean | Yes | Always `false` for actual purchases |
-| `notes` | string | No | User note |
-| `createdAt` | timestamp | Yes | Server timestamp |
-| `updatedAt` | timestamp | Yes | Server timestamp |
+| `id` | string | Yes | Document ID |
+| `ownerId` | string | Yes | Owning UID (Firestore only) |
+| `description` | string | Yes | Purchased item or note |
+| `amount` | number | Yes | Actual amount paid in MYR |
+| `date` | string | Yes | Purchase date `YYYY-MM-DD` |
+| `category` | string | Yes | Grocery category |
+| `groceryLineKey` | string | No | Links the purchase to a consolidated grocery line |
+| `quantity` | number | No | Purchased quantity |
+| `unit` | string | No | Unit for `quantity` |
+| `recipeIds` | string[] | No | Recipes that contributed the line |
+| `source` | string | No | `manual` or `grocery` |
+| `createdAt` | string | Yes | ISO-8601 timestamp |
+| `updatedAt` | string | Yes | ISO-8601 timestamp |
 
-Example document — illustrative:
+Example document — implemented shape:
 
 ```json
 {
-  "expenseId": "expense_9c21",
-  "budgetId": "budget_week_2026_w49",
-  "itemName": "egg",
+  "id": "expense_9c21",
+  "ownerId": "user_abc123",
+  "description": "Egg",
+  "amount": 3.6,
+  "date": "2026-12-07",
+  "category": "protein",
+  "groceryLineKey": "egg|piece",
   "quantity": 6,
   "unit": "piece",
-  "actualPrice": 3.6,
-  "currency": "MYR",
-  "category": "protein",
-  "storeName": "<store-name>",
-  "purchasedAt": "<timestamp>",
-  "estimated": false,
-  "notes": "Actual purchase price",
-  "createdAt": "<timestamp>",
-  "updatedAt": "<timestamp>"
+  "recipeIds": ["fallback-tomato-egg-s0"],
+  "source": "grocery",
+  "createdAt": "2026-12-02T00:00:00.000Z",
+  "updatedAt": "2026-12-02T00:00:00.000Z"
 }
 ```
 
@@ -494,94 +499,66 @@ Example document — illustrative:
 
 Path: `users/{uid}/mealPlans/{planId}`
 
+**Status: Implemented** (`MealPlanDocument` / `GuestMealPlan`). A plan contains seven date objects; each date contains up to four slot assignments. Meals are embedded rather than stored in a nested subcollection. The planner keeps one plan per `startDate`: generating or saving a different plan ID for the same week replaces the previous plan document.
+
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `planId` | string | Yes | Must equal document ID |
-| `planName` | string | No | User-defined name |
+| `id` | string | Yes | Document ID |
+| `ownerId` | string | Yes | Owning UID (Firestore only) |
+| `name` | string | Yes | Plan name, for example `Week of 7 Dec 2026` |
 | `startDate` | string | Yes | `YYYY-MM-DD` |
-| `endDate` | string | Yes | `YYYY-MM-DD` |
-| `days` | number | Yes | Must be 7 for MVP |
-| `currency` | string | Yes | Default `MYR` |
-| `estimatedWeeklyCost` | number | No | Derived from meals |
-| `source` | string | Yes | `gemini`, `fallback` or `manual` |
-| `status` | string | No | `draft`, `active`, `archived` |
-| `warnings` | string[] | No | Budget/allergy warnings |
-| `createdAt` | timestamp | Yes | Server timestamp |
-| `updatedAt` | timestamp | Yes | Server timestamp |
+| `days` | array | Yes | One object per planned day |
+| `days[].date` | string | Yes | `YYYY-MM-DD` |
+| `days[].meals` | array | Yes | Slot assignments for that day |
+| `days[].meals[].slot` | string | Yes | `breakfast`, `lunch`, `dinner` or `snack` |
+| `days[].meals[].recipeId` | string \| null | Yes | `null` means the slot is empty |
+| `days[].meals[].servings` | number | Yes | Positive integer |
+| `allergies` | string[] | No | Phase 4 restrictions used when generating |
+| `dietaryPreferences` | string[] | No | Phase 4 restrictions used when generating |
+| `createdAt` | string | Yes | ISO-8601 timestamp |
+| `updatedAt` | string | Yes | ISO-8601 timestamp |
 
-Meal records live in the nested `meals` subcollection. The parent document stores only metadata and derived summaries.
-
-Example document — illustrative:
+Example document — implemented shape:
 
 ```json
 {
-  "planId": "plan_2026_w49",
-  "planName": "Week 49 plan",
+  "id": "plan-2026-12-07-abc123",
+  "ownerId": "user_abc123",
+  "name": "Week of 7 Dec 2026",
   "startDate": "2026-12-07",
-  "endDate": "2026-12-13",
-  "days": 7,
-  "currency": "MYR",
-  "estimatedWeeklyCost": 68.5,
-  "source": "fallback",
-  "status": "active",
-  "warnings": ["Estimated prices only."],
-  "createdAt": "<timestamp>",
-  "updatedAt": "<timestamp>"
+  "days": [
+    {
+      "date": "2026-12-07",
+      "meals": [
+        { "slot": "breakfast", "recipeId": "fallback-roti-telur-s0", "servings": 2 },
+        { "slot": "lunch", "recipeId": "fallback-tomato-egg-s0", "servings": 2 },
+        { "slot": "dinner", "recipeId": "fallback-chicken-rice-s0", "servings": 2 },
+        { "slot": "snack", "recipeId": null, "servings": 2 }
+      ]
+    }
+  ],
+  "allergies": ["peanut"],
+  "dietaryPreferences": [],
+  "createdAt": "2026-12-02T00:00:00.000Z",
+  "updatedAt": "2026-12-02T00:00:00.000Z"
 }
 ```
+
+Planned meals never create food logs. Marking a meal as cooked is a planner action only.
 
 ---
 
-## 19. Meal schema
+## 19. Meal slot (embedded)
 
-Path: `users/{uid}/mealPlans/{planId}/meals/{mealId}`
+Meals are not a separate Firestore collection in the implemented design. Each meal is an inline entry in `mealPlans/{planId}.days[].meals[]`:
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `mealId` | string | Yes | Must equal document ID |
-| `date` | string | Yes | `YYYY-MM-DD` within plan range |
-| `mealType` | string | Yes | `breakfast`, `lunch`, `dinner`, `snack` |
-| `recipeId` | string | No | Reference to saved recipe |
-| `recipeName` | string | Yes | Display name, including manual meals |
+| `slot` | string | Yes | `breakfast`, `lunch`, `dinner` or `snack` |
+| `recipeId` | string \| null | Yes | `null` means the slot is empty |
 | `servings` | number | Yes | Positive integer |
-| `estimatedNutrition` | map | No | Per meal total |
-| `estimatedCost` | number | No | Derived from ingredients |
-| `currency` | string | Yes | Default `MYR` |
-| `completed` | boolean | Yes | Default `false` |
-| `completedAt` | timestamp | No | Completion time |
-| `source` | string | Yes | `gemini`, `fallback`, `manual` or `recipe` |
-| `foodLogIds` | string[] | No | Added only after explicit eating confirmations |
-| `createdAt` | timestamp | Yes | Server timestamp |
-| `updatedAt` | timestamp | Yes | Server timestamp |
 
-Critical rule: `completed` indicates plan/cooking completion, not food consumption. Planning or completing a meal must never create a food log.
-
-Example document — illustrative:
-
-```json
-{
-  "mealId": "meal_mon_lunch",
-  "date": "2026-12-07",
-  "mealType": "lunch",
-  "recipeId": "recipe_7f3c",
-  "recipeName": "Weeknight Egg Fried Rice",
-  "servings": 1,
-  "estimatedNutrition": {
-    "calories": 285,
-    "protein": 12,
-    "carbohydrates": 42,
-    "fat": 8,
-    "basis": "reference-data"
-  },
-  "estimatedCost": 2.1,
-  "currency": "MYR",
-  "completed": false,
-  "source": "recipe",
-  "foodLogIds": [],
-  "createdAt": "<timestamp>",
-  "updatedAt": "<timestamp>"
-}
-```
+A slot references a saved recipe by ID; recipe contents remain authoritative in `users/{uid}/recipes/{recipeId}` and are not copied into the plan. Older design notes that describe a nested `meals` subcollection are forward-looking only.
 
 ---
 
@@ -723,6 +700,8 @@ Example document — illustrative:
 
 Path: `foodCatalog/{foodId}`
 
+**Status: Forward-looking.** The implemented nutrition reference data lives in `shared/ingredient-data.ts` (`INGREDIENTS`). These documents describe a future Firestore-backed catalogue.
+
 | Field | Type | Required | Notes |
 |---|---|---|---|
 | `foodId` | string | Yes | Must equal document ID |
@@ -767,6 +746,8 @@ Example document — illustrative:
 
 Path: `groceryCatalog/{itemId}`
 
+**Status: Forward-looking.** The implemented grocery catalogue lives in `shared/grocery.ts` (`GROCERY_CATALOGUE`, built from `shared/ingredient-data.ts`). These documents describe a future Firestore-backed catalogue.
+
 | Field | Type | Required | Notes |
 |---|---|---|---|
 | `itemId` | string | Yes | Must equal document ID |
@@ -807,9 +788,30 @@ Example document — illustrative:
 
 ---
 
+### 24.1 Grocery price override schema
+
+Path: `users/{uid}/groceryPrices/{ingredientId}`
+
+**Status: Implemented** (`GroceryPriceDocument` / `GuestGroceryPriceOverride`). Each document overrides the shared catalogue estimate for one ingredient and is owned by a single user.
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `id` | string | Yes | Document ID; equals `ingredientId` |
+| `ownerId` | string | Yes | Owning UID (Firestore only) |
+| `ingredientId` | string | Yes | Trusted catalogue ingredient id |
+| `pricePer100g` | number | Yes | User-edited estimate in MYR per 100 g |
+| `currency` | string | Yes | `MYR` only |
+| `source` | string | Yes | `user` or a documented source label |
+| `createdAt` | string | Yes | ISO-8601 timestamp |
+| `updatedAt` | string | Yes | ISO-8601 timestamp |
+
+Guest users store the same shape in `GuestData.groceryPriceOverrides`. Resetting an override deletes the document; the shared catalogue estimate then applies again. Overrides are estimates only and must never be presented as live supermarket prices.
+
+---
+
 ## 25. Firestore Security Rules
 
-The following is a proposed pattern, not a published or verified rule set.
+The following is the implemented rule pattern. Phase 3 rules are published; the Phase 4 `groceryPrices` block must be republished from the Firebase Console.
 
 ```text
 rules_version = '2';
@@ -820,6 +822,11 @@ service cloud.firestore {
 
       match /{document=**} {
         allow read, write: if request.auth != null && request.auth.uid == uid;
+      }
+
+      // Phase 4: user-edited grocery price estimates
+      match /groceryPrices/{ingredientId} {
+        allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
       }
     }
 
@@ -852,23 +859,22 @@ See [SECURITY_CHECKLIST.md](./SECURITY_CHECKLIST.md) for required test cases.
 
 ## 26. Query patterns
 
-Planned queries, not implemented queries:
+Implemented and forward-looking queries:
 
-| UI need | Collection | Query shape |
-|---|---|---|
-| Load saved recipes | `users/{uid}/recipes` | Order by `updatedAt` descending |
-| Load favourite recipes | `users/{uid}/recipes` | `isFavourite == true`, order by `updatedAt` descending |
-| Load active budget | `users/{uid}/budgets` | `isActive == true`, limit 1 |
-| Load expense history | `users/{uid}/expenses` | Order by `purchasedAt` descending |
-| Load expenses for budget | `users/{uid}/expenses` | `budgetId == id`, order by `purchasedAt` descending |
-| Load weekly plan | `users/{uid}/mealPlans` | `startDate == value` or range query |
-| Load plan meals | `mealPlans/{planId}/meals` | Order by `date`, then filter `mealType` client-side or query by `date` |
-| Load daily food logs | `users/{uid}/foodLogs` | Range on `consumedAt` for selected day |
-| Load nutrition history | `users/{uid}/foodLogs` | Order by `consumedAt` descending |
-| Load nutrition goal | `users/{uid}/nutritionGoals` | Document `current` |
-| Load recent cooking sessions | `users/{uid}/cookingSessions` | Order by `updatedAt` descending |
-| Search foods | `foodCatalog` | Prefix search on `nameLower`; no full-text search assumed |
-| Search groceries | `groceryCatalog` | Filter by `country`, `currency` and category; prefix search on `nameLower` |
+| UI need | Collection | Query shape | Status |
+|---|---|---|---|
+| Load saved recipes | `users/{uid}/recipes` | Order by `updatedAt` descending | Implemented |
+| Load expense history | `users/{uid}/expenses` | Order by `date` descending | Implemented |
+| Load current plan | `users/{uid}/mealPlans` | Order by `updatedAt` descending, first plan | Implemented |
+| Load price overrides | `users/{uid}/groceryPrices` | Full collection read | Implemented |
+| Load recent cooking sessions | `users/{uid}/cookingSessions` | Order by `updatedAt` descending | Implemented |
+| Load favourite recipes | `users/{uid}/recipes` | `isFavourite == true`, order by `updatedAt` descending | Planned |
+| Load active budget | `users/{uid}/budgets` | `isActive == true`, limit 1 | Planned |
+| Load daily food logs | `users/{uid}/foodLogs` | Range on `consumedAt` for selected day | Planned |
+| Load nutrition history | `users/{uid}/foodLogs` | Order by `consumedAt` descending | Planned |
+| Load nutrition goal | `users/{uid}/nutritionGoals` | Document `current` | Planned |
+| Search foods | `foodCatalog` | Prefix search on `nameLower`; no full-text search assumed | Planned |
+| Search groceries | `groceryCatalog` | Filter by `country`, `currency` and category; prefix search on `nameLower` | Planned |
 
 Firestore does not provide full-text search. The MVP should use small seed catalogues with prefix matching or client-side filtering, not claim general search capability.
 
@@ -876,7 +882,9 @@ Firestore does not provide full-text search. The MVP should use small seed catal
 
 ## 27. Index requirements
 
-No indexes exist yet. Firestore automatically creates single-field indexes, so only composite indexes need explicit declaration unless automatic indexing is disabled.
+No composite indexes exist yet. Firestore automatically creates single-field indexes, so the current order-by queries need no explicit declaration unless automatic indexing is disabled.
+
+Implemented queries use simple single-field ordering (`recipes.updatedAt`, `expenses.date`, `mealPlans.updatedAt`, `cookingSessions.updatedAt`). Composite indexes become necessary only for the planned filtered queries:
 
 Recommendations are based on the planned query patterns above and must be verified once queries are implemented.
 
@@ -885,13 +893,11 @@ Recommendations are based on the planned query patterns above and must be verifi
 | `users/{uid}/recipes` | `isFavourite ASC`, `updatedAt DESC` | Favourite recipes sorted recently | Composite |
 | `users/{uid}/recipes` | `dietTags ARRAY_CONTAINS`, `updatedAt DESC` | Diet-filtered recipe list | Composite if both used |
 | `users/{uid}/recipes` | `cuisine ASC`, `updatedAt DESC` | Cuisine-filtered recipe list | Composite if both used |
-| `users/{uid}/budgets` | `isActive ASC`, `startDate DESC` | Active budget lookup | Composite |
-| `users/{uid}/expenses` | `budgetId ASC`, `purchasedAt DESC` | Budget expense history | Composite |
-| `users/{uid}/expenses` | `category ASC`, `purchasedAt DESC` | Category spending history | Composite if used |
-| `users/{uid}/mealPlans` | `startDate ASC`, `status ASC` | Plan lookup by week/status | Composite if both used |
-| `users/{uid}/mealPlans/{planId}/meals` | `date ASC`, `mealType ASC` | Calendar slot ordering | Composite if both used |
-| `users/{uid}/foodLogs` | `mealType ASC`, `consumedAt DESC` | Meal-category history | Composite if used |
-| `users/{uid}/cookingSessions` | `status ASC`, `updatedAt DESC` | Recent active sessions | Composite |
+| `users/{uid}/budgets` | `period ASC`, `updatedAt DESC` | Current budget lookup | Composite if used |
+| `users/{uid}/expenses` | `category ASC`, `date DESC` | Category spending history | Composite if used |
+| `users/{uid}/mealPlans` | `startDate ASC`, `updatedAt DESC` | Plan lookup by week | Composite if used |
+| `users/{uid}/foodLogs` | `date ASC`, `mealSlot ASC` | Daily log ordering | Composite if used |
+| `users/{uid}/cookingSessions` | `recipeId ASC`, `updatedAt DESC` | Recent sessions per recipe | Composite if used |
 | `foodCatalog` | `category ASC`, `nameLower ASC` | Category + prefix search | Composite if used |
 | `groceryCatalog` | `country ASC`, `currency ASC`, `nameLower ASC` | Localised grocery search | Composite |
 | `groceryCatalog` | `country ASC`, `category ASC`, `nameLower ASC` | Category grocery search | Composite if used |
@@ -940,7 +946,7 @@ If implemented later, it must:
 
 1. Require explicit user confirmation and identity reauthentication.
 2. Delete all documents under `users/{uid}`.
-3. Recursively delete nested subcollections, especially `mealPlans/{planId}/meals/{mealId}`.
+3. Delete every subcollection (recipes, budgets, expenses, mealPlans, groceryPrices, foodLogs, nutritionGoals, cookingSessions).
 4. Delete the `nutritionGoals/current` and `profile/details` singleton documents.
 5. Handle batch limits by chunking writes.
 6. Verify all deletions.
@@ -948,66 +954,92 @@ If implemented later, it must:
 8. Avoid exposing Firebase service account credentials.
 9. Document retention exceptions before deletion.
 
-Firestore does not cascade-delete nested subcollections, so deleting parent documents alone is insufficient.
+Firestore does not cascade-delete subcollections, so deleting the parent `users/{uid}` document alone is insufficient. Meal-plan days are embedded inline, so a plan document is removed as a single unit.
 
 ---
 
 ## 30. Guest localStorage schema
 
-Key: `bitewise_guest_v1`
+Key: `bitewise_guest_v1`  
+Schema version: `2` (v1 payloads migrate on read by adding `groceryPriceOverrides`)
 
 Guest data is unencrypted browser storage. It is device/browser-specific, temporary and not protected by Firestore Security Rules.
 
-Illustrative shape:
+Implemented shape (abridged):
 
 ```json
 {
-  "version": 1,
-  "updatedAt": "<iso-8601-timestamp>",
+  "version": 2,
   "profile": {
-    "preferredCurrency": "MYR",
-    "country": "MY",
-    "preferredCuisine": "Malaysian",
-    "dietaryPreferences": ["balanced"],
-    "allergies": ["peanut"],
-    "fitnessGoal": "balanced_eating"
+    "id": "guest-<id>",
+    "currency": "MYR",
+    "createdAt": "<iso-8601-timestamp>",
+    "updatedAt": "<iso-8601-timestamp>"
   },
-  "recipes": {
-    "recipe_7f3c": { "recipeName": "<recipe-name>", "source": "fallback" }
-  },
-  "budgets": {
-    "budget_week_2026_w49": { "amount": 80, "currency": "MYR" }
-  },
-  "expenses": {
-    "expense_9c21": { "itemName": "egg", "actualPrice": 3.6 }
-  },
-  "mealPlans": {
-    "plan_2026_w49": {
+  "recipes": [],
+  "budgets": [
+    {
+      "id": "budget_week_2026_w49",
+      "name": "Weekly grocery budget",
+      "period": "weekly",
+      "amount": 150,
       "startDate": "2026-12-07",
       "endDate": "2026-12-13",
-      "meals": {
-        "meal_mon_lunch": { "date": "2026-12-07", "mealType": "lunch" }
-      }
+      "householdSize": 2,
+      "currency": "MYR",
+      "country": "MY"
     }
-  },
-  "foodLogs": {
-    "log_a184": { "foodName": "<food-name>", "confirmation": "user_confirmed_eaten" }
-  },
-  "nutritionGoals": {
-    "current": { "goalType": "balanced_eating" }
-  },
-  "cookingSessions": {
-    "cook_5510": { "recipeId": "recipe_7f3c", "status": "in_progress" }
-  },
-  "preferences": {
-    "lastRoute": "/dashboard"
-  }
+  ],
+  "expenses": [
+    {
+      "id": "expense_9c21",
+      "description": "Egg",
+      "amount": 3.6,
+      "date": "2026-12-07",
+      "category": "protein",
+      "groceryLineKey": "egg|piece",
+      "quantity": 6,
+      "unit": "piece",
+      "recipeIds": ["fallback-roti-telur-s0"],
+      "source": "grocery"
+    }
+  ],
+  "mealPlans": [
+    {
+      "id": "plan-2026-12-07-abc123",
+      "name": "Week of 7 Dec 2026",
+      "startDate": "2026-12-07",
+      "days": [
+        {
+          "date": "2026-12-07",
+          "meals": [
+            { "slot": "breakfast", "recipeId": "fallback-roti-telur-s0", "servings": 2 },
+            { "slot": "lunch", "recipeId": null, "servings": 2 }
+          ]
+        }
+      ],
+      "allergies": ["peanut"],
+      "dietaryPreferences": []
+    }
+  ],
+  "foodLogs": [],
+  "nutritionGoals": [],
+  "cookingSessions": [],
+  "groceryPriceOverrides": [
+    {
+      "ingredientId": "chicken breast",
+      "pricePer100g": 1.5,
+      "currency": "MYR",
+      "source": "user",
+      "updatedAt": "<iso-8601-timestamp>"
+    }
+  ]
 }
 ```
 
 Guest storage rules:
 
-- Validate shape before use.
+- Validate shape before use; v1 data is upgraded in memory without discarding records.
 - Handle parse errors and quota errors safely.
 - Never store passwords, API keys, Firebase tokens or service account credentials.
 - Use stable IDs and `updatedAt`.
@@ -1027,7 +1059,7 @@ Migration requires explicit user permission.
 | `budgets` | `users/{uid}/budgets/{budgetId}` | `guest_<guestBudgetId>` | Skip if exists |
 | `expenses` | `users/{uid}/expenses/{expenseId}` | `guest_<guestExpenseId>` | Skip if exists |
 | `mealPlans` | `users/{uid}/mealPlans/{planId}` | `guest_<guestPlanId>` | Skip if exists |
-| Plan meals | `users/{uid}/mealPlans/{planId}/meals/{mealId}` | `guest_<guestMealId>` | Skip if exists |
+| `groceryPriceOverrides` | `users/{uid}/groceryPrices/{ingredientId}` | Preserve `ingredientId` | Skip if exists |
 | `foodLogs` | `users/{uid}/foodLogs/{logId}` | `guest_<guestLogId>` | Skip if exists |
 | `nutritionGoals` | `users/{uid}/nutritionGoals/current` | Fixed `current` | Do not overwrite existing goals |
 | `cookingSessions` | `users/{uid}/cookingSessions/{sessionId}` | `guest_<guestSessionId>` | Skip if exists |

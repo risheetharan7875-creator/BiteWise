@@ -22,6 +22,7 @@ import type {
   CookingSessionDocument,
   ExpenseDocument,
   FoodLogDocument,
+  GroceryPriceDocument,
   MealPlanDocument,
   NutritionGoalDocument,
   RecipeDocument,
@@ -149,6 +150,43 @@ export async function saveUserExpense(
   await setDoc(ref, expense, { merge: true })
 }
 
+/** Delete an expense document. */
+export async function deleteUserExpense(uid: string, expenseId: string): Promise<void> {
+  const db = getFirebaseDb()
+  const ref = doc(db, userSubcollectionPath(uid, 'expenses'), expenseId)
+  await deleteDoc(ref)
+}
+
+/** List grocery price overrides for a user. */
+export async function listUserGroceryPrices(
+  uid: string,
+): Promise<GroceryPriceDocument[]> {
+  const db = getFirebaseDb()
+  const ref = collection(db, userSubcollectionPath(uid, 'groceryPrices'))
+  const snapshot = await getDocs(ref)
+  return snapshot.docs.map((d) => d.data() as GroceryPriceDocument)
+}
+
+/** Save a grocery price override keyed by ingredient id. */
+export async function saveUserGroceryPrice(
+  uid: string,
+  price: GroceryPriceDocument,
+): Promise<void> {
+  const db = getFirebaseDb()
+  const ref = doc(db, userSubcollectionPath(uid, 'groceryPrices'), price.ingredientId)
+  await setDoc(ref, price, { merge: true })
+}
+
+/** Delete a grocery price override. */
+export async function deleteUserGroceryPrice(
+  uid: string,
+  ingredientId: string,
+): Promise<void> {
+  const db = getFirebaseDb()
+  const ref = doc(db, userSubcollectionPath(uid, 'groceryPrices'), ingredientId)
+  await deleteDoc(ref)
+}
+
 /** List meal plans for a user. */
 export async function listUserMealPlans(uid: string): Promise<MealPlanDocument[]> {
   const db = getFirebaseDb()
@@ -166,6 +204,13 @@ export async function saveUserMealPlan(
   const db = getFirebaseDb()
   const ref = doc(db, userSubcollectionPath(uid, 'mealPlans'), mealPlan.id)
   await setDoc(ref, mealPlan, { merge: true })
+}
+
+/** Delete a meal plan document. */
+export async function deleteUserMealPlan(uid: string, planId: string): Promise<void> {
+  const db = getFirebaseDb()
+  const ref = doc(db, userSubcollectionPath(uid, 'mealPlans'), planId)
+  await deleteDoc(ref)
 }
 
 /** List food logs for a user within a date range. */
@@ -252,6 +297,7 @@ export async function batchMigrateGuestData(
     foodLogs: FoodLogDocument[]
     nutritionGoals: NutritionGoalDocument[]
     cookingSessions: CookingSessionDocument[]
+    groceryPrices?: GroceryPriceDocument[]
   },
 ): Promise<void> {
   const db = getFirebaseDb()
@@ -264,7 +310,8 @@ export async function batchMigrateGuestData(
     data.mealPlans.length +
     data.foodLogs.length +
     data.nutritionGoals.length +
-    data.cookingSessions.length
+    data.cookingSessions.length +
+    (data.groceryPrices?.length ?? 0)
 
   // Firestore batch limit is 500 operations
   if (totalDocs > 450) {
@@ -324,6 +371,13 @@ export async function batchMigrateGuestData(
     setBatch(
       `${userSubcollectionPath(user.uid, 'cookingSessions')}/${session.id}`,
       { ...session, ownerId: user.uid },
+    )
+  }
+
+  for (const price of data.groceryPrices ?? []) {
+    setBatch(
+      `${userSubcollectionPath(user.uid, 'groceryPrices')}/${price.ingredientId}`,
+      { ...price, ownerId: user.uid },
     )
   }
 
