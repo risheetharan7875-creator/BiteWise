@@ -99,6 +99,14 @@ const MEAL_PLAN_SYSTEM_PROMPT = [
  * such strings into steps before schema validation so a usable recipe is
  * not rejected for a formatting quirk.
  */
+/** Clamp a number to the schema's own integer bounds (0 stays usable). */
+function clampInt(value: unknown, min: number, max: number): unknown {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return Math.min(max, Math.max(min, Math.round(value)))
+  }
+  return value
+}
+
 function coerceRecipeInstructions(value: unknown): unknown {
   if (typeof value !== 'object' || value === null) {
     return value
@@ -120,6 +128,12 @@ function coerceRecipeInstructions(value: unknown): unknown {
       .filter((step) => typeof step === 'string' && step.length > 0)
       .slice(0, 30)
   }
+  // Clamp numeric fields to the schema's own bounds: models occasionally
+  // emit cookingTime 0 ("no cooking") or absurd durations, and a clamped
+  // value is more useful than rejecting an otherwise good recipe.
+  record.cookingTime = clampInt(record.cookingTime, 1, 240)
+  record.preparationTime = clampInt(record.preparationTime, 0, 240)
+  record.servings = clampInt(record.servings, 1, 12)
   return value
 }
 
