@@ -122,8 +122,6 @@ export async function generateMealPlan(
 
   if (geminiFailureRetryable || geminiShapeRejected) {
     const groq = await generateMealPlanWithGroq(request, env, fetchImpl)
-    groqFailure = groq.ok ? 'skipped' : (groq.failureReason ?? 'unknown')
-    groqDebug = groq.debug ?? '-'
     if (groq.ok && groq.plan) {
       const review = reviewGeminiMealPlan(groq.plan, request)
       if (review.passed) {
@@ -133,7 +131,10 @@ export async function generateMealPlan(
           now,
         )
       }
-      groqFailure = 'skipped'
+      groqFailure = `review-rejected:${review.reason ?? '-'}`
+    } else {
+      groqFailure = groq.failureReason ?? 'unknown'
+      groqDebug = groq.debug ?? '-'
     }
   }
 
