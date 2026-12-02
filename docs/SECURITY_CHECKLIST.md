@@ -54,7 +54,7 @@ BiteWise must protect user data, secrets and API access while remaining a free-t
 | Firestore database and rules | Dashboard | Verified for Phase 3 (published, signed-in persistence confirmed); Phase 4 `groceryPrices` rule must be republished |
 | Frontend auth state handling | Code | Verified (Vitest) |
 | Guest localStorage implementation | Code | Verified (Vitest, schema v2 migration) |
-| Cloudflare Pages Functions | Code | Verified (production recipe generation + fallback, 2026-12-02; meal-plan endpoint covered by Vitest) |
+| Cloudflare Pages Functions | Code | Verified (production recipe generation + fallback, 2026-12-02; meal-plan endpoint production-verified 2026-12-02 with labelled fallback, validation and error paths) |
 | Gemini secret configuration | Dashboard | Verified (real Gemini responses in production, 2026-12-02) |
 | Firebase ID token verification | Code | Verified (Vitest crypto tests + production signed-in generation, 2026-12-02) |
 | CORS, request-size and rate-limit controls | Code | Implemented (best-effort, `shared/http.ts`) |

@@ -312,7 +312,7 @@ Executed on 2026-12-02 in this repository.
 | Token verification | Verified | Locally-signed JWT crypto tests plus production checks |
 | Production end-to-end | Verified | 2026-12-02: sign-in, Gemini recipe generation, fallback, save, reload and Firestore rules confirmed |
 
-All Phase 4 local verification is complete. The Phase 4 build still needs to be committed, pushed and checked on the production deployment; guest-to-account migration with real data remains untested in production (Phase 2 feature, not yet exercised).
+All Phase 4 local verification is complete, and the build was committed (commit `1e232db`), pushed to `main` and verified on the production deployment on 2026-12-02: all routes serve the Phase 4 asset, `/api/health` returns `ok`, `POST /api/meal-plans/generate` returns a validated labelled fallback plan with correct cost/nutrition/warnings, and 400/405/415 error paths behave per contract. During the production check the Gemini API was quota-limited, so both generation endpoints served the designed fallback path; real Gemini production evidence is recorded from the Phase 3 review. Guest-to-account migration with real data remains untested in production (Phase 2 feature, not yet exercised).
 
 ---
 

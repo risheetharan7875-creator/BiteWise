@@ -1,7 +1,7 @@
 # BiteWise Documentation Index
 
 Last reviewed: 2026-12-02  
-Repository snapshot reviewed: `main` with Phase 4 implemented locally (pending push)  
+Repository snapshot reviewed: `main` at commit `1e232db` (Phase 4 implemented, pushed and production-verified)  
 Product: **BiteWise — Eat Smart. Spend Less.**
 
 This directory is the authoritative documentation space for BiteWise. It translates the BiteWise Master Prompt into actionable product, architecture, API, database, security, testing and deployment documentation.
@@ -25,7 +25,7 @@ Use these labels consistently in every document.
 At the time of the Phase 4 implementation:
 
 - **Implemented**: React + Vite + TypeScript application, editorial landing page, Firebase Authentication (email/password + Google), guest mode with versioned localStorage, Firestore service layer, Firestore Security Rules, protected routes, AI recipe generation, seven-day meal planner, Smart Budget Planner, grocery lists with price estimates and purchase tracking, Cook With Me and Vitest tests.
-- **Deployed**: Cloudflare Pages at `https://bitewise-7v0.pages.dev`; Phase 4 deployment verification pending.
+- **Deployed**: Cloudflare Pages at `https://bitewise-7v0.pages.dev`; Phase 4 build verified live on 2026-12-02 (all routes serve the Phase 4 asset, `/api/health` ok, meal-plan generation and error paths validated; Firestore rules republish still pending).
 - **Verified locally**: `npm run typecheck`, `npm run lint` (0 errors, 3 warnings), `npm run test` (170 tests across 16 suites) and `npm run build`.
 - **Not implemented**: Nutrition Tracker, Student Survival Mode, aggregate dashboard and Playwright browser tests.
 - **Firebase configured**: project `bitewise-b88f5`, Firestore in `asia-southeast1`, Email/Password and Google auth enabled.
