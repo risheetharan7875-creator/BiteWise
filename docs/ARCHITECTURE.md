@@ -495,7 +495,7 @@ The client reads and writes Firestore directly. Cloudflare Pages Functions do no
 
 ## 15. Guest-to-account migration
 
-Guest migration transfers supported local records into Firestore after explicit permission.
+**Status: Implemented (2026-12-03).** Guest migration transfers supported local records into Firestore after explicit permission.
 
 ```mermaid
 flowchart TD
@@ -520,6 +520,8 @@ Migration requirements:
 - Verify successful transfer.
 - Clear local data only after verification.
 - Never silently overwrite existing user records.
+
+Implementation: `src/services/guest-migration-service.ts` (planning, execution and verification) plus the `GuestMigrationPrompt` card in the app shell, offered by the auth context after a successful sign-in or sign-up when guest data with migratable records exists. All 23 of its Vitest cases run offline against an in-memory Firestore; see the README's guest-migration section for the production verification record.
 
 ## 16. Application routing
 

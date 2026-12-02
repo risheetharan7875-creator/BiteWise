@@ -10,11 +10,8 @@ import {
   setDoc,
   updateDoc,
   where,
-  writeBatch,
-  type DocumentData,
   type QueryConstraint,
 } from 'firebase/firestore'
-import type { User } from 'firebase/auth'
 
 import { getFirebaseDb } from './firebase'
 import type {
@@ -318,107 +315,6 @@ export async function saveUserStudentProfile(
   const db = getFirebaseDb()
   const ref = doc(db, userSubcollectionPath(uid, 'profile'), 'student')
   await setDoc(ref, profile, { merge: true })
-}
-
-/**
- * Migrate guest records to a user's Firestore subcollections using batch writes.
- * Uses deterministic IDs to prevent duplicates on retry.
- */
-export async function batchMigrateGuestData(
-  user: User,
-  data: {
-    recipes: RecipeDocument[]
-    budgets: BudgetDocument[]
-    expenses: ExpenseDocument[]
-    mealPlans: MealPlanDocument[]
-    foodLogs: FoodLogDocument[]
-    nutritionGoals: NutritionGoalDocument[]
-    cookingSessions: CookingSessionDocument[]
-    groceryPrices?: GroceryPriceDocument[]
-  },
-): Promise<void> {
-  const db = getFirebaseDb()
-  const batch = writeBatch(db)
-
-  const totalDocs =
-    data.recipes.length +
-    data.budgets.length +
-    data.expenses.length +
-    data.mealPlans.length +
-    data.foodLogs.length +
-    data.nutritionGoals.length +
-    data.cookingSessions.length +
-    (data.groceryPrices?.length ?? 0)
-
-  // Firestore batch limit is 500 operations
-  if (totalDocs > 450) {
-    throw new Error(
-      `Too many records to migrate in one batch (${totalDocs}). Please contact support.`,
-    )
-  }
-
-  const setBatch = (path: string, docData: DocumentData) => {
-    const ref = doc(db, path)
-    batch.set(ref, docData, { merge: false })
-  }
-
-  for (const recipe of data.recipes) {
-    setBatch(`${userSubcollectionPath(user.uid, 'recipes')}/${recipe.id}`, {
-      ...recipe,
-      ownerId: user.uid,
-    })
-  }
-
-  for (const budget of data.budgets) {
-    setBatch(`${userSubcollectionPath(user.uid, 'budgets')}/${budget.id}`, {
-      ...budget,
-      ownerId: user.uid,
-    })
-  }
-
-  for (const expense of data.expenses) {
-    setBatch(`${userSubcollectionPath(user.uid, 'expenses')}/${expense.id}`, {
-      ...expense,
-      ownerId: user.uid,
-    })
-  }
-
-  for (const mealPlan of data.mealPlans) {
-    setBatch(`${userSubcollectionPath(user.uid, 'mealPlans')}/${mealPlan.id}`, {
-      ...mealPlan,
-      ownerId: user.uid,
-    })
-  }
-
-  for (const foodLog of data.foodLogs) {
-    setBatch(`${userSubcollectionPath(user.uid, 'foodLogs')}/${foodLog.id}`, {
-      ...foodLog,
-      ownerId: user.uid,
-    })
-  }
-
-  for (const goal of data.nutritionGoals) {
-    setBatch(`${userSubcollectionPath(user.uid, 'nutritionGoals')}/${goal.id}`, {
-      ...goal,
-      ownerId: user.uid,
-    })
-  }
-
-  for (const session of data.cookingSessions) {
-    setBatch(
-      `${userSubcollectionPath(user.uid, 'cookingSessions')}/${session.id}`,
-      { ...session, ownerId: user.uid },
-    )
-  }
-
-  for (const price of data.groceryPrices ?? []) {
-    setBatch(
-      `${userSubcollectionPath(user.uid, 'groceryPrices')}/${price.ingredientId}`,
-      { ...price, ownerId: user.uid },
-    )
-  }
-
-  await batch.commit()
 }
 
 /** Query constraints for future complex queries. */

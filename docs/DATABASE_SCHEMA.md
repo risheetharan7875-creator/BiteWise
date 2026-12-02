@@ -1131,7 +1131,7 @@ Guest storage rules:
 
 ## 31. Guest-to-account migration mapping
 
-Migration requires explicit user permission.
+**Status: Implemented (2026-12-03)** by `src/services/guest-migration-service.ts` (`planGuestMigration`/`executeGuestMigration`) with the `GuestMigrationPrompt` card in the app shell. Migration requires explicit user permission.
 
 | Guest group | Firestore destination | ID strategy | Overwrite rule |
 |---|---|---|---|

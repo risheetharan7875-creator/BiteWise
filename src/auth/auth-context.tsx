@@ -24,6 +24,11 @@ import {
   readGuestData,
   writeGuestData,
 } from '@/services/guest-storage'
+import {
+  executeGuestMigration,
+  summariseGuestRecords,
+  type MigrationSummary,
+} from '@/services/guest-migration-service'
 import type { GuestData } from '@/types/guest'
 
 interface AuthContextValue {
@@ -59,6 +64,16 @@ interface AuthContextValue {
   logout: () => Promise<{ error: string | null }>
   /** Clear guest data permanently */
   clearGuest: () => void
+  /**
+   * Guest data found at sign-in that can be imported into the account.
+   * Non-null only between a successful sign-in/sign-up and the user
+   * accepting or declining the migration prompt.
+   */
+  pendingMigration: GuestData | null
+  /** Import the pending guest data into the signed-in account. */
+  acceptMigration: () => Promise<MigrationSummary | null>
+  /** Decline the migration; the guest data stays in this browser. */
+  declineMigration: () => void
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -79,6 +94,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [guestState, setGuestState] = useState(initialiseGuestState)
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(firebaseConfigured)
+  const [pendingMigration, setPendingMigration] = useState<GuestData | null>(
+    null,
+  )
 
   // Subscribe to Firebase auth state changes
   useEffect(() => {
@@ -124,15 +142,29 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return data
   }, [])
 
+  /**
+   * Offer the guest-to-account migration after a successful sign-in or
+   * sign-up: guest localStorage data with at least one migratable record
+   * (ARCHITECTURE §15, PRD §11.4). The prompt itself asks for the
+   * explicit permission.
+   */
+  const maybeOfferMigration = useCallback(() => {
+    const data = readGuestData()
+    if (data && summariseGuestRecords(data).total > 0) {
+      setPendingMigration(data)
+    }
+  }, [])
+
   const signUp = useCallback(
     async (email: string, password: string, displayName: string) => {
       const result = await signUpWithEmail(email, password, displayName)
       if (result.success) {
         exitGuestMode()
+        maybeOfferMigration()
       }
       return { error: result.error }
     },
-    [exitGuestMode],
+    [exitGuestMode, maybeOfferMigration],
   )
 
   const signIn = useCallback(
@@ -140,19 +172,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
       const result = await signInWithEmail(email, password)
       if (result.success) {
         exitGuestMode()
+        maybeOfferMigration()
       }
       return { error: result.error }
     },
-    [exitGuestMode],
+    [exitGuestMode, maybeOfferMigration],
   )
 
   const signInGoogle = useCallback(async () => {
     const result = await signInWithGoogle()
     if (result.success) {
       exitGuestMode()
+      maybeOfferMigration()
     }
     return { error: result.error }
-  }, [exitGuestMode])
+  }, [exitGuestMode, maybeOfferMigration])
 
   const resetPassword = useCallback(async (email: string) => {
     const result = await sendPasswordReset(email)
@@ -162,8 +196,32 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const logout = useCallback(async () => {
     // Clear guest session but preserve guest data for future return
     setGuestState({ guest: false, data: null })
+    setPendingMigration(null)
     const result = await signOutUser()
     return { error: result.error }
+  }, [])
+
+  /**
+   * Import the pending guest data. The guest localStorage is cleared
+   * only after the migration service verified every destination
+   * document (LS-08); on failure the data is preserved for a retry.
+   */
+  const acceptMigration = useCallback(async (): Promise<MigrationSummary | null> => {
+    if (!user || !pendingMigration) {
+      return null
+    }
+    const summary = await executeGuestMigration(user, pendingMigration)
+    if (summary.verified) {
+      clearGuestData()
+      setPendingMigration(null)
+    }
+    return summary
+  }, [user, pendingMigration])
+
+  const declineMigration = useCallback(() => {
+    // The guest data stays in this browser; the prompt can reappear on
+    // the next sign-in while the data exists.
+    setPendingMigration(null)
   }, [])
 
   const clearGuest = useCallback(() => {
@@ -187,6 +245,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
       resetPassword,
       logout,
       clearGuest,
+      pendingMigration,
+      acceptMigration,
+      declineMigration,
     }),
     [
       user,
@@ -202,6 +263,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
       resetPassword,
       logout,
       clearGuest,
+      pendingMigration,
+      acceptMigration,
+      declineMigration,
     ],
   )
 

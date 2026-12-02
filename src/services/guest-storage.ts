@@ -163,7 +163,8 @@ export function countGuestRecords(data: GuestData): number {
     data.nutritionGoals.length +
     data.cookingSessions.length +
     (data.groceryPriceOverrides?.length ?? 0) +
-    (data.groceryLinePriceOverrides?.length ?? 0)
+    (data.groceryLinePriceOverrides?.length ?? 0) +
+    (data.studentProfile ? 1 : 0)
   )
 }
 

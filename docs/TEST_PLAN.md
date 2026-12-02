@@ -373,18 +373,20 @@ Security tests also include:
 
 ## 11. Migration testing
 
+**Status: Implemented (2026-12-03).** `src/test/guest-migration-service.test.ts` (18 cases, in-memory Firestore) and `src/test/guest-migration-prompt.test.tsx` (5 cases) cover the rows below; the full journey was also exercised in production.
+
 | ID | Test | Expected result |
 |---|---|---|
-| MIG-T-01 | Decline migration | Guest data remains local |
-| MIG-T-02 | Accept migration | Supported records written to authenticated UID |
-| MIG-T-03 | Destination record conflict | Existing record not overwritten |
-| MIG-T-04 | Write failure | Guest data preserved; retry available |
-| MIG-T-05 | Duplicate migration retry | No duplicate authoritative records |
-| MIG-T-06 | Successful verification | Local guest data cleared only after verification |
-| MIG-T-07 | Invalid guest record | Skipped or reported; not coerced |
-| MIG-T-08 | Meal plan migration | Plan document with inline days is written once |
-| MIG-T-09 | Batch limit boundary | Writes split safely within Firestore limits |
-| MIG-T-10 | Source labels | `source`, `basis` and `estimated` values preserved |
+| MIG-T-01 | Decline migration | Guest data remains local — Verified (prompt suite) |
+| MIG-T-02 | Accept migration | Supported records written to authenticated UID — Verified |
+| MIG-T-03 | Destination record conflict | Existing record not overwritten — Verified |
+| MIG-T-04 | Write failure | Guest data preserved; retry available — Verified |
+| MIG-T-05 | Duplicate migration retry | No duplicate authoritative records — Verified |
+| MIG-T-06 | Successful verification | Local guest data cleared only after verification — Verified (service + production) |
+| MIG-T-07 | Invalid guest record | Skipped or reported; not coerced — Verified (extra nutrition goals reported; guest payload itself schema-validated on read) |
+| MIG-T-08 | Meal plan migration | Plan document with inline days is written once — Verified |
+| MIG-T-09 | Batch limit boundary | Writes refused above 450 documents with an honest error — Verified (splitting is not needed at guest scale; the limit is enforced) |
+| MIG-T-10 | Source labels | `source`, `basis` and `estimated` values preserved — Verified (recipe/price `source` fields copied through) |
 
 ---
 

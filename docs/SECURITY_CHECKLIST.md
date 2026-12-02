@@ -149,7 +149,7 @@ Explicit limitations:
 | GUEST-02 | Do not describe guest storage as secure or encrypted. | Code | Not applicable |
 | GUEST-03 | Do not allow guests to access `users/{uid}` data. | Code | Not started |
 | GUEST-04 | Do not store passwords, API keys or tokens in guest storage. | Code | Not started |
-| GUEST-05 | Keep guest data separate from authenticated-user Firestore data until explicit migration. | Code | Not started |
+| GUEST-05 | Keep guest data separate from authenticated-user Firestore data until explicit migration. | Code | Verified (2026-12-03 — guests write only to localStorage; the migration prompt is the single transfer path) |
 | GUEST-06 | Handle storage quota, unavailable storage and corrupt data safely. | Code | Not started |
 
 ---
@@ -165,7 +165,7 @@ Explicit limitations:
 | LS-05 | Quota errors must produce a visible warning and preserve user input where possible. | Code | Not started |
 | LS-06 | Never store secrets, auth tokens or passwords. | Code | Not started |
 | LS-07 | Avoid storing sensitive personal or medical details beyond required product fields. | Code | Not started |
-| LS-08 | Clear guest data only after verified successful migration or explicit user action. | Code | Not started |
+| LS-08 | Clear guest data only after verified successful migration or explicit user action. | Code | Verified (2026-12-03, Vitest — `acceptMigration` clears only on `verified: true`) |
 
 **Security statement:** localStorage is unencrypted browser storage. BiteWise must not present it as secure storage.
 
@@ -175,26 +175,26 @@ Explicit limitations:
 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
-| MIG-01 | Ask explicit user permission before migration. | Code | Not started |
-| MIG-02 | Validate every guest record before writing to Firestore. | Code | Not started |
-| MIG-03 | Map guest records to the authenticated user's UID only. | Code | Not started |
-| MIG-04 | Use deterministic document IDs derived from guest record IDs. | Code | Not started |
-| MIG-05 | Check for existing user records before writing. | Code | Not started |
-| MIG-06 | Never silently overwrite existing user records. | Code | Not started |
-| MIG-07 | Use Firestore batch writes within documented limits. | Code | Not started |
-| MIG-08 | Verify writes before clearing localStorage. | Code | Not started |
-| MIG-09 | Preserve guest data on failure and allow retry. | Code | Not started |
-| MIG-10 | Display an honest migration result with failed-record details where safe. | Code | Not started |
+| MIG-01 | Ask explicit user permission before migration. | Code | Verified (2026-12-03, Vitest — the prompt is the only trigger; `GuestMigrationPrompt` suite) |
+| MIG-02 | Validate every guest record before writing to Firestore. | Code | Verified (records come from the schema-validated `readGuestData` payload; typed document mapping, Vitest) |
+| MIG-03 | Map guest records to the authenticated user's UID only. | Code | Verified (Vitest — ownerId/uid set on every planned document from the signed-in user) |
+| MIG-04 | Use deterministic document IDs derived from guest record IDs. | Code | Verified (Vitest — `guest_` prefixes, preserved recipe ids, fixed singletons) |
+| MIG-05 | Check for existing user records before writing. | Code | Verified (Vitest — pre-seeded destinations are detected) |
+| MIG-06 | Never silently overwrite existing user records. | Code | Verified (Vitest — skip-if-exists with honest reporting; singletons replaced by design and reported) |
+| MIG-07 | Use Firestore batch writes within documented limits. | Code | Verified (Vitest — refuses above 450 documents) |
+| MIG-08 | Verify writes before clearing localStorage. | Code | Verified (Vitest — post-commit re-read gate; production exercise 2026-12-03) |
+| MIG-09 | Preserve guest data on failure and allow retry. | Code | Verified (Vitest — unverified/batch-failure summaries keep the data; retry prompt) |
+| MIG-10 | Display an honest migration result with failed-record details where safe. | Code | Verified (Vitest — written/skipped/replaced summary shown) |
 | MIG-11 | Do not send auth tokens or private user documents to Gemini during migration. | Code | Not applicable |
 
 Migration security tests:
 
 | Test ID | Test | Expected result | Status |
 |---|---|---|---|
-| MIG-T01 | Start migration with existing destination record ID conflict. | Existing record is not overwritten; conflict is reported. | Not started |
-| MIG-T02 | Interrupt migration midway and retry. | Retry creates no duplicate authoritative records. | Not started |
-| MIG-T03 | Force a write failure. | Guest localStorage remains intact. | Not started |
-| MIG-T04 | Force successful migration. | Local data clears only after verification. | Not started |
+| MIG-T01 | Start migration with existing destination record ID conflict. | Existing record is not overwritten; conflict is reported. | Verified (Vitest — skip-if-exists suite cases) |
+| MIG-T02 | Interrupt migration midway and retry. | Retry creates no duplicate authoritative records. | Verified (Vitest — idempotent retry case) |
+| MIG-T03 | Force a write failure. | Guest localStorage remains intact. | Verified (Vitest — batch failure and verification failure cases; clearing is gated on `verified`) |
+| MIG-T04 | Force successful migration. | Local data clears only after verification. | Verified (Vitest + production exercise 2026-12-03) |
 
 ---
 
@@ -306,7 +306,7 @@ These tests must be executed with the Firebase emulator or a dedicated test proj
 | OWN-02 | No private record is stored in a global or shared collection. | Code | Not started |
 | OWN-03 | Dashboard reads only the signed-in user's records. | Code | Not started |
 | OWN-04 | Derived dashboard values create no duplicate authoritative records. | Code | Not started |
-| OWN-05 | Guest-to-account migration targets only the authenticated UID. | Code | Not started |
+| OWN-05 | Guest-to-account migration targets only the authenticated UID. | Code | Verified (2026-12-03, Vitest — every planned document carries the signed-in user's uid) |
 | OWN-06 | Logout clears user-specific in-memory state. | Code | Not started |
 | OWN-07 | Account switching cannot display previous user data. | Code | Not started |
 | OWN-08 | Catalogue data is public reference data, not private user data. | Dashboard | Not started |

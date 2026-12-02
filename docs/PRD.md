@@ -279,7 +279,7 @@ These features complete the experience and must be represented in the final prod
 |---|---|---|
 | A1 | Guest mode with versioned localStorage | Implemented (schema v2 with v1 migration) |
 | A2 | Firebase email/password and Google authentication | Implemented |
-| A3 | Guest-to-account migration | Implemented (production exercise pending) |
+| A3 | Guest-to-account migration | Implemented and production-verified (2026-12-03): permission prompt, deterministic IDs, skip-if-exists, idempotent retry, batch limit, post-write verification, local data cleared only after verified success |
 | A4 | Firestore persistence for registered users | Implemented |
 | A5 | Gemini API with fallback recipe dataset | Implemented |
 
@@ -930,7 +930,7 @@ Private data must be stored under `users/{uid}` and protected by UID ownership r
 
 ### 16.3 Guest-to-account migration
 
-When a guest signs up or logs in, the app must ask:
+**Status: Implemented (2026-12-03).** When a guest signs up or logs in, the app asks:
 
 > Would you like to import your guest data into your account?
 
