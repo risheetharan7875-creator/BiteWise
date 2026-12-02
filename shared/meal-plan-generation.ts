@@ -88,7 +88,7 @@ export async function generateMealPlan(
 
   const gemini = await generateMealPlanWithGemini(request, env, fetchImpl)
 
-  let groqFailure: GeminiFailureReason | 'skipped' | 'not-tried' = 'not-tried'
+  let groqFailure: string = 'not-tried'
 
   if (gemini.ok && gemini.plan) {
     const review = reviewGeminiMealPlan(gemini.plan, request)
