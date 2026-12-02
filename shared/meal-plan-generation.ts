@@ -88,6 +88,8 @@ export async function generateMealPlan(
 
   const gemini = await generateMealPlanWithGemini(request, env, fetchImpl)
 
+  let groqFailure: GeminiFailureReason | 'skipped' | 'not-tried' = 'not-tried'
+
   if (gemini.ok && gemini.plan) {
     const review = reviewGeminiMealPlan(gemini.plan, request)
     if (review.passed) {
@@ -102,6 +104,7 @@ export async function generateMealPlan(
     GROQ_RETRYABLE_FAILURES.includes(gemini.failureReason)
   ) {
     const groq = await generateMealPlanWithGroq(request, env, fetchImpl)
+    groqFailure = groq.ok ? 'skipped' : (groq.failureReason ?? 'unknown')
     if (groq.ok && groq.plan) {
       const review = reviewGeminiMealPlan(groq.plan, request)
       if (review.passed) {
@@ -111,6 +114,7 @@ export async function generateMealPlan(
           now,
         )
       }
+      groqFailure = 'skipped'
     }
   }
 
@@ -125,10 +129,12 @@ export async function generateMealPlan(
 
   if (gemini.failureReason === 'timeout') {
     fallback.warnings.unshift(
-      'The AI service took too long, so a BiteWise library plan was used instead.',
+      `The AI service took too long, so a BiteWise library plan was used instead. [diagnostic gemini=${gemini.failureReason} groq=${groqFailure}]`,
     )
   } else {
-    fallback.warnings.unshift(GEMINI_FALLBACK_WARNING)
+    fallback.warnings.unshift(
+      `${GEMINI_FALLBACK_WARNING} [diagnostic gemini=${gemini.ok ? 'schema-or-safety-rejected' : gemini.failureReason} groq=${groqFailure}]`,
+    )
   }
 
   return successResponse(fallback, 'fallback', now)
