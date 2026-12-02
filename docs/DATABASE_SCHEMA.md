@@ -688,6 +688,19 @@ Timer map:
 
 Basic step navigation and timers must not call Gemini.
 
+**Implemented shape (Phase 4 + Phase 6 B).** The shipped documents use the concrete field names below; the design table above remains the forward-looking reference. `checkedIngredients` (the Phase 6 B prep checklist, stored as ingredient names) is written on every save; sessions saved before Phase 6 B simply have no field and reads default it to an empty list. Timers are deliberately not persisted.
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `id` | string | Yes | Must equal document ID |
+| `ownerId` | string | Yes | Owning user's UID |
+| `recipeId` | string | Yes | Related saved recipe |
+| `startedAt` | ISO-8601 string | Yes | Session start |
+| `completedAt` | ISO-8601 string | No | Set when every step is done |
+| `currentStepIndex` | number | Yes | Zero-based focused step (guided mode) |
+| `completedSteps` | number[] | Yes | Zero-based completed step indices |
+| `checkedIngredients` | string[] | Yes on write | Ingredient prep checklist; missing on legacy documents reads as `[]` |
+
 Example document — illustrative:
 
 ```json

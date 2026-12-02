@@ -1,6 +1,6 @@
 # BiteWise Product Requirements Document
 
-Status: **Written**. Phases 1–5 capabilities (frontend foundation, authentication/guest mode, AI recipe generation, Smart Budget Planner, Weekly Meal Planner, Cook With Me, Nutrition Tracker and Progress Dashboard) are **Implemented**; Phase 6 A (Student Survival Mode) is **Implemented**; Phase 6 B (guided Cook With Me flow) and Phase 6 C (ingredient substitution) are **Planned** and scoped in §25.  
+Status: **Written**. Phases 1–5 capabilities (frontend foundation, authentication/guest mode, AI recipe generation, Smart Budget Planner, Weekly Meal Planner, Cook With Me, Nutrition Tracker and Progress Dashboard) are **Implemented**; Phase 6 A (Student Survival Mode) and Phase 6 B (guided Cook With Me flow) are **Implemented**; Phase 6 C (ingredient substitution) is **Planned** and scoped in §25.  
 Last reviewed: 2026-12-02  
 Source of truth: BiteWise Master Prompt.  
 Implementation evidence: React + Vite + TypeScript application with 285 passing Vitest tests, Firebase Authentication, guest/Firestore persistence, Cloudflare Pages Functions for recipe and meal-plan generation, a 100-recipe labelled fallback library, a nutrition tracker with confirmed food logs, and a deployed production build at `https://bitewise-7v0.pages.dev`.
@@ -14,7 +14,7 @@ Implementation evidence: React + Vite + TypeScript application with 285 passing 
 | Cost constraint | Free-tier technologies only |
 | Primary market | Malaysia first, with international usability in mind |
 | Default currency | Malaysian Ringgit, MYR/RM |
-| Current status | Phases 1–5 implemented and deployed; Phase 6 A (Student Survival Mode) implemented; Phase 6 B/C scoped (§25) |
+| Current status | Phases 1–5 implemented and deployed; Phase 6 A/B (Student Survival Mode, guided Cook With Me) implemented; Phase 6 C scoped (§25) |
 
 ---
 
@@ -269,7 +269,7 @@ These features complete the experience and must be represented in the final prod
 | ID | Feature | Priority | Status |
 |---|---|---|---|
 | F5 | Student Survival Mode | Supporting | Implemented — Phase 6 A (§25.1) |
-| F6 | Cook With Me | Supporting | Implemented — guided-flow completion planned, Phase 6 (§25.2) |
+| F6 | Cook With Me | Supporting | Implemented — guided flow delivered in Phase 6 B (§25.2) |
 | F7 | Complete Progress Dashboard | Supporting | Implemented |
 
 ### 13.3 Cross-cutting capabilities
@@ -708,7 +708,7 @@ As a beginner student with one pot and RM50, I want cheap meal suggestions I can
 ### F6 — Cook With Me
 
 **Category:** Supporting feature  
-**Status:** Implemented — the guided-flow completion (checkable ingredients, prev/next step navigation, measurement guide, cooking tips) is scoped for Phase 6 (§25.2)
+**Status:** Implemented — the guided flow (checkable ingredients, prev/next step navigation with keyboard support, timer pre-fill, measurement guide, cooking tips, step-progress bar, completion "log this meal") was delivered in Phase 6 B (§25.2)
 
 #### Feature objective
 
@@ -1230,7 +1230,7 @@ All items in this section are **Deferred** unless explicitly added to a future M
 
 ## 25. Phase 6 — Student Survival Mode, guided cooking and ingredient substitution
 
-Status: **Partially implemented**. Scoped on 2026-12-02 after Phases 1–5 shipped to production. A (Student Survival Mode) is implemented and verified; B (guided Cook With Me flow) and C (recipe editor with user-picked roles) remain planned. This section is the committed Phase 6 scope; §24 remains deferred post-hackathon work.
+Status: **Partially implemented**. Scoped on 2026-12-02 after Phases 1–5 shipped to production. A (Student Survival Mode) and B (guided Cook With Me flow) are implemented and verified; C (recipe editor with user-picked roles) remains planned. This section is the committed Phase 6 scope; §24 remains deferred post-hackathon work.
 
 Phase 6 delivers three connected pieces:
 
@@ -1312,6 +1312,8 @@ A recipe is only suggestible if every piece of equipment it requires is in the s
 ---
 
 ### 25.2 B — Cook With Me guided flow
+
+Status: **Implemented** (2026-12-02). Delivered as scoped below, with two notes: the step timer remains unprefilled-and-ephemeral by design — Phase 6 B adds a suggested-minutes chip derived from the focused step's own stated time rather than auto-starting a timer; and the "All steps" view (Phase 4's tappable list) remains available via a Guided / All steps toggle, satisfying "full list still expandable".
 
 #### Current state (delivered with Phase 4)
 

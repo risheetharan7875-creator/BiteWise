@@ -20,7 +20,7 @@ export default function CookWithMePage() {
       <section>
         <PageHeader
           title="Cook With Me"
-          description="Follow the recipe steps with a checklist and a step timer. Progress is saved so you can pause and resume."
+          description="Follow a guided, one-step-at-a-time flow with a checkable ingredient list, timer, cooking tips and a measurement guide. Progress is saved so you can pause and resume."
           badgeLabel="Live"
         />
         <CookSession recipeId={recipeId} />
@@ -60,7 +60,7 @@ function CookIndex() {
     <section className="space-y-6">
       <PageHeader
         title="Cook With Me"
-        description="Pick a saved recipe and cook it step by step with a checklist and timer."
+        description="Pick a saved recipe and cook it with guided steps, a checkable ingredient list, cooking tips and a timer."
         badgeLabel="Live"
       />
 

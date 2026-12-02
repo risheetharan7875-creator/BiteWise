@@ -8,8 +8,10 @@ const PRESET_MINUTES = [1, 3, 5, 10, 15]
 /**
  * Simple standalone countdown timer for Cook With Me steps.
  * Purely client-side; no API calls, no persistence.
+ * `suggestedMinutes` (Phase 6 B) pre-fills from the focused step's
+ * own stated time; null/undefined means the step states none.
  */
-export function CookTimer() {
+export function CookTimer({ suggestedMinutes }: { suggestedMinutes?: number | null }) {
   const [remainingSeconds, setRemainingSeconds] = useState(0)
   const [isRunning, setIsRunning] = useState(false)
   const [preset, setPreset] = useState(5)
@@ -72,6 +74,18 @@ export function CookTimer() {
       ) : null}
 
       <div className="mt-3 flex flex-wrap gap-1.5">
+        {suggestedMinutes && suggestedMinutes > 0 && !PRESET_MINUTES.includes(suggestedMinutes) ? (
+          <Button
+            type="button"
+            variant={preset === suggestedMinutes && !isRunning ? 'secondary' : 'outline'}
+            size="sm"
+            className="h-7 rounded-full px-3"
+            onClick={() => start(suggestedMinutes)}
+            disabled={isRunning}
+          >
+            {suggestedMinutes} min (step)
+          </Button>
+        ) : null}
         {PRESET_MINUTES.map((minutes) => (
           <Button
             key={minutes}

@@ -145,6 +145,12 @@ export interface CookingSessionDocument extends BaseDocument {
   completedAt: string | null
   currentStepIndex: number
   completedSteps: number[]
+  /**
+   * Phase 6 B ingredient checklist (checked prep state, by ingredient
+   * name). Optional so documents saved before Phase 6 B stay valid;
+   * reads default a missing field to an empty list.
+   */
+  checkedIngredients?: string[]
 }
 
 /**

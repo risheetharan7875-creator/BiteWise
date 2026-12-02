@@ -153,6 +153,11 @@ export interface GuestCookingSession {
   completedAt: string | null
   currentStepIndex: number
   completedSteps: number[]
+  /**
+   * Phase 6 B ingredient checklist (checked prep state, by ingredient
+   * name). Optional so sessions saved before Phase 6 B stay valid.
+   */
+  checkedIngredients?: string[]
   createdAt: string
   updatedAt: string
 }

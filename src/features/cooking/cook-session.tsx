@@ -1,8 +1,17 @@
 import { Check, ChefHat, Circle, LoaderCircle } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { useAuth } from '@/auth/auth-context'
+import { ROUTES } from '@/app/routes'
+import { MEAL_SLOT_LABELS, MEAL_SLOTS } from '@shared/registries'
+import {
+  buildMeasureGuide,
+  stepCookingTips,
+  stepImpliedMinutes,
+} from '@shared/guided-cooking'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   createCookingSession,
@@ -10,14 +19,25 @@ import {
   saveCookingSession,
   type CookingSessionRecord,
 } from '@/services/cooking-session-service'
+import { logRecipeMeal } from '@/services/nutrition-service'
 import { findRecipe } from '@/services/recipe-store'
+import type { MealSlot } from '@shared/types'
 import type { RecipeRecord } from '@/types/recipe'
 
 import { CookTimer } from './cook-timer'
 
+type StepViewMode = 'guided' | 'list'
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10)
+}
+
 /**
  * Cook With Me session for one saved recipe.
- * Step progress persists (guest storage or Firestore); the timer does not.
+ * Step progress and the ingredient checklist persist (guest storage or
+ * Firestore); the timer does not. Guided mode focuses one step at a
+ * time with prev/next navigation (arrow keys work too); the full list
+ * stays one tap away.
  */
 export function CookSession({ recipeId }: { recipeId: string }) {
   const { user, guestData, refreshGuestData } = useAuth()
@@ -28,6 +48,11 @@ export function CookSession({ recipeId }: { recipeId: string }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [completedBanner, setCompletedBanner] = useState(false)
+  const [viewMode, setViewMode] = useState<StepViewMode>('guided')
+  const [logNotice, setLogNotice] = useState<string | null>(null)
+  const [logBusy, setLogBusy] = useState(false)
+  const [logSlot, setLogSlot] = useState<MealSlot>('dinner')
+  const [logPortions, setLogPortions] = useState(1)
 
   useEffect(() => {
     let cancelled = false
@@ -45,7 +70,14 @@ export function CookSession({ recipeId }: { recipeId: string }) {
         setRecipe(loadedRecipe)
         const existing = await loadCookingSession(storeUser, recipeId)
         if (!cancelled) {
-          setSession(existing ?? createCookingSession(recipeId))
+          const loaded = existing ?? createCookingSession(recipeId)
+          // Clamp against a recipe whose step count changed since the
+          // session was saved.
+          loaded.currentStepIndex = Math.min(
+            Math.max(0, loaded.currentStepIndex),
+            Math.max(0, loadedRecipe.steps.length - 1),
+          )
+          setSession(loaded)
         }
       } catch {
         if (!cancelled) {
@@ -78,6 +110,45 @@ export function CookSession({ recipeId }: { recipeId: string }) {
     [user, guestData],
   )
 
+  const totalSteps = recipe?.steps.length ?? 0
+  const focusedIndex = session
+    ? Math.min(Math.max(0, session.currentStepIndex), Math.max(0, totalSteps - 1))
+    : 0
+  const doneCount = session?.completedSteps.length ?? 0
+  const isComplete = totalSteps > 0 && doneCount === totalSteps
+
+  const goToStep = (index: number) => {
+    if (!session || totalSteps === 0) {
+      return
+    }
+    const clamped = Math.min(Math.max(0, index), totalSteps - 1)
+    if (clamped === session.currentStepIndex) {
+      return
+    }
+    void persist({ ...session, currentStepIndex: clamped, updatedAt: new Date().toISOString() })
+  }
+
+  const markDoneAndAdvance = () => {
+    if (!session || totalSteps === 0) {
+      return
+    }
+    const index = focusedIndex
+    const completedSteps = session.completedSteps.includes(index)
+      ? session.completedSteps
+      : [...session.completedSteps, index]
+    const sorted = [...completedSteps].sort((a, b) => a - b)
+    const nowComplete = sorted.length === totalSteps
+    const nextIndex = Math.min(index + 1, totalSteps - 1)
+    void persist({
+      ...session,
+      completedSteps: sorted,
+      currentStepIndex: nowComplete ? index : nextIndex,
+      completedAt: nowComplete ? new Date().toISOString() : null,
+      updatedAt: new Date().toISOString(),
+    })
+    setCompletedBanner(nowComplete)
+  }
+
   const toggleStep = async (stepIndex: number) => {
     if (!session) {
       return
@@ -87,7 +158,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
       ? session.completedSteps.filter((s) => s !== stepIndex)
       : [...session.completedSteps, stepIndex]
     const now = new Date().toISOString()
-    const isComplete = recipe ? completedSteps.length === recipe.steps.length : false
+    const nowComplete = recipe ? completedSteps.length === recipe.steps.length : false
     await persist({
       ...session,
       completedSteps: [...completedSteps].sort((a, b) => a - b),
@@ -95,10 +166,87 @@ export function CookSession({ recipeId }: { recipeId: string }) {
         completedSteps.length,
         recipe ? recipe.steps.length - 1 : 0,
       ),
-      completedAt: isComplete ? now : null,
+      completedAt: nowComplete ? now : null,
       updatedAt: now,
     })
-    setCompletedBanner(isComplete)
+    setCompletedBanner(nowComplete)
+  }
+
+  const toggleIngredient = (name: string) => {
+    if (!session) {
+      return
+    }
+    const current = session.checkedIngredients ?? []
+    const checked = current.includes(name)
+      ? current.filter((n) => n !== name)
+      : [...current, name]
+    void persist({
+      ...session,
+      checkedIngredients: checked,
+      updatedAt: new Date().toISOString(),
+    })
+  }
+
+  // Keyboard support for guided navigation. Skipped while typing in the
+  // "log this meal" form so arrow keys keep working inside inputs.
+  useEffect(() => {
+    if (viewMode !== 'guided' || isComplete || totalSteps <= 1) {
+      return
+    }
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      if (target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) {
+        return
+      }
+      if (event.key === 'ArrowRight') {
+        goToStep(focusedIndex + 1)
+      } else if (event.key === 'ArrowLeft') {
+        goToStep(focusedIndex - 1)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewMode, focusedIndex, isComplete, totalSteps, session])
+
+  /** Explicit "log this meal" confirmation — the existing food-log flow. */
+  const logMeal = async () => {
+    if (!recipe) {
+      return
+    }
+    setLogBusy(true)
+    setLogNotice(null)
+    setError(null)
+    try {
+      const result = await logRecipeMeal(storeUser, {
+        date: todayIso(),
+        mealSlot: logSlot,
+        recipe: {
+          recipeId: recipe.id,
+          recipeTitle: recipe.title,
+          servingsPerRecipe: recipe.servings,
+          perServing: {
+            calories: recipe.calories,
+            protein: recipe.protein,
+            carbs: recipe.carbs,
+            fat: recipe.fat,
+          },
+        },
+        portions: logPortions,
+      })
+      if (!user) {
+        refreshGuestData()
+      }
+      setLogNotice(
+        result.status === 'duplicate'
+          ? `${recipe.title} is already logged for that ${MEAL_SLOT_LABELS[logSlot].toLowerCase()} — it was not added twice.`
+          : `${recipe.title} logged as eaten — about ${result.log?.calories ?? 0} kcal added to your food log.`,
+      )
+    } catch {
+      setError('The meal could not be logged. Please try again.')
+    } finally {
+      setLogBusy(false)
+    }
   }
 
   if (loading) {
@@ -140,8 +288,13 @@ export function CookSession({ recipeId }: { recipeId: string }) {
     )
   }
 
-  const doneCount = session?.completedSteps.length ?? 0
-  const isComplete = doneCount === recipe.steps.length && recipe.steps.length > 0
+  const measureGuide = buildMeasureGuide(recipe.ingredients)
+  const focusedStep = recipe.steps[focusedIndex] ?? ''
+  const stepTips = stepCookingTips(focusedStep)
+  const suggestedMinutes = stepImpliedMinutes(focusedStep)
+  // Defensive: a stored session may predate the checklist field.
+  const checkedIngredients = session?.checkedIngredients ?? []
+  const checkedCount = checkedIngredients.length
 
   return (
     <div className="space-y-6">
@@ -166,13 +319,48 @@ export function CookSession({ recipeId }: { recipeId: string }) {
         <CardContent className="space-y-4">
           <div>
             <h3 className="text-label text-ink">Ingredients</h3>
-            <ul className="mt-1 grid gap-1 sm:grid-cols-2">
-              {recipe.ingredients.map((ingredient) => (
-                <li key={ingredient.name} className="text-body-sm text-muted-foreground">
-                  {ingredient.name} — {ingredient.quantity} {ingredient.unit}
-                </li>
-              ))}
+            <p className="text-caption text-muted-foreground">
+              Tap each ingredient once you have it ready — the checklist is saved
+              with your progress.
+            </p>
+            <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+              {recipe.ingredients.map((ingredient) => {
+                const isChecked = checkedIngredients.includes(ingredient.name)
+                return (
+                  <li key={ingredient.name}>
+                    <button
+                      type="button"
+                      onClick={() => toggleIngredient(ingredient.name)}
+                      aria-pressed={isChecked}
+                      className="flex w-full items-center gap-2 rounded-md border border-transparent px-1 py-1 text-left transition-colors hover:bg-canvas"
+                    >
+                      <span
+                        className={
+                          isChecked
+                            ? 'flex size-5 shrink-0 items-center justify-center rounded-full bg-success text-white'
+                            : 'flex size-5 shrink-0 items-center justify-center rounded-full border border-border-strong bg-surface text-subtle'
+                        }
+                        aria-hidden="true"
+                      >
+                        {isChecked ? <Check className="size-3.5" /> : null}
+                      </span>
+                      <span
+                        className={
+                          isChecked
+                            ? 'text-body-sm text-muted-foreground line-through'
+                            : 'text-body-sm text-ink'
+                        }
+                      >
+                        {ingredient.name} — {ingredient.quantity} {ingredient.unit}
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
             </ul>
+            <p className="mt-2 text-caption text-subtle">
+              {checkedCount} of {recipe.ingredients.length} gathered
+            </p>
           </div>
 
           {error ? (
@@ -181,64 +369,248 @@ export function CookSession({ recipeId }: { recipeId: string }) {
             </p>
           ) : null}
           {completedBanner || isComplete ? (
-            <p className="rounded-md bg-success-bg p-2 text-body-sm text-success">
-              All steps completed — enjoy your meal! Log it in the nutrition tracker
-              to record the intake.
-            </p>
+            <div className="space-y-3 rounded-md bg-success-bg p-3">
+              <p className="text-body-sm text-success">
+                All steps completed — enjoy your meal!
+              </p>
+              <form
+                className="flex flex-wrap items-end gap-2"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  void logMeal()
+                }}
+              >
+                <label className="text-caption text-muted-foreground">
+                  <span className="block">Meal slot</span>
+                  <select
+                    value={logSlot}
+                    onChange={(event) => setLogSlot(event.target.value as MealSlot)}
+                    className="mt-1 rounded-md border border-border-soft bg-surface px-2 py-1.5 text-body-sm text-ink"
+                  >
+                    {MEAL_SLOTS.map((slot) => (
+                      <option key={slot.id} value={slot.id}>
+                        {slot.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-caption text-muted-foreground">
+                  <span className="block">Portions eaten</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={12}
+                    step={1}
+                    value={logPortions}
+                    onChange={(event) => {
+                      const value = Number(event.target.value)
+                      setLogPortions(Number.isFinite(value) ? Math.max(1, value) : 1)
+                    }}
+                    className="mt-1 w-20 rounded-md border border-border-soft bg-surface px-2 py-1.5 text-body-sm text-ink"
+                  />
+                </label>
+                <Button type="submit" size="sm" disabled={logBusy}>
+                  Log this meal
+                </Button>
+                <Button asChild variant="ghost" size="sm">
+                  <Link to={ROUTES.nutrition}>Open the nutrition tracker</Link>
+                </Button>
+              </form>
+              {logNotice ? (
+                <p role="status" className="text-caption text-ink">
+                  {logNotice}
+                </p>
+              ) : null}
+            </div>
           ) : null}
         </CardContent>
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Card>
-          <CardHeader>
-            <CardTitle>Steps</CardTitle>
-            <p className="text-body-sm text-muted-foreground">
-              Tap a step to mark it done. Progress is saved automatically.
-            </p>
+          <CardHeader className="gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <CardTitle>Steps</CardTitle>
+                <p className="text-body-sm text-muted-foreground">
+                  {viewMode === 'guided'
+                    ? 'One step at a time. Use the buttons or the ← → arrow keys.'
+                    : 'Tap a step to mark it done. Progress is saved automatically.'}
+                </p>
+              </div>
+              <div className="flex gap-1.5" role="group" aria-label="Step view">
+                <Button
+                  type="button"
+                  variant={viewMode === 'guided' ? 'secondary' : 'outline'}
+                  size="sm"
+                  aria-pressed={viewMode === 'guided'}
+                  onClick={() => setViewMode('guided')}
+                >
+                  Guided
+                </Button>
+                <Button
+                  type="button"
+                  variant={viewMode === 'list' ? 'secondary' : 'outline'}
+                  size="sm"
+                  aria-pressed={viewMode === 'list'}
+                  onClick={() => setViewMode('list')}
+                >
+                  All steps
+                </Button>
+              </div>
+            </div>
+            {viewMode === 'guided' && totalSteps > 0 ? (
+              <div
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={totalSteps}
+                aria-valuenow={doneCount}
+                className="h-2 overflow-hidden rounded-full bg-canvas"
+              >
+                <div
+                  className="h-full rounded-full bg-success transition-all"
+                  style={{ width: `${(doneCount / totalSteps) * 100}%` }}
+                />
+              </div>
+            ) : null}
           </CardHeader>
           <CardContent>
-            <ol className="space-y-2">
-              {recipe.steps.map((step, index) => {
-                const isDone = session?.completedSteps.includes(index) ?? false
-                return (
-                  <li key={index}>
-                    <button
-                      type="button"
-                      onClick={() => void toggleStep(index)}
-                      aria-pressed={isDone}
-                      className="flex w-full items-start gap-3 rounded-md border border-border-soft bg-surface p-3 text-left transition-colors hover:bg-canvas"
-                    >
-                      <span
-                        className={
-                          isDone
-                            ? 'mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-success text-white'
-                            : 'mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border border-border-strong bg-surface text-subtle'
-                        }
-                        aria-hidden="true"
+            {viewMode === 'guided' && totalSteps > 0 ? (
+              <div className="space-y-4">
+                <div className="rounded-md border border-border-soft bg-surface p-4">
+                  <p className="text-label text-muted-foreground">
+                    Step {focusedIndex + 1} of {totalSteps}
+                    {session?.completedSteps.includes(focusedIndex) ? ' · done' : ''}
+                  </p>
+                  <p className="mt-2 text-h4 text-ink">
+                    <span className="mr-1 font-semibold">{focusedIndex + 1}.</span>
+                    {focusedStep}
+                  </p>
+                  {stepTips.length > 0 ? (
+                    <div className="mt-3 space-y-1.5">
+                      {stepTips.map((tip) => (
+                        <p key={tip} className="rounded-md bg-canvas p-2 text-caption text-muted-foreground">
+                          {tip}
+                        </p>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => goToStep(focusedIndex - 1)}
+                    disabled={focusedIndex === 0}
+                    className="min-h-11"
+                  >
+                    Previous
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={isComplete ? 'secondary' : 'default'}
+                    onClick={() => markDoneAndAdvance()}
+                    disabled={isComplete}
+                    className="min-h-11"
+                  >
+                    {focusedIndex === totalSteps - 1
+                      ? 'Mark step done'
+                      : session?.completedSteps.includes(focusedIndex)
+                        ? 'Next step'
+                        : 'Done — next step'}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => goToStep(focusedIndex + 1)}
+                    disabled={focusedIndex === totalSteps - 1}
+                    className="min-h-11"
+                  >
+                    Skip ahead
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <ol className="space-y-2">
+                {recipe.steps.map((step, index) => {
+                  const isDone = session?.completedSteps.includes(index) ?? false
+                  return (
+                    <li key={index}>
+                      <button
+                        type="button"
+                        onClick={() => void toggleStep(index)}
+                        aria-pressed={isDone}
+                        className="flex w-full items-start gap-3 rounded-md border border-border-soft bg-surface p-3 text-left transition-colors hover:bg-canvas"
                       >
-                        {isDone ? <Check className="size-4" /> : <Circle className="size-2.5 fill-current" />}
-                      </span>
-                      <span
-                        className={
-                          isDone
-                            ? 'text-body-sm text-muted-foreground line-through'
-                            : 'text-body-sm text-ink'
-                        }
-                      >
-                        <span className="mr-1 font-semibold">{index + 1}.</span>
-                        {step}
-                      </span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ol>
+                        <span
+                          className={
+                            isDone
+                              ? 'mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-success text-white'
+                              : 'mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border border-border-strong bg-surface text-subtle'
+                          }
+                          aria-hidden="true"
+                        >
+                          {isDone ? <Check className="size-4" /> : <Circle className="size-2.5 fill-current" />}
+                        </span>
+                        <span
+                          className={
+                            isDone
+                              ? 'text-body-sm text-muted-foreground line-through'
+                              : 'text-body-sm text-ink'
+                          }
+                        >
+                          <span className="mr-1 font-semibold">{index + 1}.</span>
+                          {step}
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ol>
+            )}
           </CardContent>
         </Card>
 
         <div className="space-y-4">
-          <CookTimer />
+          <CookTimer suggestedMinutes={suggestedMinutes} />
+          <div className="rounded-md border border-border-soft bg-canvas p-4">
+            <h3 className="text-label text-ink">Measurement guide</h3>
+            <p className="text-caption text-muted-foreground">
+              Reference conversions from the trusted BiteWise catalogue — estimates,
+              not live data.
+            </p>
+            <ul className="mt-2 space-y-2">
+              {measureGuide.map((entry) => (
+                <li key={entry.name} className="text-caption text-muted-foreground">
+                  <span className="font-medium text-ink">{entry.name}</span>
+                  {!entry.inCatalogue ? (
+                    <span> — not in the BiteWise catalogue</span>
+                  ) : (
+                    <>
+                      {entry.recipeGrams !== null ? (
+                        <span>
+                          {' '}
+                          · {Math.round(entry.recipeGrams)} g for this recipe
+                          {entry.estimated ? ' (estimate)' : ''}
+                        </span>
+                      ) : null}
+                      {entry.conversions.length > 0 ? (
+                        <span className="block">
+                          {entry.conversions
+                            .map(
+                              (conversion) =>
+                                `1 ${conversion.unit} ≈ ${Math.round(conversion.gramsPerUnit)} g`,
+                            )
+                            .join(' · ')}
+                        </span>
+                      ) : null}
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
           {recipe.allergens.length > 0 ? (
             <div className="rounded-md border border-border-soft bg-canvas p-4">
               <h3 className="text-label text-ink">Allergens</h3>

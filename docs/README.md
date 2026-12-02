@@ -51,7 +51,7 @@ If a document conflicts with the Master Prompt, the Master Prompt wins. If a doc
 
 | Document | Purpose | Status |
 |---|---|---|
-| [PRD.md](./PRD.md) | Product problem, goals, users, scope, features, user journeys and acceptance criteria. | Written; Phases 1–5 and Phase 6 A (Student Survival Mode) implemented; Phase 6 B/C scoped (PRD §25). |
+| [PRD.md](./PRD.md) | Product problem, goals, users, scope, features, user journeys and acceptance criteria. | Written; Phases 1–5 plus Phase 6 A/B (Student Survival Mode, guided Cook With Me) implemented; Phase 6 C scoped (PRD §25). |
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | System architecture, technology stack, data flows, service responsibilities and key decisions. | Written; Phases 1–5 implemented. |
 | [AI_AGENT_RULES.md](./AI_AGENT_RULES.md) | Rules for AI agents implementing BiteWise phase by phase. | Written. |
 | [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) | Brand identity, design tokens, reusable components and UI states. | Written; tokens are Adopted proposals. |

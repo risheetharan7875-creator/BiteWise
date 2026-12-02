@@ -1,6 +1,6 @@
 # BiteWise Test Plan
 
-Status: **Written**. Testing is **Implemented** for the automated suite. As of 2026-12-02, `npm run test` executes 322 Vitest tests across 25 suites and all pass; `npm run typecheck`, `npm run lint` and `npm run build` also pass. Browser E2E and Firebase emulator tests remain planned.  
+Status: **Written**. Testing is **Implemented** for the automated suite. As of 2026-12-02, `npm run test` executes 352 Vitest tests across 28 suites and all pass; `npm run typecheck`, `npm run lint` and `npm run build` also pass. Browser E2E and Firebase emulator tests remain planned.  
 Last reviewed: 2026-12-02  
 Source of truth: [PRD.md](./PRD.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [API_SPEC.md](./API_SPEC.md), [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md), [SECURITY_CHECKLIST.md](./SECURITY_CHECKLIST.md) and [AI_AGENT_RULES.md](./AI_AGENT_RULES.md).
 
@@ -48,6 +48,18 @@ Every case below remains a requirement or test specification. Words such as “e
 | Fallback library | Equipment tags validated against the registry, at least two single-appliance recipes for every non-stove appliance, 15+ one-pot tags, 121-recipe composition |
 | Equipment-aware selection | `selectFallbackRecipe` never proposes recipes needing unselected equipment across 40 seeds, rice-cooker-only students get rice-cooker recipes, untagged (stove-default) recipes excluded for stove-less users, allergen + vegetarian + equipment filters compose |
 | Meal-plan generation | Fallback plans only contain equipment-compatible recipes, AI plans carry the honest "cannot verify AI cooking methods" warning, stove-only and no-equipment requests carry no equipment warning |
+
+### Automated Phase 6 coverage (B — guided Cook With Me)
+
+| Area | Coverage |
+|---|---|
+| Step timing pre-fill | `stepImpliedMinutes` parses minute/hour statements (hours converted, decimals rounded, first mention wins), returns null for unstated or seconds-only steps |
+| Cooking tips | Keyword-matched curated tips (case-insensitive, capped at two, deterministic), empty list when nothing matches |
+| Measurement guide | Catalogue conversions per ingredient (tsp/tbsp/cup/piece ordering, grams per unit), recipe quantity → grams with estimated flags, unknown ingredients flagged instead of guessed, alias names resolve |
+| Guided navigation | Focused-step rendering, prev/next buttons and ← → keyboard navigation, Skip ahead, focus persisted as `currentStepIndex`, resumed sessions restore focus and checklist |
+| Ingredient checklist | Tap-to-check persists in the session (guest localStorage round-trip), "N of M gathered" counter, legacy sessions default to an empty checklist, non-string entries dropped on read |
+| Session persistence | Most-recent-uncompleted session wins, completed sessions are not resumed, checklist round-trips through localStorage |
+| Completion → logging | All-steps-done shows the completion banner; "Log this meal" calls the existing confirmed food-log flow (slot + portions, today's date, duplicate-safe), notice messages for created/duplicate |
 
 ---
 
@@ -718,6 +730,8 @@ Implemented (Phase 6 A). Deterministic coverage in `src/test/shared-student-mode
 
 ### F6 — Cook With Me
 
+Implemented (Phase 4; guided flow delivered in Phase 6 B). Deterministic coverage in `src/test/cook-session-guided.test.tsx`, `src/test/cooking-session-service.test.ts` and `src/test/shared-guided-cooking.test.ts`.
+
 | ID | Test case | Expected result |
 |---|---|---|
 | F6-T01 | Open recipe | Stored steps shown; no Gemini call |
@@ -726,6 +740,11 @@ Implemented (Phase 6 A). Deterministic coverage in `src/test/shared-student-mode
 | F6-T04 | Timer start/pause/resume | Timer state correct |
 | F6-T05 | Pause/resume session | Same step and checklist restored |
 | F6-T06 | Completion | Completion screen and status stored |
+| F6-T07 | Guided-mode keyboard navigation | ← → arrow keys move the focused step; typing in the log form is unaffected |
+| F6-T08 | Timer pre-fill | A step stating "for N minutes" offers an N-minute timer; unstated time offers none |
+| F6-T09 | Measurement guide | Catalogue conversions (tbsp/tsp/cup/piece → g) per ingredient; unknowns flagged, never guessed |
+| F6-T10 | Cooking tips | Keyword-matched curated tips shown where available, honestly omitted otherwise |
+| F6-T11 | Log this meal | Completion CTA logs through the existing confirmed food-log flow (duplicate-safe) |
 
 ### F7 — Complete Progress Dashboard
 

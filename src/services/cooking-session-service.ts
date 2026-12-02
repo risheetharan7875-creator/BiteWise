@@ -1,9 +1,10 @@
 /**
  * Cook With Me session persistence.
  *
- * Sessions track step progress for a saved recipe and persist to guest
- * storage or Firestore so a session can be resumed after a refresh.
- * Timers are intentionally NOT persisted (they are ephemeral).
+ * Sessions track step progress and the ingredient prep checklist
+ * (Phase 6 B) for a saved recipe and persist to guest storage or
+ * Firestore so a session can be resumed after a refresh. Timers are
+ * intentionally NOT persisted (they are ephemeral).
  */
 
 import type { User } from 'firebase/auth'
@@ -27,6 +28,8 @@ export interface CookingSessionRecord {
   completedAt: string | null
   currentStepIndex: number
   completedSteps: number[]
+  /** Phase 6 B: ingredient prep checklist (ingredient names). */
+  checkedIngredients: string[]
   createdAt: string
   updatedAt: string
   ownerId?: string
@@ -35,6 +38,22 @@ export interface CookingSessionRecord {
 export interface CookingStoreUser {
   user: User | null
   guestData: GuestData | null
+}
+
+/**
+ * Normalise a stored session onto the record shape: older sessions
+ * (saved before Phase 6 B) have no ingredient checklist and default
+ * to an empty one. Works for both Firestore documents and guest
+ * sessions because their shapes agree field-for-field.
+ */
+function toRecord(session: Omit<CookingSessionRecord, 'checkedIngredients'> & { checkedIngredients?: string[] }): CookingSessionRecord {
+  return {
+    ...session,
+    checkedIngredients:
+      Array.isArray(session.checkedIngredients)
+        ? session.checkedIngredients.filter((name) => typeof name === 'string')
+        : [],
+  }
 }
 
 /** Load the most recent uncompleted session for a recipe, if any. */
@@ -47,7 +66,7 @@ export async function loadCookingSession(
     const match = sessions
       .filter((s) => s.recipeId === recipeId && s.completedAt === null)
       .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
-    return match[0] ?? null
+    return match[0] ? toRecord(match[0]) : null
   }
   // localStorage is the source of truth; the context copy can be stale.
   const data = readGuestData() ?? guestData
@@ -55,7 +74,7 @@ export async function loadCookingSession(
     const match = data.cookingSessions
       .filter((s) => s.recipeId === recipeId && s.completedAt === null)
       .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
-    return match[0] ?? null
+    return match[0] ? toRecord(match[0]) : null
   }
   return null
 }
@@ -70,6 +89,7 @@ export function createCookingSession(recipeId: string): CookingSessionRecord {
     completedAt: null,
     currentStepIndex: 0,
     completedSteps: [],
+    checkedIngredients: [],
     createdAt: now,
     updatedAt: now,
   }
@@ -89,6 +109,7 @@ export async function saveCookingSession(
       completedAt: session.completedAt,
       currentStepIndex: session.currentStepIndex,
       completedSteps: session.completedSteps,
+      checkedIngredients: session.checkedIngredients,
       createdAt: session.createdAt,
       updatedAt: session.updatedAt,
     }
@@ -109,6 +130,7 @@ export async function saveCookingSession(
     completedAt: session.completedAt,
     currentStepIndex: session.currentStepIndex,
     completedSteps: session.completedSteps,
+    checkedIngredients: session.checkedIngredients,
     createdAt: session.createdAt,
     updatedAt: session.updatedAt,
   }
