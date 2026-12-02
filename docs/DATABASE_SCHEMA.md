@@ -10,7 +10,7 @@ Source of truth: BiteWise Master Prompt, `docs/PRD.md`, `docs/ARCHITECTURE.md`, 
 - Firebase project `bitewise-b88f5` exists with Firestore; the app reads and writes `users/{uid}/recipes`, `users/{uid}/budgets`, `users/{uid}/expenses`, `users/{uid}/mealPlans`, `users/{uid}/groceryPrices` and `users/{uid}/cookingSessions` through the client SDK.
 - `firestore.rules` is published with all Phase 4 rules, including `users/{uid}/groceryPrices`; signed-in price-override persistence was verified in production on 2026-12-02 (see §25).
 - The implemented recipe document shape differs from the original §15 plan (a flatter shape was chosen in Phase 2/3); §15 now documents the **implemented** shape, and the original richer plan is preserved as a forward-looking note.
-- Guest storage is versioned as `bitewise_guest_v1` with schema version `2`. Version 1 payloads are migrated on read by adding `groceryPriceOverrides`; no data is discarded.
+- Guest storage is versioned as `bitewise_guest_v1` with schema version `2`. Version 1 payloads are migrated on read by adding `groceryPriceOverrides`; v2 payloads written before grocery line price overrides existed gain an empty `groceryLinePriceOverrides` array. No data is discarded.
 - The implemented meal plan stores day/slot assignments inline in the plan document rather than in a nested `meals` subcollection. This keeps a week read to one document and matches the Phase 4 planner.
 
 This document defines the canonical schema. TypeScript types in `shared/types` or `src/types` must mirror these shapes exactly. If implementation differs, the code and this document must be updated together.
@@ -821,6 +821,23 @@ Path: `users/{uid}/groceryPrices/{ingredientId}`
 
 Guest users store the same shape in `GuestData.groceryPriceOverrides`. Resetting an override deletes the document; the shared catalogue estimate then applies again. Overrides are estimates only and must never be presented as live supermarket prices.
 
+#### 24.1.1 Grocery line price documents (non-catalogue items)
+
+The same collection also stores user-entered prices for grocery lines whose item is **not** in the trusted catalogue, so real users are never stuck with an "Unpriced" row. These documents reuse the existing rule path — no new Firestore rules are required.
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `id` | string | Yes | Document ID; equals `lineKey` (`unknown:<name>:<unit>`) |
+| `lineKey` | string | Yes | Present only on line-priced documents; distinguishes them from per-100 g overrides |
+| `totalPrice` | number | Yes | Total MYR the user expects to pay for `quantity` |
+| `quantity` | number | Yes | Quantity (in `unit`) the price covers |
+| `unit` | string | Yes | Unit of `quantity` |
+| `pricePer100g` | number | Yes | Always `0` on line-priced documents (no trusted per-100 g value exists) |
+| `source` | string | Yes | `user` or a documented source label |
+| `createdAt` / `updatedAt` | string | Yes | ISO-8601 timestamps |
+
+If the plan later changes the line's quantity, the saved total is scaled linearly (the user's per-unit estimate still applies to the same item and unit) and the price stays labelled as the user's own estimate. Guests store the same shape in `GuestData.groceryLinePriceOverrides`; v2 payloads written before this field existed gain an empty array on read.
+
 ---
 
 ## 25. Firestore Security Rules
@@ -880,7 +897,7 @@ Implemented and forward-looking queries:
 | Load saved recipes | `users/{uid}/recipes` | Order by `updatedAt` descending | Implemented |
 | Load expense history | `users/{uid}/expenses` | Order by `date` descending | Implemented |
 | Load current plan | `users/{uid}/mealPlans` | Order by `updatedAt` descending, first plan | Implemented |
-| Load price overrides | `users/{uid}/groceryPrices` | Full collection read | Implemented |
+| Load price overrides (per-100 g and grocery line prices) | `users/{uid}/groceryPrices` | Full collection read | Implemented |
 | Load recent cooking sessions | `users/{uid}/cookingSessions` | Order by `updatedAt` descending | Implemented |
 | Load favourite recipes | `users/{uid}/recipes` | `isFavourite == true`, order by `updatedAt` descending | Planned |
 | Load active budget | `users/{uid}/budgets` | `isActive == true`, limit 1 | Planned |
@@ -1049,6 +1066,17 @@ Implemented shape (abridged):
       "source": "user",
       "updatedAt": "<iso-8601-timestamp>"
     }
+  ],
+  "groceryLinePriceOverrides": [
+    {
+      "lineKey": "unknown:truffle oil:ml",
+      "estimatedPrice": 40,
+      "quantity": 10,
+      "unit": "ml",
+      "currency": "MYR",
+      "source": "user",
+      "updatedAt": "<iso-8601-timestamp>"
+    }
   ]
 }
 ```
@@ -1076,6 +1104,7 @@ Migration requires explicit user permission.
 | `expenses` | `users/{uid}/expenses/{expenseId}` | `guest_<guestExpenseId>` | Skip if exists |
 | `mealPlans` | `users/{uid}/mealPlans/{planId}` | `guest_<guestPlanId>` | Skip if exists |
 | `groceryPriceOverrides` | `users/{uid}/groceryPrices/{ingredientId}` | Preserve `ingredientId` | Skip if exists |
+| `groceryLinePriceOverrides` | `users/{uid}/groceryPrices/{lineKey}` | Preserve `lineKey` | Skip if exists |
 | `foodLogs` | `users/{uid}/foodLogs/{logId}` | `guest_<guestLogId>` | Skip if exists |
 | `nutritionGoals` | `users/{uid}/nutritionGoals/primary-goal` | Fixed `primary-goal` | Replaces the single goal document |
 | `cookingSessions` | `users/{uid}/cookingSessions/{sessionId}` | `guest_<guestSessionId>` | Skip if exists |

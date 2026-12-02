@@ -73,12 +73,26 @@ export interface ExpenseDocument extends BaseDocument {
   source?: 'manual' | 'grocery'
 }
 
-/** Grocery price override stored at users/{uid}/groceryPrices/{ingredientId}. */
+/**
+ * Grocery price override stored at users/{uid}/groceryPrices/{ingredientId}.
+ *
+ * The same collection also stores user prices for non-catalogue grocery
+ * lines: those documents use the grocery line key as the id and carry
+ * `lineKey`/`totalPrice`/`quantity`/`unit` instead of a per-100 g value.
+ */
 export interface GroceryPriceDocument extends BaseDocument {
   ingredientId: string
   pricePer100g: number
   currency: 'MYR'
   source: string
+  /** Present when this document prices a non-catalogue grocery line. */
+  lineKey?: string
+  /** Total MYR for `quantity` (only for line-priced documents). */
+  totalPrice?: number
+  /** Quantity the total price covers (only for line-priced documents). */
+  quantity?: number
+  /** Unit of `quantity` (only for line-priced documents). */
+  unit?: string
 }
 
 /** Meal plan document stored at users/{uid}/mealPlans/{mealPlanId}. */

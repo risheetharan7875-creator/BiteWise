@@ -225,7 +225,7 @@ The confirmed architecture does not require a Firebase service account. Service 
 | Path | Read | Write | Scope | Status |
 |---|---|---|---|---|
 | `users/{uid}/**` | Only matching authenticated UID | Only matching authenticated UID | Dashboard | Verified (rules published, including Phase 4 `groceryPrices`) |
-| `users/{uid}/groceryPrices/{ingredientId}` | Only matching authenticated UID | Only matching authenticated UID | Budget | Verified (published; signed-in price-override persistence confirmed, 2026-12-02) |
+| `users/{uid}/groceryPrices/{ingredientId}` | Only matching authenticated UID | Only matching authenticated UID | Budget | Verified (published; signed-in price-override persistence confirmed, 2026-12-02). The same rule path also covers user line prices for non-catalogue grocery items — the document id is the grocery line key |
 | `foodCatalog/{foodId}` | Public read if exposed through app | Client write denied | Dashboard | Not applicable (catalogues are bundled in `shared/`) |
 | `groceryCatalog/{itemId}` | Public read if exposed through app | Client write denied | Dashboard | Not applicable (catalogues are bundled in `shared/`) |
 

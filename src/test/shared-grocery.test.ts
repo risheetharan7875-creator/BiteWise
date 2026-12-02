@@ -80,6 +80,92 @@ describe('generateGroceryList', () => {
     expect(warning).toContain('Truffle oil')
   })
 
+  it('prices an unknown item from the user own line estimate and includes it in the total', () => {
+    const lineKey = 'unknown:saffron threads:tbsp'
+    const list = generateGroceryList(
+      [planned('r1', 1, [{ name: 'Saffron threads', quantity: 2, unit: 'tbsp' }])],
+      {},
+      {
+        [lineKey]: {
+          lineKey,
+          estimatedPrice: 30,
+          quantity: 2,
+          unit: 'tbsp',
+          currency: 'MYR',
+          source: USER_PRICE_SOURCE,
+          updatedAt: '2026-12-02T10:00:00.000Z',
+        },
+      },
+    )
+
+    const line = list.lines[0]
+    expect(line.unknown).toBe(true)
+    expect(line.userPriced).toBe(true)
+    expect(line.estimatedPrice).toBe(30)
+    expect(line.priceSource).toBe(USER_PRICE_SOURCE)
+    expect(list.totalEstimatedCost).toBe(30)
+    expect(list.unknownItemCount).toBe(0)
+    expect(list.warnings).toEqual([])
+  })
+
+  it('scales the user line price when the planned quantity changes', () => {
+    const lineKey = 'unknown:saffron threads:tbsp'
+    // Saved RM 15 for 1 tbsp; the plan now needs 2 tbsp (2 servings of a
+    // 1-serving recipe).
+    const list = generateGroceryList(
+      [planned('r1', 2, [{ name: 'Saffron threads', quantity: 1, unit: 'tbsp' }], 1)],
+      {},
+      {
+        [lineKey]: {
+          lineKey,
+          estimatedPrice: 15,
+          quantity: 1,
+          unit: 'tbsp',
+          currency: 'MYR',
+          source: USER_PRICE_SOURCE,
+          updatedAt: '2026-12-02T10:00:00.000Z',
+        },
+      },
+    )
+
+    const line = list.lines[0]
+    expect(line.quantity).toBe(2)
+    expect(line.estimatedPrice).toBe(30)
+    expect(list.totalEstimatedCost).toBe(30)
+    expect(list.unknownItemCount).toBe(0)
+  })
+
+  it('warns only for unknown items the user has not priced', () => {
+    const lineKey = 'unknown:truffle oil:ml'
+    const list = generateGroceryList(
+      [
+        planned('r1', 1, [
+          { name: 'Saffron threads', quantity: 1, unit: 'g' },
+          { name: 'Truffle oil', quantity: 10, unit: 'ml' },
+        ]),
+      ],
+      {},
+      {
+        [lineKey]: {
+          lineKey,
+          estimatedPrice: 40,
+          quantity: 10,
+          unit: 'ml',
+          currency: 'MYR',
+          source: USER_PRICE_SOURCE,
+          updatedAt: '2026-12-02T10:00:00.000Z',
+        },
+      },
+    )
+
+    expect(list.unknownItemCount).toBe(1)
+    const warning = list.warnings.join(' ')
+    expect(warning).toContain('Saffron threads')
+    expect(warning).not.toContain('Truffle oil')
+    // The priced unknown item still contributes to the total.
+    expect(list.totalEstimatedCost).toBe(40)
+  })
+
   it('merges unknown ingredients only when name and unit match', () => {
     const list = generateGroceryList([
       planned('r1', 1, [{ name: 'Saffron threads', quantity: 1, unit: 'g' }]),

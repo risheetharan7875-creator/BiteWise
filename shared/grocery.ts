@@ -74,6 +74,25 @@ export interface GroceryPriceOverride {
 
 export type GroceryPriceOverrideMap = Record<string, GroceryPriceOverride>
 
+/**
+ * A user-entered price estimate for one grocery line whose item is not in
+ * the catalogue. The price is a total for `quantity` (in `unit`) — the user
+ * prices what they would actually buy, not a per-100 g reference value.
+ */
+export interface GroceryLinePriceOverride {
+  lineKey: string
+  /** MYR the user expects to pay for `quantity`. */
+  estimatedPrice: number
+  /** Quantity (in `unit`) the price applies to. */
+  quantity: number
+  unit: string
+  currency: SupportedCurrency
+  source: string
+  updatedAt: string
+}
+
+export type GroceryLinePriceOverrideMap = Record<string, GroceryLinePriceOverride>
+
 export interface GroceryRecipeInput {
   id: string
   title: string
@@ -104,8 +123,10 @@ export interface GroceryLine {
   pricePer100g: number | null
   /** True when a quantity or price had to be approximated. */
   estimated: boolean
-  /** True when the item is not in the trusted catalogue and cannot be priced. */
+  /** True when the item is not in the trusted catalogue. */
   unknown: boolean
+  /** True when the price came from the user's own line estimate, not catalogue data. */
+  userPriced: boolean
   recipeIds: string[]
 }
 
@@ -113,6 +134,7 @@ export interface GroceryList {
   lines: GroceryLine[]
   totalEstimatedCost: number
   currency: SupportedCurrency
+  /** Unknown items that still have no price (user or catalogue). */
   unknownItemCount: number
   warnings: string[]
 }
@@ -141,6 +163,7 @@ interface GroceryAccumulator {
 export function generateGroceryList(
   planned: PlannedRecipeInput[],
   overrides: GroceryPriceOverrideMap = {},
+  lineOverrides: GroceryLinePriceOverrideMap = {},
 ): GroceryList {
   const accumulators = new Map<string, GroceryAccumulator>()
   const warnings: string[] = []
@@ -214,10 +237,39 @@ export function generateGroceryList(
 
   const lines: GroceryLine[] = [...accumulators.values()].map((accumulator) => {
     if (!accumulator.meta || accumulator.grams === null) {
+      const key = accumulator.ingredientId
+        ? `item:${accumulator.ingredientId}`
+        : `unknown:${normalizeName(accumulator.name)}:${accumulator.unit}`
+      const lineOverride = lineOverrides[key]
+      if (lineOverride) {
+        // The saved price is a total for the quantity at save time. If the
+        // plan has since changed the quantity, scale the total linearly —
+        // the user's per-unit estimate still applies to the same item.
+        const scale =
+          lineOverride.quantity > 0 && accumulator.quantity !== lineOverride.quantity
+            ? accumulator.quantity / lineOverride.quantity
+            : 1
+        return {
+          key,
+          ingredientId: null,
+          name: accumulator.name,
+          category: 'unknown',
+          quantity: accumulator.quantity,
+          unit: accumulator.unit,
+          grams: null,
+          estimatedPrice: round2(lineOverride.estimatedPrice * scale),
+          currency: 'MYR',
+          priceSource: lineOverride.source,
+          priceLastUpdated: lineOverride.updatedAt.slice(0, 10),
+          pricePer100g: null,
+          estimated: accumulator.estimated,
+          unknown: true,
+          userPriced: true,
+          recipeIds: [...accumulator.recipeIds],
+        }
+      }
       return {
-        key: accumulator.ingredientId
-          ? `item:${accumulator.ingredientId}`
-          : `unknown:${normalizeName(accumulator.name)}:${accumulator.unit}`,
+        key,
         ingredientId: null,
         name: accumulator.name,
         category: 'unknown',
@@ -231,6 +283,7 @@ export function generateGroceryList(
         pricePer100g: null,
         estimated: accumulator.estimated,
         unknown: true,
+        userPriced: false,
         recipeIds: [...accumulator.recipeIds],
       }
     }
@@ -255,6 +308,7 @@ export function generateGroceryList(
       pricePer100g,
       estimated: accumulator.estimated,
       unknown: false,
+      userPriced: false,
       recipeIds: [...accumulator.recipeIds],
     }
   })
@@ -269,15 +323,17 @@ export function generateGroceryList(
   const totalEstimatedCost = round2(
     lines.reduce((total, line) => total + line.estimatedPrice, 0),
   )
-  const unknownItemCount = lines.filter((line) => line.unknown).length
+  // Only unknown items WITHOUT a user price remain unpriced.
+  const unpricedLines = lines.filter((line) => line.unknown && !line.userPriced)
+  const unknownItemCount = unpricedLines.length
 
   if (unknownItemCount > 0) {
-    const unknownNames = lines.filter((line) => line.unknown).map((line) => line.name)
-    const preview = unknownNames.slice(0, 5).join(', ')
+    const unpricedNames = unpricedLines.map((line) => line.name)
+    const preview = unpricedNames.slice(0, 5).join(', ')
     const suffix =
-      unknownNames.length > 5 ? ` and ${unknownNames.length - 5} more` : ''
+      unpricedNames.length > 5 ? ` and ${unpricedNames.length - 5} more` : ''
     warnings.push(
-      `${unknownItemCount} grocery item(s) are not in the BiteWise price catalogue (${preview}${suffix}). Their cost is not included in the estimate.`,
+      `${unknownItemCount} grocery item(s) are not in the BiteWise price catalogue (${preview}${suffix}). Enter your own price for them so their cost is included in the estimate.`,
     )
   }
   if (estimatedQuantityCount > 0) {

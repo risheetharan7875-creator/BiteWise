@@ -15,10 +15,10 @@ Every case below remains a requirement or test specification. Words such as “e
 | Area | Coverage |
 |---|---|
 | Budget arithmetic | Daily/weekly/monthly normalisation, 80% warning threshold, remaining budget, cost per serving |
-| Grocery list | Catalogue lookup, gram-based consolidation, incompatible-unit separation, price overrides, cheaper alternatives |
+| Grocery list | Catalogue lookup, gram-based consolidation, incompatible-unit separation, price overrides, cheaper alternatives, user line prices for non-catalogue items (inclusion, scaling, unpriced-only warnings) |
 | Meal-plan endpoint | Request validation, Gemini success, fallback triggers, safety review, budget-aware fallback, response shape |
 | Planner persistence | Empty week creation, add/replace/remove meals, serving changes, guest reload, sign-out isolation |
-| Guest migration | v1 → v2 normalisation retains existing records and adds `groceryPriceOverrides` |
+| Guest migration | v1 → v2 normalisation retains existing records and adds `groceryPriceOverrides`; pre-line-price v2 payloads gain an empty `groceryLinePriceOverrides` array; line prices round-trip through localStorage |
 
 ### Automated Phase 5 coverage
 

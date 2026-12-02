@@ -30,7 +30,9 @@ import {
 } from '@/services/budget-service'
 import {
   buildGroceryListForPlan,
+  clearLinePriceOverride,
   clearPriceOverride,
+  saveLinePriceOverride,
   savePriceOverride,
   type GroceryStoreUser,
 } from '@/services/grocery-store'
@@ -69,6 +71,8 @@ export default function BudgetPage() {
 
   const [editingPriceKey, setEditingPriceKey] = useState<string | null>(null)
   const [priceInput, setPriceInput] = useState('')
+  const [editingLinePriceKey, setEditingLinePriceKey] = useState<string | null>(null)
+  const [linePriceInput, setLinePriceInput] = useState('')
   const [purchasingKey, setPurchasingKey] = useState<string | null>(null)
   const [purchaseInput, setPurchaseInput] = useState('')
   const [alternativesKey, setAlternativesKey] = useState<string | null>(null)
@@ -215,6 +219,51 @@ export default function BudgetPage() {
       setNotice(`Catalogue estimate restored for ${line.name}.`)
     } catch {
       setError('The price could not be reset. Please try again.')
+    } finally {
+      setBusyKey(null)
+    }
+  }
+
+  const handleSaveLinePrice = async (line: GroceryLine) => {
+    const price = Number(linePriceInput)
+    if (!Number.isFinite(price) || price <= 0) {
+      setError('Enter a price greater than RM 0 for this item.')
+      return
+    }
+    setBusyKey(`line-price:${line.key}`)
+    setError(null)
+    try {
+      await saveLinePriceOverride(
+        store,
+        { key: line.key, name: line.name, quantity: line.quantity, unit: line.unit },
+        price,
+        USER_PRICE_SOURCE,
+      )
+      setEditingLinePriceKey(null)
+      if (!user) {
+        refreshGuestData()
+      }
+      await refresh()
+      setNotice(`Your price for ${line.name} is now included in the estimate.`)
+    } catch {
+      setError('The price could not be saved. Please try again.')
+    } finally {
+      setBusyKey(null)
+    }
+  }
+
+  const handleResetLinePrice = async (line: GroceryLine) => {
+    setBusyKey(`line-price:${line.key}`)
+    try {
+      await clearLinePriceOverride(store, line.key)
+      setEditingLinePriceKey(null)
+      if (!user) {
+        refreshGuestData()
+      }
+      await refresh()
+      setNotice(`Price removed for ${line.name}. It is unpriced again.`)
+    } catch {
+      setError('The price could not be removed. Please try again.')
     } finally {
       setBusyKey(null)
     }
@@ -464,6 +513,7 @@ export default function BudgetPage() {
                     {grocery.lines.map((line) => {
                       const purchased = purchasedKeys.has(line.key)
                       const isEditing = editingPriceKey === line.key
+                      const isEditingLinePrice = editingLinePriceKey === line.key
                       const isPurchasing = purchasingKey === line.key
                       const isAlternatives = alternativesKey === line.key
                       const allergies = (plan.allergies ?? []) as AllergenId[]
@@ -478,6 +528,7 @@ export default function BudgetPage() {
                             <p className="font-medium text-ink">{line.name}</p>
                             <div className="mt-1 flex flex-wrap gap-1">
                               {line.unknown ? <Badge variant="warning">Not in catalogue</Badge> : null}
+                              {line.userPriced ? <Badge variant="success">Your price</Badge> : null}
                               {purchased ? <Badge variant="success">Purchased</Badge> : null}
                             </div>
                           </td>
@@ -485,7 +536,7 @@ export default function BudgetPage() {
                             {line.quantity} {line.unit}
                           </td>
                           <td className="py-3 pr-3">
-                            {line.unknown ? (
+                            {line.unknown && !line.userPriced ? (
                               <span className="text-muted-foreground">Unpriced</span>
                             ) : (
                               <span className="font-medium text-ink">
@@ -501,9 +552,36 @@ export default function BudgetPage() {
                           </td>
                           <td className="py-3">
                             {line.unknown ? (
-                              <span className="text-caption text-muted-foreground">
-                                Add it to a recipe as a catalogue item to price it.
-                              </span>
+                              <div className="flex flex-wrap items-center gap-1">
+                                {!purchased ? (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => {
+                                      setPurchasingKey(isPurchasing ? null : line.key)
+                                      setPurchaseInput(line.estimatedPrice.toFixed(2))
+                                    }}
+                                  >
+                                    Mark purchased
+                                  </Button>
+                                ) : null}
+
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => {
+                                    setEditingLinePriceKey(isEditingLinePrice ? null : line.key)
+                                    setLinePriceInput(
+                                      line.estimatedPrice > 0 ? line.estimatedPrice.toFixed(2) : '',
+                                    )
+                                  }}
+                                >
+                                  <Pencil aria-hidden="true" />
+                                  {line.userPriced ? 'Edit price' : 'Set your price'}
+                                </Button>
+                              </div>
                             ) : (
                               <div className="flex flex-wrap items-center gap-1">
                                 {!purchased ? (
@@ -577,6 +655,41 @@ export default function BudgetPage() {
                               </div>
                             ) : null}
 
+                            {isEditingLinePrice ? (
+                              <div className="mt-2 flex flex-wrap items-center gap-1">
+                                <Input
+                                  aria-label={`Total price for ${line.quantity} ${line.unit} of ${line.name}`}
+                                  type="number"
+                                  min={0}
+                                  step="0.01"
+                                  value={linePriceInput}
+                                  onChange={(event) => setLinePriceInput(event.target.value)}
+                                  className="h-8 w-28"
+                                />
+                                <span className="text-caption text-muted-foreground">
+                                  MYR for {line.quantity} {line.unit}
+                                </span>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  disabled={busyKey === `line-price:${line.key}`}
+                                  onClick={() => void handleSaveLinePrice(line)}
+                                >
+                                  Save
+                                </Button>
+                                {line.userPriced ? (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => void handleResetLinePrice(line)}
+                                  >
+                                    Reset
+                                  </Button>
+                                ) : null}
+                              </div>
+                            ) : null}
+
                             {isPurchasing ? (
                               <div className="mt-2 flex flex-wrap items-center gap-1">
                                 <Input
@@ -628,8 +741,8 @@ export default function BudgetPage() {
               <div className="flex flex-col gap-2 border-t border-border-soft pt-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-body-sm text-muted-foreground">
                   {grocery.unknownItemCount > 0
-                    ? `${grocery.unknownItemCount} item(s) cannot be priced from the catalogue.`
-                    : 'Every grocery item is matched to the catalogue.'}
+                    ? `${grocery.unknownItemCount} item(s) have no price yet — set your own estimate to include them.`
+                    : 'Every grocery item is priced.'}
                 </p>
                 <p className="text-number-md text-ink">
                   Total estimate: {formatMoney(grocery.totalEstimatedCost)}

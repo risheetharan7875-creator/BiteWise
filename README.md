@@ -81,6 +81,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Grocery list generation with gram-based consolidation for known items | Implemented |
 | Unit-safe merging: incompatible unknown units never summed | Implemented |
 | User-editable prices (per 100 g) with catalogue reset | Implemented |
+| Self-service pricing for items not in the catalogue (user enters a total MYR estimate for the line; scaled if the plan quantity changes; persisted for guests and signed-in users) | Implemented |
 | Cheaper alternatives that respect allergies and vegetarian/vegan preferences | Implemented |
 | `POST /api/meal-plans/generate` Cloudflare Pages Function | Implemented |
 | Gemini meal-plan generation with strict response schema and 12 s timeout | Implemented |
@@ -93,7 +94,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Grocery list built from the current week's plan | Implemented |
 | Actual purchase recording, purchased marking and purchase history | Implemented |
 | Cost per serving, weekly estimate and per-day nutrition estimates | Implemented |
-| Phase 4 unit tests (budget, grocery, meal-plan generation, planner persistence) | 170 Phase 4 tests plus 29 Groq-rung tests — 280 total passing across 24 suites after the fallback-library expansion |
+| Phase 4 unit tests (budget, grocery, meal-plan generation, planner persistence) | 170 Phase 4 tests plus 29 Groq-rung tests — 285 total passing across 24 suites after the fallback-library expansion and grocery line pricing |
 
 ### Phase 5 — Nutrition Tracker and Progress Dashboard (Complete)
 

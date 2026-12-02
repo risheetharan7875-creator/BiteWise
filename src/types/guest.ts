@@ -82,6 +82,20 @@ export interface GuestGroceryPriceOverride {
   updatedAt: string
 }
 
+/**
+ * A user-entered total price for one grocery line whose item is not in the
+ * catalogue. The price covers `quantity` (in `unit`), not 100 g.
+ */
+export interface GuestGroceryLinePrice {
+  lineKey: string
+  estimatedPrice: number
+  quantity: number
+  unit: string
+  currency: 'MYR'
+  source: string
+  updatedAt: string
+}
+
 export interface GuestMealPlan {
   id: string
   name: string
@@ -154,4 +168,5 @@ export interface GuestData {
   nutritionGoals: GuestNutritionGoal[]
   cookingSessions: GuestCookingSession[]
   groceryPriceOverrides: GuestGroceryPriceOverride[]
+  groceryLinePriceOverrides: GuestGroceryLinePrice[]
 }

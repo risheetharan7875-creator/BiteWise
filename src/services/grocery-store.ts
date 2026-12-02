@@ -10,6 +10,8 @@ import type { User } from 'firebase/auth'
 
 import {
   generateGroceryList,
+  type GroceryLinePriceOverride,
+  type GroceryLinePriceOverrideMap,
   type GroceryList,
   type GroceryPriceOverride,
   type GroceryPriceOverrideMap,
@@ -27,7 +29,7 @@ import {
   writeGuestData,
 } from '@/services/guest-storage'
 import { loadRecipes } from '@/services/recipe-store'
-import type { GuestData, GuestGroceryPriceOverride } from '@/types/guest'
+import type { GuestData, GuestGroceryLinePrice, GuestGroceryPriceOverride } from '@/types/guest'
 import type { MealPlanDocument } from '@/types/firestore'
 import type { RecipeRecord } from '@/types/recipe'
 
@@ -37,15 +39,41 @@ export interface GroceryStoreUser {
 }
 
 /** Load every saved price override for the active session. */
-export async function loadPriceOverrides({
+interface LoadedPriceOverrides {
+  overrides: GroceryPriceOverrideMap
+  lineOverrides: GroceryLinePriceOverrideMap
+}
+
+/** Load both price override kinds with a single storage read. */
+async function loadAllPriceOverrides({
   user,
   guestData,
-}: GroceryStoreUser): Promise<GroceryPriceOverrideMap> {
+}: GroceryStoreUser): Promise<LoadedPriceOverrides> {
   if (user) {
     const documents = await listUserGroceryPrices(user.uid)
-    const map: GroceryPriceOverrideMap = {}
+    const overrides: GroceryPriceOverrideMap = {}
+    const lineOverrides: GroceryLinePriceOverrideMap = {}
     for (const document of documents) {
-      map[document.ingredientId] = {
+      if (document.lineKey) {
+        // Line-priced document (unknown item): needs the full line shape.
+        if (
+          document.totalPrice !== undefined &&
+          document.quantity !== undefined &&
+          document.unit !== undefined
+        ) {
+          lineOverrides[document.lineKey] = {
+            lineKey: document.lineKey,
+            estimatedPrice: document.totalPrice,
+            quantity: document.quantity,
+            unit: document.unit,
+            currency: 'MYR',
+            source: document.source,
+            updatedAt: document.updatedAt,
+          }
+        }
+        continue
+      }
+      overrides[document.ingredientId] = {
         ingredientId: document.ingredientId,
         pricePer100g: document.pricePer100g,
         currency: 'MYR',
@@ -53,15 +81,32 @@ export async function loadPriceOverrides({
         updatedAt: document.updatedAt,
       }
     }
-    return map
+    return { overrides, lineOverrides }
   }
 
   const data = readGuestData() ?? guestData
-  const map: GroceryPriceOverrideMap = {}
+  const overrides: GroceryPriceOverrideMap = {}
   for (const override of data?.groceryPriceOverrides ?? []) {
-    map[override.ingredientId] = { ...override, currency: 'MYR' }
+    overrides[override.ingredientId] = { ...override, currency: 'MYR' }
   }
-  return map
+  const lineOverrides: GroceryLinePriceOverrideMap = {}
+  for (const saved of data?.groceryLinePriceOverrides ?? []) {
+    lineOverrides[saved.lineKey] = { ...saved, currency: 'MYR' }
+  }
+  return { overrides, lineOverrides }
+}
+
+export async function loadPriceOverrides(
+  storeUser: GroceryStoreUser,
+): Promise<GroceryPriceOverrideMap> {
+  return (await loadAllPriceOverrides(storeUser)).overrides
+}
+
+/** Load the user's saved prices for non-catalogue grocery lines. */
+export async function loadLinePriceOverrides(
+  storeUser: GroceryStoreUser,
+): Promise<GroceryLinePriceOverrideMap> {
+  return (await loadAllPriceOverrides(storeUser)).lineOverrides
 }
 
 /** Save one user-edited price estimate (MYR per 100 g). */
@@ -144,6 +189,100 @@ export async function clearPriceOverride(
   writeGuestData(updated)
 }
 
+/**
+ * Save the user's own total price for a non-catalogue grocery line.
+ * The price covers `quantity` (in `unit`) — what they expect to pay in the
+ * shop for the amount on the list.
+ */
+export async function saveLinePriceOverride(
+  { user, guestData }: GroceryStoreUser,
+  line: { key: string; name: string; quantity: number; unit: string },
+  totalPrice: number,
+  source: string,
+): Promise<GroceryLinePriceOverride> {
+  const now = new Date().toISOString()
+  const override: GroceryLinePriceOverride = {
+    lineKey: line.key,
+    estimatedPrice: Math.max(0, Math.round(totalPrice * 100) / 100),
+    quantity: line.quantity,
+    unit: line.unit,
+    currency: 'MYR',
+    source,
+    updatedAt: now,
+  }
+
+  if (user) {
+    // Reuses the groceryPrices collection with the line key as the id:
+    // the Firestore rules already allow owners to write their own documents.
+    await saveUserGroceryPrice(user.uid, {
+      id: line.key,
+      ownerId: user.uid,
+      ingredientId: line.key,
+      pricePer100g: 0,
+      currency: 'MYR',
+      source,
+      lineKey: line.key,
+      totalPrice: override.estimatedPrice,
+      quantity: line.quantity,
+      unit: line.unit,
+      createdAt: now,
+      updatedAt: now,
+    })
+    return override
+  }
+
+  const data = readGuestData() ?? guestData
+  if (!data) {
+    throw new Error('No active session to save the price into.')
+  }
+
+  const stored: GuestGroceryLinePrice = {
+    lineKey: override.lineKey,
+    estimatedPrice: override.estimatedPrice,
+    quantity: override.quantity,
+    unit: override.unit,
+    currency: 'MYR',
+    source,
+    updatedAt: now,
+  }
+  const updated = touchGuestData({
+    ...data,
+    groceryLinePriceOverrides: [
+      stored,
+      ...(data.groceryLinePriceOverrides ?? []).filter(
+        (candidate) => candidate.lineKey !== override.lineKey,
+      ),
+    ],
+  })
+  if (!writeGuestData(updated)) {
+    throw new Error('Could not save the price to local storage.')
+  }
+  return override
+}
+
+/** Remove a saved line price, returning the item to unpriced. */
+export async function clearLinePriceOverride(
+  { user, guestData }: GroceryStoreUser,
+  lineKey: string,
+): Promise<void> {
+  if (user) {
+    await deleteUserGroceryPrice(user.uid, lineKey)
+    return
+  }
+
+  const data = readGuestData() ?? guestData
+  if (!data) {
+    return
+  }
+  const updated = touchGuestData({
+    ...data,
+    groceryLinePriceOverrides: (data.groceryLinePriceOverrides ?? []).filter(
+      (candidate) => candidate.lineKey !== lineKey,
+    ),
+  })
+  writeGuestData(updated)
+}
+
 /** Flatten a saved plan into the grocery list's recipe inputs. */
 export function plannedInputsFromPlan(
   plan: MealPlanDocument,
@@ -191,9 +330,9 @@ export async function buildGroceryListForPlan(
     }
   }
 
-  const [recipes, overrides] = await Promise.all([
+  const [recipes, { overrides, lineOverrides }] = await Promise.all([
     loadRecipes(storeUser),
-    loadPriceOverrides(storeUser),
+    loadAllPriceOverrides(storeUser),
   ])
-  return generateGroceryList(plannedInputsFromPlan(plan, recipes), overrides)
+  return generateGroceryList(plannedInputsFromPlan(plan, recipes), overrides, lineOverrides)
 }

@@ -47,6 +47,7 @@ describe('guest-storage', () => {
       expect(data.nutritionGoals).toEqual([])
       expect(data.cookingSessions).toEqual([])
       expect(data.groceryPriceOverrides).toEqual([])
+      expect(data.groceryLinePriceOverrides).toEqual([])
     })
 
     it('sets valid ISO timestamps', () => {
@@ -89,6 +90,36 @@ describe('guest-storage', () => {
 
       const result = readGuestData()
       expect(result).toBeNull()
+    })
+
+    it('migrates v2 payloads written before line price overrides existed', () => {
+      const legacy = createEmptyGuestData()
+      delete (legacy as Partial<typeof legacy>).groceryLinePriceOverrides
+      window.localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify(legacy))
+
+      const result = readGuestData()
+      expect(result?.groceryLinePriceOverrides).toEqual([])
+    })
+
+    it('round-trips saved grocery line prices', () => {
+      const data = createEmptyGuestData()
+      data.groceryLinePriceOverrides = [
+        {
+          lineKey: 'unknown:truffle oil:ml',
+          estimatedPrice: 40,
+          quantity: 10,
+          unit: 'ml',
+          currency: 'MYR',
+          source: 'Your saved BiteWise price estimate',
+          updatedAt: '2026-12-02T10:00:00.000Z',
+        },
+      ]
+      writeGuestData(data)
+
+      const result = readGuestData()
+      expect(result?.groceryLinePriceOverrides).toHaveLength(1)
+      expect(result?.groceryLinePriceOverrides[0].lineKey).toBe('unknown:truffle oil:ml')
+      expect(result?.groceryLinePriceOverrides[0].estimatedPrice).toBe(40)
     })
   })
 

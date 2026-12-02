@@ -32,12 +32,14 @@ export function createEmptyGuestData(): GuestData {
     nutritionGoals: [],
     cookingSessions: [],
     groceryPriceOverrides: [],
+    groceryLinePriceOverrides: [],
   }
 }
 
 /**
  * Bring older guest payloads up to the current shape without discarding data.
- * v1 → v2 only adds the grocery price override array.
+ * v1 → v2 added the grocery price override array; v2 payloads written before
+ * line price overrides existed simply gain an empty array.
  */
 function normaliseGuestData(data: GuestData): GuestData {
   return {
@@ -45,6 +47,9 @@ function normaliseGuestData(data: GuestData): GuestData {
     version: GUEST_STORAGE_VERSION,
     groceryPriceOverrides: Array.isArray(data.groceryPriceOverrides)
       ? data.groceryPriceOverrides
+      : [],
+    groceryLinePriceOverrides: Array.isArray(data.groceryLinePriceOverrides)
+      ? data.groceryLinePriceOverrides
       : [],
   }
 }
@@ -157,7 +162,8 @@ export function countGuestRecords(data: GuestData): number {
     data.foodLogs.length +
     data.nutritionGoals.length +
     data.cookingSessions.length +
-    (data.groceryPriceOverrides?.length ?? 0)
+    (data.groceryPriceOverrides?.length ?? 0) +
+    (data.groceryLinePriceOverrides?.length ?? 0)
   )
 }
 
