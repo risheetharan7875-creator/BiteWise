@@ -101,6 +101,33 @@ describe('generateGroceryList', () => {
     expect(list.lines[0].priceLastUpdated).toBeDefined()
   })
 
+  it('prices every previously unpriced planner item instead of skipping it', () => {
+    const list = generateGroceryList([
+      planned('r1', 2, [
+        { name: 'chicken pieces', quantity: 500, unit: 'g' },
+        { name: 'frozen roti canai', quantity: 5, unit: 'piece' },
+        { name: 'mung beans', quantity: 1, unit: 'cup' },
+        { name: 'palm sugar', quantity: 2, unit: 'tbsp' },
+        { name: 'sambal paste', quantity: 3, unit: 'tbsp' },
+        { name: 'shrimp paste', quantity: 1, unit: 'tbsp' },
+        { name: 'water', quantity: 500, unit: 'ml' },
+      ]),
+    ])
+
+    expect(list.unknownItemCount).toBe(0)
+    expect(list.warnings).toEqual([])
+    // Nothing is silently free except water, which genuinely costs nothing.
+    const unpriced = list.lines.filter((line) => line.estimatedPrice === 0)
+    expect(unpriced.map((line) => line.name)).toEqual(['Water'])
+    // Chicken pieces alias resolves to the priced chicken thigh entry.
+    const chicken = list.lines.find((line) => line.name === 'Chicken thigh')
+    expect(chicken?.estimatedPrice).toBeGreaterThan(0)
+    // 5 frozen roti canai pieces at 90 g each → RM 0.90 per 100 g → RM 4.05.
+    const roti = list.lines.find((line) => line.name === 'Frozen roti canai')
+    expect(roti?.quantity).toBe(450)
+    expect(roti?.estimatedPrice).toBe(4.05)
+  })
+
   it('applies a user price override and labels its source', () => {
     const list = generateGroceryList(
       [planned('r1', 1, [{ name: 'white rice', quantity: 100, unit: 'g' }])],

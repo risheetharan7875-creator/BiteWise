@@ -26,6 +26,26 @@ describe('allergen-check', () => {
       expect(findIngredientMeta('dragon fruit')).toBeNull()
       expect(findIngredientMeta('')).toBeNull()
     })
+
+    it('resolves every previously unpriced planner item', () => {
+      // Names reported as "not in the catalogue" from a live generated plan.
+      expect(findIngredientMeta('chicken pieces')?.id).toBe('chicken thigh')
+      expect(findIngredientMeta('frozen roti canai')?.id).toBe('frozen roti canai')
+      expect(findIngredientMeta('mung beans')?.id).toBe('mung beans')
+      expect(findIngredientMeta('palm sugar')?.id).toBe('palm sugar')
+      expect(findIngredientMeta('sambal paste')?.id).toBe('sambal paste')
+      expect(findIngredientMeta('shrimp paste')?.id).toBe('shrimp paste')
+      expect(findIngredientMeta('water')?.id).toBe('water')
+    })
+
+    it('tags the new shellfish- and wheat-containing items conservatively', () => {
+      expect(findIngredientMeta('sambal paste')?.allergens).toContain('shellfish')
+      expect(findIngredientMeta('shrimp paste')?.allergens).toContain('shellfish')
+      expect(findIngredientMeta('frozen roti canai')?.allergens).toContain('wheat')
+      expect(findIngredientMeta('frozen roti canai')?.allergens).toContain('milk')
+      expect(findIngredientMeta('belacan')?.id).toBe('shrimp paste')
+      expect(findIngredientMeta('gula melaka')?.id).toBe('palm sugar')
+    })
   })
 
   describe('checkAllergens', () => {
