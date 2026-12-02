@@ -405,6 +405,32 @@ export function planGuestMigration(
 }
 
 /**
+ * Firestore rejects `undefined` field values. Optional guest fields
+ * (cuisine, householdSize, groceryLineKey, …) may be absent, so every
+ * planned document is pruned recursively before writing — absent
+ * optional fields simply stay absent in Firestore, exactly how the
+ * direct save paths behave for older documents.
+ */
+function pruneUndefined(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(pruneUndefined)
+  }
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {}
+    for (const [key, entry] of Object.entries(
+      value as Record<string, unknown>,
+    )) {
+      const pruned = pruneUndefined(entry)
+      if (pruned !== undefined) {
+        out[key] = pruned
+      }
+    }
+    return out
+  }
+  return value
+}
+
+/**
  * Execute the migration. Never throws for expected failures — an honest
  * summary is returned so the caller can keep the guest data and offer a
  * retry. The caller may clear the guest localStorage only when
@@ -452,7 +478,7 @@ export async function executeGuestMigration(
     if (toWrite.length > 0) {
       const batch = writeBatch(db)
       for (const item of toWrite) {
-        batch.set(doc(db, item.path.join('/')), item.data)
+        batch.set(doc(db, item.path.join('/')), pruneUndefined(item.data))
       }
       await batch.commit()
     }

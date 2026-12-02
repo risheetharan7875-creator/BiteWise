@@ -31,6 +31,7 @@ export function GuestMigrationPrompt() {
   const { user, pendingMigration, acceptMigration, declineMigration } = useAuth()
   const [migrating, setMigrating] = useState(false)
   const [summary, setSummary] = useState<MigrationSummary | null>(null)
+  const [failureDetail, setFailureDetail] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
   const [dismissed, setDismissed] = useState(false)
 
@@ -59,13 +60,16 @@ export function GuestMigrationPrompt() {
     try {
       const result = await acceptMigration()
       if (!result) {
+        setFailureDetail(null)
         setFailed(true)
       } else if (result.verified) {
         setSummary(result)
       } else {
+        setFailureDetail(result.error)
         setFailed(true)
       }
     } catch {
+      setFailureDetail(null)
       setFailed(true)
     } finally {
       setMigrating(false)
@@ -124,6 +128,11 @@ export function GuestMigrationPrompt() {
             Your guest data is safe in this browser — nothing was lost. You can
             try again now or the next time you sign in.
           </p>
+          {failureDetail ? (
+            <p className="text-caption text-muted-foreground" role="note">
+              Reason: {failureDetail}
+            </p>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"

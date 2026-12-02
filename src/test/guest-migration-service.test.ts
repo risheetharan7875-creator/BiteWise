@@ -447,4 +447,40 @@ describe('executeGuestMigration', () => {
     expect(summary.error).toContain('guest data was kept')
     expect(fake.store.has('users/user-1/recipes/recipe-1')).toBe(false)
   })
+
+  it('prunes undefined optional fields instead of failing the batch (Firestore rejects undefined)', async () => {
+    // A guest recipe with no cuisine — the optional field must simply
+    // stay absent in the written document, not reject the whole batch.
+    const data = createEmptyGuestData()
+    data.recipes.push({
+      id: 'recipe-bare',
+      title: 'Bare Recipe',
+      description: 'No optional fields at all.',
+      ingredients: [{ name: 'rice', quantity: 1, unit: 'cup' }],
+      steps: ['Cook it.'],
+      servings: 1,
+      prepTimeMinutes: 5,
+      cookTimeMinutes: 5,
+      source: 'manual',
+      estimatedCost: 1,
+      calories: 100,
+      protein: 1,
+      carbs: 1,
+      fat: 1,
+      createdAt: '2026-11-01T00:00:00.000Z',
+      updatedAt: '2026-11-01T00:00:00.000Z',
+    })
+
+    const summary = await executeGuestMigration(fakeUser, data)
+
+    expect(summary.verified).toBe(true)
+    const stored = fake.store.get('users/user-1/recipes/recipe-bare') as Record<
+      string,
+      unknown
+    >
+    expect(stored.cuisine).toBeUndefined()
+    expect('cuisine' in stored).toBe(false)
+    // Defaults still apply where the mapping documents them.
+    expect(stored.dietTags).toEqual([])
+  })
 })

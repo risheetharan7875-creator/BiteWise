@@ -162,6 +162,7 @@ describe('GuestMigrationPrompt', () => {
       await screen.findByTestId('guest-migration-failed'),
     ).toBeInTheDocument()
     expect(screen.getByText(/guest data is safe/i)).toBeInTheDocument()
+    expect(screen.getByText(/reason: import verification failed/i)).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: /try again/i }),
     ).toBeInTheDocument()
