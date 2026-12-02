@@ -9,7 +9,14 @@
  * rate-limit bucket key.
  */
 
-const JWK_URL = 'https://www.googleapis.com/oauth2/v3/certs'
+/**
+ * Firebase ID tokens are signed by the `securetoken@system.gserviceaccount.com`
+ * service account. Google publishes those keys in JWK format here — NOT at
+ * oauth2/v3/certs, which holds the keys for Google OAuth tokens and will
+ * reject every valid Firebase ID token with an unknown `kid`.
+ */
+const JWK_URL =
+  'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'
 const EXPECTED_ISSUER_PREFIX = 'https://securetoken.google.com/'
 
 interface CachedJwks {
@@ -18,7 +25,7 @@ interface CachedJwks {
 }
 
 /** JsonWebKey plus the `kid` header matcher Firebase tokens use. */
-interface FirebaseJwk extends JsonWebKey {
+export interface FirebaseJwk extends JsonWebKey {
   kid?: string
 }
 

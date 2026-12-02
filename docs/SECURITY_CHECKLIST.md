@@ -206,7 +206,7 @@ Cloudflare Pages Functions must verify Firebase ID tokens for protected endpoint
 |---|---|---|---|
 | TOKEN-01 | Require `Authorization: Bearer <firebase_id_token>` for protected endpoints. | Code | Implemented (optional auth on `/api/recipes/generate`; guests get stricter limits) |
 | TOKEN-02 | Reject missing, malformed or expired tokens. | Code | Implemented |
-| TOKEN-03 | Verify signature using Google/Firebase public JWKs. | Code | Implemented (`shared/firebase-jwt.ts`) |
+| TOKEN-03 | Verify signature using Google/Firebase public signing keys. | Code | Implemented (`shared/firebase-jwt.ts`, securetoken JWK endpoint) |
 | TOKEN-04 | Verify issuer, audience, expiry, issued-at and subject claims. | Code | Implemented |
 | TOKEN-05 | Do not trust client-supplied UID fields as authority. | Code | Implemented (UID only ever derived from the verified token) |
 | TOKEN-06 | Do not log raw tokens. | Code | Implemented (no logging of tokens anywhere in Functions) |
