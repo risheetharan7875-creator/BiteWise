@@ -1,9 +1,9 @@
 # BiteWise Product Requirements Document
 
-Status: **Written**. Phases 1–5 capabilities (frontend foundation, authentication/guest mode, AI recipe generation, Smart Budget Planner, Weekly Meal Planner, Cook With Me, Nutrition Tracker and Progress Dashboard) are **Implemented**; Student Survival Mode remains **Planned**.  
+Status: **Written**. Phases 1–5 capabilities (frontend foundation, authentication/guest mode, AI recipe generation, Smart Budget Planner, Weekly Meal Planner, Cook With Me, Nutrition Tracker and Progress Dashboard) are **Implemented**; Phase 6 (Student Survival Mode, the guided Cook With Me flow and ingredient substitution) is **Planned** and fully scoped in §25.  
 Last reviewed: 2026-12-02  
 Source of truth: BiteWise Master Prompt.  
-Implementation evidence: React + Vite + TypeScript application with 280 passing Vitest tests, Firebase Authentication, guest/Firestore persistence, Cloudflare Pages Functions for recipe and meal-plan generation, a 100-recipe labelled fallback library, a nutrition tracker with confirmed food logs, and a deployed production build at `https://bitewise-7v0.pages.dev`.
+Implementation evidence: React + Vite + TypeScript application with 285 passing Vitest tests, Firebase Authentication, guest/Firestore persistence, Cloudflare Pages Functions for recipe and meal-plan generation, a 100-recipe labelled fallback library, a nutrition tracker with confirmed food logs, and a deployed production build at `https://bitewise-7v0.pages.dev`.
 
 | Document control | Value |
 |---|---|
@@ -14,7 +14,7 @@ Implementation evidence: React + Vite + TypeScript application with 280 passing 
 | Cost constraint | Free-tier technologies only |
 | Primary market | Malaysia first, with international usability in mind |
 | Default currency | Malaysian Ringgit, MYR/RM |
-| Current status | Phases 1–5 implemented and deployed; Student Survival Mode planned |
+| Current status | Phases 1–5 implemented and deployed; Phase 6 scoped and planned (§25) |
 
 ---
 
@@ -268,8 +268,8 @@ These features complete the experience and must be represented in the final prod
 
 | ID | Feature | Priority | Status |
 |---|---|---|---|
-| F5 | Student Survival Mode | Supporting | Planned |
-| F6 | Cook With Me | Supporting | Implemented |
+| F5 | Student Survival Mode | Supporting | Planned — Phase 6 (§25.1) |
+| F6 | Cook With Me | Supporting | Implemented — guided-flow completion planned, Phase 6 (§25.2) |
 | F7 | Complete Progress Dashboard | Supporting | Implemented |
 
 ### 13.3 Cross-cutting capabilities
@@ -633,7 +633,7 @@ As a user planning my week, I want to place recipes into breakfast, lunch, dinne
 ### F5 — Student Survival Mode
 
 **Category:** Supporting feature  
-**Status:** Planned
+**Status:** Planned — fully scoped for Phase 6 (§25.1)
 
 #### Feature objective
 
@@ -708,7 +708,7 @@ As a beginner student with one pot and RM50, I want cheap meal suggestions I can
 ### F6 — Cook With Me
 
 **Category:** Supporting feature  
-**Status:** Implemented
+**Status:** Implemented — the guided-flow completion (checkable ingredients, prev/next step navigation, measurement guide, cooking tips) is scoped for Phase 6 (§25.2)
 
 #### Feature objective
 
@@ -1216,7 +1216,7 @@ Post-hackathon improvements may include:
 - Household or shared meal plans.
 - Offline-first guest storage with background sync.
 - Push reminders for meal prep and grocery shopping.
-- More advanced substitution engine.
+- More advanced substitution engine (the Phase 6 §25.3 feature is user-driven and role-based; automatic or AI-suggested substitutions stay deferred).
 - Durable distributed API rate limiting.
 - Automated backups and account export.
 - Accessibility audit with assistive technology.
@@ -1225,3 +1225,183 @@ Post-hackathon improvements may include:
 - Custom domain after the free deployment phase.
 
 All items in this section are **Deferred** unless explicitly added to a future MVP scope by the product owner.
+
+---
+
+## 25. Phase 6 — Student Survival Mode, guided cooking and ingredient substitution
+
+Status: **Planned**. Scoped on 2026-12-02 after Phases 1–5 shipped to production. This section is the committed Phase 6 scope; §24 remains deferred post-hackathon work.
+
+Phase 6 delivers three connected pieces:
+
+- **A — Student Survival Mode** (the last unimplemented confirmed feature, F5).
+- **B — Cook With Me guided flow** (F6 base shipped with Phase 4; Phase 6 completes the guided experience).
+- **C — Recipe editor with user-picked roles** (ingredient substitution, closing the last non-catalogue dead end).
+
+### 25.0 Non-negotiable principles (inherited from Phases 1–5)
+
+- Nutrition, cost, allergen and equipment data are computed from trusted app data only. Gemini may *suggest* recipe content; it never supplies reference values.
+- Currency MYR, country MY. All prices remain labelled estimates.
+- No API keys in frontend code; no new secrets.
+- Student Survival Mode reuses the Recipe Generator, Meal Planner, Budget Planner, nutrition and grocery modules — it adds a student lens on top of them, never a parallel system.
+- Guest (`bitewise_guest_v1`) and registered-user (Firestore) storage stay in sync shape-for-shape.
+- All Phase 6 logic that is testable without a browser lives in pure `shared/` modules with Vitest coverage; the four gates (typecheck, lint, test, build) must pass before completion.
+
+---
+
+### 25.1 A — Student Survival Mode
+
+#### Feature objective
+
+Give students with limited money, equipment, time and experience a dedicated view that filters and ranks what the existing modules can already do — cheap, fast, beginner-proof meals they can actually cook with what they own.
+
+#### User story
+
+As a first-year student with a rice cooker and RM 50 for the week, I want BiteWise to only suggest meals I can cook with my equipment, within my budget, in under 30 minutes, so that I stop wasting money and ingredients.
+
+#### Student profile inputs
+
+| Input | Values | Notes |
+|---|---|---|
+| Budget preset | `tight` (RM 30/week) · `standard` (RM 50/week) · `comfortable` (RM 75/week) · custom amount | Presets are suggestions, editable; the value seeds the Budget Planner |
+| Equipment | rice cooker, microwave, stove, electric kettle, air fryer, pressure cooker | Multi-select; the app must never recommend a cooking method that needs unselected equipment |
+| Cooking experience | `beginner` · `some experience` · `confident` | Influences instruction simplicity and step count preference |
+| Maximum cooking time | 10 / 20 / 30 / 45 / 60+ minutes | Total of prep + cook time |
+| Allergies and dietary preferences | Existing registries | Reused from the planner; never a separate list |
+
+#### Functional requirements
+
+1. Student budget presets (seeding the existing budget document — no duplicate budget state).
+2. Kitchen equipment selection (persisted; drives recipe filtering).
+3. Cooking experience selection (drives ranking, never filters safety).
+4. Maximum cooking time filter (prep + cook).
+5. Beginner-friendly recipe suggestions (few steps, common ingredients, simple techniques).
+6. One-pot meal recommendations (recipes tagged one-pot rank higher for students).
+7. Batch-cooking recommendations (recipes with ≥ 4 servings or that reheat well).
+8. Affordable recipe suggestions (ranked by estimated cost per serving from the trusted catalogue).
+9. Student weekly meal plan generation (reuses the existing meal-plan generation pipeline with the student profile as constraints).
+10. Student budget overview (a read-only summary combining the existing budget, grocery estimate and spending data for the student lens).
+
+#### Equipment-restriction rule (deterministic)
+
+A recipe is only suggestible if every piece of equipment it requires is in the student's selection. Requirements come from trusted data, not AI guesses:
+
+- Recipes gain an optional `equipment?: EquipmentId[]` field (validated enum: the six items above).
+- The 100-recipe fallback library is hand-tagged (same curation process as cuisine/diet labels, enforced by Vitest).
+- The Gemini and Groq recipe schemas gain the optional `equipment` field; the deterministic safety review validates it.
+- Recipes with no equipment tag default to requiring a **stove** (the baseline assumption) and the UI says so — no invented data.
+
+#### Integration requirements
+
+- The student page composes existing services (budget, recipes, meal-plan generation, grocery, nutrition) — it creates no new generation endpoint, no new budget arithmetic and no second grocery list.
+- "Generate student plan" calls the existing meal-plan pipeline with the student profile mapped onto existing request fields (budget, max time, servings, allergies, diet), plus the equipment filter applied to the candidate pool.
+- Suggestions deep-link into the existing recipe, planner and Cook With Me flows.
+- Turn Student Survival Mode on/off without deleting anything: the profile is a lens, not a mode that hides features.
+
+#### Data model and rules
+
+| Item | Location | New Firestore rule? |
+|---|---|---|
+| Student profile | `users/{uid}/studentProfile/profile` · guest `GuestData.studentProfile` | **Yes — one new owner-only rule**, published from the Firebase Console exactly like the Phase 4 `groceryPrices` rule |
+| Recipe equipment tags | `recipes` documents (optional field) | No |
+| Student plan | existing `mealPlans` documents | No |
+| Student budget | existing `budgets` documents | No |
+
+---
+
+### 25.2 B — Cook With Me guided flow
+
+#### Current state (delivered with Phase 4)
+
+Recipe overview, ingredient list, numbered tappable steps, timer, progress badge, pause/resume via session persistence, completion banner, guest + Firestore session storage, zero AI calls. What Phase 6 adds is the *guided* experience from the original spec:
+
+| Spec item | Phase 4 status | Phase 6 scope |
+|---|---|---|
+| Recipe overview | Delivered | — |
+| Ingredient checklist | Displayed, not checkable | Make each ingredient checkable (prep state), persisted in the session |
+| Step-by-step instructions | All steps visible at once | Guided mode: one step focused at a time, full list still expandable |
+| Previous step / Next step | Not present | Guided-mode navigation buttons with keyboard support |
+| Cooking timer | Delivered (frontend only) | Pre-fill from the focused step's implied time where a recipe states one |
+| Measurement guide | Not present | Deterministic reference panel (tbsp/tsp/cup → g per ingredient from the trusted catalogue; never AI) |
+| Cooking tips | Not present | Curated static tips keyed to step keywords (e.g. "heat oil", "simmer"); shown "where available", honestly omitted otherwise |
+| Progress indicator | Delivered (badge) | Add a step-progress bar in guided mode |
+| Pause/resume | Delivered (session persists) | — |
+| Completion screen | Delivered (banner) | Add "log this meal" call-to-action linking to the existing confirmed food-log flow |
+| Session persistence | Delivered (guest + Firestore) | Ingredient-check state joins the existing session shape |
+
+#### Non-functional requirements (unchanged)
+
+- Timers and navigation are frontend logic and must not require AI calls.
+- The cooking screen stays responsive and usable with messy hands: large tap targets, no hover-only affordances, works one-handed on a phone.
+
+---
+
+### 25.3 C — Recipe editor with user-picked roles (ingredient substitution)
+
+#### Problem
+
+AI-generated recipes occasionally contain ingredients outside the trusted catalogue. Phase 4/5 follow-ups already let the user *price* such items, but the user still cannot say "replace it with something I can track". The grocery list is derived data — a substitution must edit the recipe itself or the change silently desyncs (list, nutrition, allergens, food logs).
+
+#### User story
+
+As a user whose generated recipe contains an ingredient BiteWise cannot price or nutrition-track, I want to replace it with a catalogue ingredient of my choosing, so that the recipe's cost, nutrition and allergens become trustworthy again.
+
+#### Substitution flow
+
+1. A flag on a recipe ingredient (and a deep-link from the budget page's "Not in catalogue" row) offers "Replace with a catalogue ingredient".
+2. The user picks the **role** the ingredient plays — Protein / Vegetable / Grain / Dairy / Legume / Pantry / Condiment / Herb / Fruit (the existing `IngredientCategory` values). The app never guesses the role: the user knows whether "quail eggs" is the protein or a garnish.
+3. The app lists catalogue items in that role, filtered by the plan's allergies and dietary preferences (safe: catalogue items carry real allergen tags), ranked by price with per-100 g cost shown.
+4. The user picks a replacement and a quantity (the original quantity/unit is shown as reference).
+5. The recipe is updated: ingredient replaced; `estimatedCost`, calories/macros, `costPerServing` and the allergen list **recomputed from the catalogue**; a substitution record appended.
+
+#### Safety and honesty rules
+
+- The role and the replacement are the user's choices. The app labels the result "your substitution" and never claims equivalence.
+- All recomputed values come from the trusted catalogue — the substitution path is fully deterministic, with zero AI involvement.
+- The substituted recipe is re-checked against plan allergies and dietary preferences; a violation blocks the substitution with an explanation.
+- The record `substitutions: Array<{ from, to, role, quantity, unit, at }>` is stored on the recipe so the meal planner and food-log confirmation can display "cooked with (Egg substitution)".
+
+#### Integration requirements
+
+- Substitution edits the **saved recipe directly** (not a plan-local override): the grocery list, budget estimate, nutrition estimates, dashboard and food logs all recompute automatically from the edited recipe. The UI shows which saved plans reference the recipe before confirming.
+- The budget page's unknown grocery rows keep "Set your price" (pricing) and gain "Replace in recipe" (substitution) — two different tools for two different problems; neither button appears on the other's problem.
+
+#### Data model and rules
+
+| Item | Location | New Firestore rule? |
+|---|---|---|
+| Substitution logic (role filtering, recompute, records) | new pure `shared/recipe-substitution.ts` (frontend + Functions importable) | — |
+| Substitution records | `recipes` documents, optional `substitutions` field | No |
+| Guest recipes | `GuestRecipe` gains the same optional field | No |
+
+---
+
+### 25.4 D — Verification
+
+#### Deterministic Vitest coverage (required before completion)
+
+| Area | Coverage |
+|---|---|
+| Student preferences | Preset mapping, experience/time filters, profile round-trip (guest + Firestore shapes) |
+| Equipment restrictions | Untagged recipes default to stove; unselected-equipment recipes are never suggested; fallback-library tags complete and valid |
+| Budget-based suggestions | Ranking by catalogue cost per serving; zero-cost pantry basics not double counted |
+| Student meal plan | Student profile maps onto the existing meal-plan request; generated plan respects budget/time/allergies |
+| Substitution | Role filtering respects allergies and diet; cost/nutrition/allergen recompute from the catalogue; substitution records persist; grocery list reflects the swap |
+| Guided cooking | Step navigation state, ingredient check state, session persistence, completion state |
+| Session persistence | Guest reload and sign-out isolation; migration of older guest payloads gains the new fields |
+
+#### Production verification (browser, after deploy)
+
+- Student Survival Mode end-to-end: profile save, equipment-restricted suggestions, student plan generation, budget overview.
+- Cook With Me guided mode: prev/next navigation, checkable ingredients, timer, completion → "log this meal".
+- Substitution: replace a non-catalogue ingredient, confirm the grocery list, budget total and nutrition update.
+- Zero console errors; the four gates pass; all relevant documentation updated (README, PRD statuses, ARCHITECTURE, DATABASE_SCHEMA, TEST_PLAN, SECURITY_CHECKLIST).
+
+### 25.5 Out of scope for Phase 6
+
+- AI-chosen substitutes or AI-guessed ingredient roles (never).
+- Plan-local substitution overrides (one source of truth: the recipe).
+- Additional currencies, countries or catalogues (§24).
+- Playwright browser tests remain a separate follow-up.
+- Live supermarket prices (estimates only, forever labelled as such).
+
