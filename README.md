@@ -288,7 +288,7 @@ Rules:
 - Never put `GEMINI_API_KEY` or `GROQ_API_KEY` in a `VITE_` variable, a frontend file, or `.env.production`.
 - Never commit `.env.local`, `.dev.vars`, tokens or service account keys.
 - The Firebase web config (including its API key) is public; Firestore Security Rules enforce access control.
-- `GEMINI_API_KEY` and `GROQ_API_KEY` are set as encrypted Cloudflare secrets; model names as Cloudflare environment settings (Groq model name optional, defaults to `openai/gpt-oss-20b`).
+- `GEMINI_API_KEY` and `GROQ_API_KEY` are set as encrypted Cloudflare secrets; model names as Cloudflare environment settings (Groq model name optional, defaults to `openai/gpt-oss-120b`).
 
 ---
 

@@ -82,7 +82,7 @@ Use `<PRODUCTION_URL>` only after a real deployment has been verified.
 | `GEMINI_API_KEY` | Secret | Cloudflare encrypted secret | Configured |
 | `<GEMINI_MODEL_NAME>` | Backend setting | Cloudflare environment/config | Configured (`gemini-3.5-flash-lite`) |
 | `GROQ_API_KEY` | Secret | Cloudflare encrypted secret | Configured |
-| `<GROQ_MODEL_NAME>` | Backend setting | Cloudflare environment/config | Optional (default `openai/gpt-oss-20b`) |
+| `<GROQ_MODEL_NAME>` | Backend setting | Cloudflare environment/config | Optional (default `openai/gpt-oss-120b`) |
 | `<FIREBASE_PROJECT_ID>` | Public config | Frontend Firebase config | Configured |
 | `<FIREBASE_WEB_API_KEY_PUBLIC_CONFIG>` | Public config | Frontend Firebase config | Configured |
 | `<PAGES_PROJECT_NAME>` | Project identifier | Deployment documentation placeholder | `bitewise` |

@@ -345,7 +345,7 @@ These tests must be executed with the Firebase emulator or a dedicated test proj
 | GRQ-02 | Never use a `VITE_` variable for the Groq key. | Code | Implemented (key only read via `env` in the Function) |
 | GRQ-03 | Never commit the Groq key to GitHub. | Process | Implemented (`.dev.vars` git-ignored; only placeholders committed) |
 | GRQ-04 | Never store the Groq key in localStorage, Firestore or logs. | Code | Implemented (key never leaves the Function runtime) |
-| GRQ-05 | Use a configurable model name such as `<GROQ_MODEL_NAME>`. | Dashboard | Implemented (optional, default `openai/gpt-oss-20b`) |
+| GRQ-05 | Use a configurable model name such as `<GROQ_MODEL_NAME>`. | Dashboard | Implemented (optional, default `openai/gpt-oss-120b`) |
 | GRQ-06 | Verify absence from the production frontend bundle. | Code | Implemented (Groq code not importable from `src/`) |
 
 The public Firebase web configuration is not an AI provider key and must not be confused with secret storage.

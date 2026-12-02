@@ -33,11 +33,12 @@ export interface GroqEnv {
 }
 
 /**
- * Free-tier-friendly default: `openai/gpt-oss-20b` is a production Groq
- * model (30 requests/min, 1,000 requests/day on the free tier), fast and
- * token-cheap — well suited to structured recipe/meal-plan generation.
+ * Free-tier-friendly default: `openai/gpt-oss-120b` is a production Groq
+ * model (30 requests/min, 1,000 requests/day on the free tier) with
+ * reliable instruction following on long structured outputs — the smaller
+ * 20b model was observed producing malformed meal-plan JSON.
  */
-export const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-20b'
+export const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-120b'
 const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions'
 export const GROQ_TIMEOUT_MS = 12_000
 
@@ -111,6 +112,13 @@ function coerceRecipeInstructions(value: unknown): unknown {
       .filter((step) => step.length > 0)
       .slice(0, 30)
     record.instructions = steps
+  } else if (Array.isArray(record.instructions)) {
+    // Models occasionally emit empty or whitespace-only steps; drop them so
+    // a usable recipe is not rejected for padding noise.
+    record.instructions = record.instructions
+      .map((step) => (typeof step === 'string' ? step.trim() : step))
+      .filter((step) => typeof step === 'string' && step.length > 0)
+      .slice(0, 30)
   }
   return value
 }
