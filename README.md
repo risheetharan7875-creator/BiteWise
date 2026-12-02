@@ -68,7 +68,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Save / remove / regenerate recipes (guest + Firestore) | Implemented |
 | Add recipe to meal planner (next free dinner slot) | Implemented |
 | Cook With Me step checklist, timer and persistent sessions | Implemented |
-| Shared-logic, service and component tests | 119 tests passing at Phase 3 completion (170 total after Phase 4) |
+| Shared-logic, service and component tests | 119 tests passing at Phase 3 completion (199 total today: 170 after Phase 4, 29 added by the Groq rung) |
 | Real Gemini call verified in production | Verified (2026-12-02, manual test on production URL) |
 | Signed-in persistence to Firestore verified | Verified (2026-12-02, save + reload on production URL) |
 
@@ -93,7 +93,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Grocery list built from the current week's plan | Implemented |
 | Actual purchase recording, purchased marking and purchase history | Implemented |
 | Cost per serving, weekly estimate and per-day nutrition estimates | Implemented |
-| Phase 4 unit tests (budget, grocery, meal-plan generation, planner persistence) | 170 total tests passing across 16 suites |
+| Phase 4 unit tests (budget, grocery, meal-plan generation, planner persistence) | 170 Phase 4 tests plus 29 Groq-rung tests — 199 total passing across 17 suites |
 
 ### Phase 5+ — Remaining
 
@@ -194,7 +194,7 @@ SmartBite/
 │   ├── services/                  # recipe-api, recipe-store, meal-planner,
 │   │                              # meal-plan-api, budget-service, grocery-store,
 │   │                              # cooking-session, firestore, guest-storage, auth
-│   ├── test/                      # Vitest suites (170 tests)
+│   ├── test/                      # Vitest suites (199 tests)
 │   ├── lib/                       # cn helper and brand constants
 │   └── types/                     # recipe, firestore, guest types
 ├── .env.example / .dev.vars.example
@@ -300,7 +300,7 @@ Executed on 2026-12-02 in this repository.
 |---|---|---|
 | `npm run typecheck` | Verified | No TypeScript errors across `src/`, `shared/` and `functions/` |
 | `npm run lint` | Verified | 0 ESLint errors (3 non-blocking warnings) |
-| `npm run test` | Verified | 195 Vitest tests passing across 17 suites (170 prior + 25 for the Groq rung) |
+| `npm run test` | Verified | 199 Vitest tests passing across 17 suites (170 prior + 29 for the Groq rung) |
 | `npm run build` | Verified | Vite build completed; `dist/index.html` created |
 | `dist/_redirects` | Verified | Contains `/* /index.html 200` |
 | Request validation | Verified | Zod schemas reject invalid dates, durations, budgets, servings, registries |
@@ -316,8 +316,9 @@ Executed on 2026-12-02 in this repository.
 | Response shape | Verified | Client-side Zod rejects malformed success responses before display |
 | Token verification | Verified | Locally-signed JWT crypto tests plus production checks |
 | Production end-to-end | Verified | 2026-12-02: sign-in, Gemini recipe generation, fallback, save, reload and Firestore rules confirmed |
+| AI chain in production | Verified | 2026-12-02: 9 live meal-plan generations returned `gemini` (3), `groq` (4) and labelled `fallback` (2); recipe generation returned real Gemini responses |
 
-All Phase 4 local verification is complete, and the build was committed (commit `1e232db`), pushed to `main` and verified on the production deployment on 2026-12-02: all routes serve the Phase 4 asset, `/api/health` returns `ok`, `POST /api/meal-plans/generate` returns a validated labelled fallback plan with correct cost/nutrition/warnings, and 400/405/415 error paths behave per contract. The Phase 4 `groceryPrices` Firestore rule was published and signed-in price-override persistence was verified in production on 2026-12-02. During the production check the Gemini API was quota-limited, so both generation endpoints served the designed fallback path; real Gemini production evidence is recorded from the Phase 3 review. Guest-to-account migration with real data remains untested in production (Phase 2 feature, not yet exercised).
+All Phase 4 local verification is complete, and the build was committed (commit `1e232db`), pushed to `main` and verified on the production deployment on 2026-12-02: all routes serve the Phase 4 asset, `/api/health` returns `ok`, `POST /api/meal-plans/generate` returns a validated labelled fallback plan with correct cost/nutrition/warnings, and 400/405/415 error paths behave per contract. The Phase 4 `groceryPrices` Firestore rule was published and signed-in price-override persistence was verified in production on 2026-12-02. During the initial Phase 4 production check the Gemini API was quota-limited, so both generation endpoints served the designed fallback path. A recheck after the Groq rung deployment (2026-12-02) confirmed the full chain live: nine consecutive `POST /api/meal-plans/generate` requests were served by Gemini (`source: "gemini"`), Groq (`source: "groq"`) and the labelled library fallback (`source: "fallback"`) — an AI rung failure (shape rejection, timeout or provider error) still lands on the labelled fallback by design — and `/api/recipes/generate` returned a real Gemini recipe. Guest-to-account migration with real data remains untested in production (Phase 2 feature, not yet exercised).
 
 ---
 

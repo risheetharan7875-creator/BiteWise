@@ -1,6 +1,6 @@
 # BiteWise Test Plan
 
-Status: **Written**. Testing is **Implemented** for the automated suite. As of 2026-12-02, `npm run test` executes 170 Vitest tests across 16 suites and all pass; `npm run typecheck`, `npm run lint` and `npm run build` also pass. Browser E2E and Firebase emulator tests remain planned.  
+Status: **Written**. Testing is **Implemented** for the automated suite. As of 2026-12-02, `npm run test` executes 199 Vitest tests across 17 suites and all pass; `npm run typecheck`, `npm run lint` and `npm run build` also pass. Browser E2E and Firebase emulator tests remain planned.  
 Last reviewed: 2026-12-02  
 Source of truth: [PRD.md](./PRD.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [API_SPEC.md](./API_SPEC.md), [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md), [SECURITY_CHECKLIST.md](./SECURITY_CHECKLIST.md) and [AI_AGENT_RULES.md](./AI_AGENT_RULES.md).
 

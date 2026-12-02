@@ -25,7 +25,7 @@ Scope indicates where a control belongs:
 | Both | Requires code and dashboard configuration. |
 | Process | Manual review, operational procedure or documented decision. |
 
-Security controls for Phases 1–4 are implemented in code and verified. Verification evidence: the Vitest suite (170 passing tests across authentication, guest storage, request validation, allergen safety, nutrition/cost computation, budget arithmetic, grocery consolidation, meal-plan generation, fallback behaviour, token verification and response validation) plus a completed production end-to-end review on 2026-12-02 (sign-in, Gemini generation, fallback path, Firestore persistence with published rules).
+Security controls for Phases 1–4 are implemented in code and verified. Verification evidence: the Vitest suite (199 passing tests across 17 suites covering authentication, guest storage, request validation, allergen safety, nutrition/cost computation, budget arithmetic, grocery consolidation, meal-plan generation, the Groq second rung, fallback behaviour, token verification and response validation) plus a completed production end-to-end review on 2026-12-02 (sign-in, Gemini generation, fallback path, Firestore persistence with published rules).
 
 ---
 
@@ -58,7 +58,7 @@ BiteWise must protect user data, secrets and API access while remaining a free-t
 | Gemini secret configuration | Dashboard | Verified (real Gemini responses in production, 2026-12-02) |
 | Firebase ID token verification | Code | Verified (Vitest crypto tests + production signed-in generation, 2026-12-02) |
 | CORS, request-size and rate-limit controls | Code | Implemented (best-effort, `shared/http.ts`) |
-| Security tests | Code | Verified (170 Vitest tests across 16 suites) |
+| Security tests | Code | Verified (199 Vitest tests across 17 suites) |
 | Production deployment security review | Both | Verified (end-to-end checklist, 2026-12-02) |
 
 ---

@@ -26,7 +26,7 @@ At the time of the Phase 4 implementation:
 
 - **Implemented**: React + Vite + TypeScript application, editorial landing page, Firebase Authentication (email/password + Google), guest mode with versioned localStorage, Firestore service layer, Firestore Security Rules, protected routes, AI recipe generation, seven-day meal planner, Smart Budget Planner, grocery lists with price estimates and purchase tracking, Cook With Me and Vitest tests.
 - **Deployed**: Cloudflare Pages at `https://bitewise-7v0.pages.dev`; Phase 4 build verified live on 2026-12-02 (all routes serve the Phase 4 asset, `/api/health` ok, meal-plan generation and error paths validated; Firestore rules published and price-override persistence confirmed).
-- **Verified locally**: `npm run typecheck`, `npm run lint` (0 errors, 3 warnings), `npm run test` (170 tests across 16 suites) and `npm run build`.
+- **Verified locally**: `npm run typecheck`, `npm run lint` (0 errors, 3 warnings), `npm run test` (199 tests across 17 suites) and `npm run build`.
 - **Not implemented**: Nutrition Tracker, Student Survival Mode, aggregate dashboard and Playwright browser tests.
 - **Firebase configured**: project `bitewise-b88f5`, Firestore in `asia-southeast1`, Email/Password and Google auth enabled.
 - **Firestore rules**: `firestore.rules` is published with all Phase 4 rules; signed-in price-override persistence verified (2026-12-02).
@@ -58,7 +58,7 @@ If a document conflicts with the Master Prompt, the Master Prompt wins. If a doc
 | [SECURITY_CHECKLIST.md](./SECURITY_CHECKLIST.md) | Authentication, secrets, Firestore, API, privacy and launch security controls. | Written; Phases 1–4 controls implemented and largely verified. |
 | [API_SPEC.md](./API_SPEC.md) | REST endpoint contracts, request/response examples, validation and errors. | Written; health, recipe and meal-plan endpoints implemented. |
 | [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md) | Firestore collections, fields, relationships, indexes, rules and migration design. | Written; Phase 4 budget, expense, plan and grocery-price shapes implemented. |
-| [TEST_PLAN.md](./TEST_PLAN.md) | Test strategy, coverage goals, test cases, edge cases and completion criteria. | Written; 170 automated tests implemented; browser E2E planned. |
+| [TEST_PLAN.md](./TEST_PLAN.md) | Test strategy, coverage goals, test cases, edge cases and completion criteria. | Written; 199 automated tests implemented; browser E2E planned. |
 | [DEPLOY_GUIDE.md](./DEPLOY_GUIDE.md) | Local, preview and production environments; Cloudflare/Firebase setup; rollback. | Written; Phases 1–4 deployment implemented. |
 | [Root README](../README.md) | Project introduction, current state, documentation links and setup overview. | Updated. |
 
