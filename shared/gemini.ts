@@ -98,6 +98,8 @@ export function buildPrompt(request: RecipeGenerateRequest): string {
     `The total preparation plus cooking time must be at most ${request.maxCookingMinutes} minutes.`,
     `The recipe must serve exactly ${request.servings} people.`,
     'Quantities must be realistic and use simple units (g, ml, piece, cup, tbsp, tsp).',
+    'Every ingredient must have a specific measurable quantity — never "to taste", "a pinch" or "as needed".',
+    'Use plain supermarket ingredient names an everyday cook would recognise.',
     'Instructions must be numbered steps of 1-3 sentences each, written for a beginner cook.',
   )
   return parts.join(' ')
@@ -325,6 +327,8 @@ export function buildMealPlanPrompt(request: MealPlanGenerateRequest): string {
     `Number days with a zero-based dayIndex: the first day is 0 and the last day is ${request.days - 1}.`,
     `Every day must list exactly ${request.mealsPerDay} meal(s) with slots in this order: ${MEAL_SLOT_ENUM.slice(0, request.mealsPerDay).join(', ')}. Do not add any other slot.`,
     'Use simple units (g, ml, piece, cup, tbsp, tsp) and realistic quantities.',
+    'Every ingredient must have a specific measurable quantity — never "to taste", "a pinch" or "as needed".',
+    'Use plain supermarket ingredient names an everyday cook would recognise.',
     'Recipe instructions must be an array of numbered beginner-friendly steps.',
   )
   return parts.join(' ')

@@ -66,6 +66,7 @@ const RECIPE_SYSTEM_PROMPT = [
   '"instructions" MUST be a JSON ARRAY of separate step strings, for example',
   '["Chop the onion.", "Fry the egg.", "Serve with rice."] — never one long string.',
   'Quantities must be realistic. Units must be simple (g, ml, piece, cup, tbsp, tsp).',
+  'Every ingredient must have a specific measurable quantity — never "to taste", "a pinch" or "as needed".',
 ].join(' ')
 
 /** System prompt describing the exact JSON contract for a meal plan. */
@@ -87,6 +88,7 @@ const MEAL_PLAN_SYSTEM_PROMPT = [
   'Every recipe MUST include ALL fields: recipeName, description, cuisine,',
   'dietTags, ingredients, instructions, preparationTime, cookingTime, servings.',
   'Quantities must be realistic. Units must be simple (g, ml, piece, cup, tbsp, tsp).',
+  'Every ingredient must have a specific measurable quantity — never "to taste", "a pinch" or "as needed".',
 ].join(' ')
 
 /**

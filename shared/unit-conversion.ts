@@ -46,9 +46,22 @@ const VOLUME_UNITS: Record<string, number> = {
   liters: 1000,
 }
 
-const PIECE_UNITS = new Set(['piece', 'pieces', 'pc', 'pcs', 'whole'])
+const PIECE_UNITS = new Set(['piece', 'pieces', 'pc', 'pcs', 'whole', 'unit', 'units', 'each'])
 
-const SPOON_UNITS = new Set(['tbsp', 'tablespoon', 'tablespoons', 'tsp', 'teaspoon', 'teaspoons'])
+const SPOON_UNITS = new Set([
+  'tbsp',
+  'tbsps',
+  'tbs',
+  'tblsp',
+  'tablespoon',
+  'tablespoons',
+  'tsp',
+  'tsps',
+  'teaspoon',
+  'teaspoons',
+])
+/** Units that count as tablespoons (everything else in SPOON_UNITS is a teaspoon). */
+const TABLESPOON_PATTERN = /^(tbsp|tbsps|tbs|tblsp|tablespoon)/
 const CUP_UNITS = new Set(['cup', 'cups'])
 
 /**
@@ -107,7 +120,7 @@ export function convertToGrams(input: QuantityInput): ConvertedQuantity {
   }
 
   if (SPOON_UNITS.has(unit)) {
-    const isTablespoon = unit.startsWith('tbsp') || unit.startsWith('tablespoon')
+    const isTablespoon = TABLESPOON_PATTERN.test(unit)
     const spoonGrams = isTablespoon ? meta.measureGrams.tbsp : meta.measureGrams.tsp
     if (spoonGrams !== undefined) {
       return { meta, grams: quantity * spoonGrams, estimated: false }
@@ -115,10 +128,17 @@ export function convertToGrams(input: QuantityInput): ConvertedQuantity {
     return { meta, grams: meta.defaultGrams, estimated: true }
   }
 
-  // Clove / slice / stalk / sprig and other exotic units.
+  // Clove / slice / stalk / sprig and other exotic units. A plural form
+  // ("cloves", "slices") resolves to the singular measure.
   const special = meta.measureGrams[unit as MeasureUnit]
   if (special !== undefined) {
     return { meta, grams: quantity * special, estimated: false }
+  }
+  if (unit.endsWith('s')) {
+    const singular = meta.measureGrams[unit.slice(0, -1) as MeasureUnit]
+    if (singular !== undefined) {
+      return { meta, grams: quantity * singular, estimated: false }
+    }
   }
 
   return { meta, grams: meta.defaultGrams, estimated: true }

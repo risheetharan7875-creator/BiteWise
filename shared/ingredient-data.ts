@@ -268,7 +268,7 @@ export const INGREDIENTS: IngredientMeta[] = [
     aliases: ['white bread', 'wholemeal bread', 'roti'],
     category: 'grain',
     allergens: ['wheat'],
-    measureGrams: { piece: 28 },
+    measureGrams: { piece: 28, slice: 28 },
     defaultGrams: 56,
     nutritionPer100g: { calories: 265, protein: 9, carbs: 49, fat: 3.2 },
     pricePer100g: 0.8,

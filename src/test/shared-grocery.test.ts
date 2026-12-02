@@ -67,6 +67,19 @@ describe('generateGroceryList', () => {
     expect(list.warnings.join(' ')).toContain('not in the BiteWise price catalogue')
   })
 
+  it('names the unknown items in the catalogue warning so they are identifiable', () => {
+    const list = generateGroceryList([
+      planned('r1', 1, [
+        { name: 'Saffron threads', quantity: 1, unit: 'g' },
+        { name: 'Truffle oil', quantity: 10, unit: 'ml' },
+      ]),
+    ])
+
+    const warning = list.warnings.join(' ')
+    expect(warning).toContain('Saffron threads')
+    expect(warning).toContain('Truffle oil')
+  })
+
   it('merges unknown ingredients only when name and unit match', () => {
     const list = generateGroceryList([
       planned('r1', 1, [{ name: 'Saffron threads', quantity: 1, unit: 'g' }]),

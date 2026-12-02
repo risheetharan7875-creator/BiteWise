@@ -272,8 +272,12 @@ export function generateGroceryList(
   const unknownItemCount = lines.filter((line) => line.unknown).length
 
   if (unknownItemCount > 0) {
+    const unknownNames = lines.filter((line) => line.unknown).map((line) => line.name)
+    const preview = unknownNames.slice(0, 5).join(', ')
+    const suffix =
+      unknownNames.length > 5 ? ` and ${unknownNames.length - 5} more` : ''
     warnings.push(
-      `${unknownItemCount} grocery item(s) are not in the BiteWise price catalogue. Their cost is not included in the estimate.`,
+      `${unknownItemCount} grocery item(s) are not in the BiteWise price catalogue (${preview}${suffix}). Their cost is not included in the estimate.`,
     )
   }
   if (estimatedQuantityCount > 0) {

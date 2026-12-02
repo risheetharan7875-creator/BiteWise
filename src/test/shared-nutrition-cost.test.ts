@@ -22,6 +22,31 @@ describe('unit-conversion', () => {
     expect(convertToGrams({ name: 'garlic', quantity: 3, unit: 'clove' }).grams).toBe(9)
   })
 
+  it('converts plural and alias forms of supported units', () => {
+    expect(convertToGrams({ name: 'egg', quantity: 2, unit: 'pcs' }).grams).toBe(100)
+    expect(convertToGrams({ name: 'egg', quantity: 2, unit: 'each' }).grams).toBe(100)
+    expect(convertToGrams({ name: 'tofu', quantity: 250, unit: 'grams' }).grams).toBe(250)
+    expect(convertToGrams({ name: 'tofu', quantity: 250, unit: 'gram' }).grams).toBe(250)
+  })
+
+  it('converts plural special measures to their singular gram weight', () => {
+    // "cloves" resolves to the garlic clove measure (3 g each).
+    expect(convertToGrams({ name: 'garlic', quantity: 4, unit: 'cloves' })).toEqual({
+      meta: expect.anything(),
+      grams: 12,
+      estimated: false,
+    })
+    // "slices" resolves to the bread slice measure (28 g each).
+    expect(convertToGrams({ name: 'bread', quantity: 2, unit: 'slice' }).grams).toBe(56)
+    expect(convertToGrams({ name: 'bread', quantity: 2, unit: 'slices' }).grams).toBe(56)
+  })
+
+  it('converts tablespoon abbreviations as tablespoons, not teaspoons', () => {
+    expect(convertToGrams({ name: 'soy sauce', quantity: 1, unit: 'tbs' }).grams).toBe(16)
+    expect(convertToGrams({ name: 'soy sauce', quantity: 1, unit: 'tblsp' }).grams).toBe(16)
+    expect(convertToGrams({ name: 'soy sauce', quantity: 2, unit: 'tsps' }).grams).toBe(10)
+  })
+
   it('converts cups via per-ingredient grams', () => {
     expect(convertToGrams({ name: 'white rice', quantity: 1, unit: 'cup' }).grams).toBe(180)
   })

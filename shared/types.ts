@@ -59,6 +59,7 @@ export type MeasureUnit =
   | 'l'
   | 'piece'
   | 'clove'
+  | 'slice'
   | 'cup'
   | 'tbsp'
   | 'tsp'
