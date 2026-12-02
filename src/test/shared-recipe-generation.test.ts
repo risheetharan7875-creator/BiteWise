@@ -221,6 +221,112 @@ describe('generateRecipe — fallback triggers', () => {
   })
 })
 
+const groqEnv = {
+  GEMINI_API_KEY: 'test-key',
+  GEMINI_MODEL_NAME: 'gemini-test-model',
+  GROQ_API_KEY: 'groq-test-key',
+  GROQ_MODEL_NAME: 'groq-test-model',
+}
+
+/** OpenAI-style chat-completions response wrapper. */
+function groqHttpOk(payload: unknown): Response {
+  return new Response(
+    JSON.stringify({
+      choices: [{ message: { role: 'assistant', content: JSON.stringify(payload) } }],
+    }),
+    { status: 200 },
+  )
+}
+
+describe('generateRecipe — Groq second rung', () => {
+  it('uses Groq after a Gemini quota failure and labels the recipe groq', async () => {
+    stubFetch((url: unknown) => {
+      if (String(url).includes('groq.com')) {
+        return Promise.resolve(groqHttpOk(geminiRecipePayload))
+      }
+      return Promise.resolve(new Response('rate limited', { status: 429 }))
+    })
+
+    const outcome = await generateRecipe(baseRequest, groqEnv)
+    const body = outcome.body as { source: string; recipe: { recipeId: string } }
+
+    expect(outcome.status).toBe(200)
+    expect(body.source).toBe('groq')
+    expect(body.recipe.recipeId).toMatch(/^groq-/)
+  })
+
+  it('still succeeds via Groq when Gemini is not configured', async () => {
+    stubFetch((url: unknown) => {
+      if (String(url).includes('groq.com')) {
+        return Promise.resolve(groqHttpOk(geminiRecipePayload))
+      }
+      return Promise.resolve(new Response('unavailable', { status: 500 }))
+    })
+
+    const outcome = await generateRecipe(baseRequest, {
+      GROQ_API_KEY: 'groq-test-key',
+    })
+    const body = outcome.body as { source: string }
+
+    expect(body.source).toBe('groq')
+  })
+
+  it('falls back to the library when both providers fail', async () => {
+    stubFetch(() => Promise.resolve(new Response('rate limited', { status: 429 })))
+
+    const outcome = await generateRecipe(baseRequest, groqEnv)
+    const body = outcome.body as { source: string }
+
+    expect(body.source).toBe('fallback')
+  })
+
+  it('does not call Groq after a Gemini timeout', async () => {
+    const fetchMock = vi.fn(() => {
+      const error = new Error('The operation was aborted')
+      error.name = 'AbortError'
+      return Promise.reject(error)
+    })
+    stubFetch(fetchMock as unknown as typeof fetch)
+
+    const outcome = await generateRecipe(baseRequest, groqEnv)
+    const body = outcome.body as { source: string }
+
+    expect(body.source).toBe('fallback')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const call = fetchMock.mock.calls[0] as unknown as [string]
+    expect(call[0]).toContain('generativelanguage.googleapis.com')
+  })
+
+  it('does not retry Groq when the Gemini recipe fails the safety review', async () => {
+    // Gemini answers with a recipe containing egg; the user is allergic.
+    const fetchMock = vi.fn(() =>
+      Promise.resolve(geminiHttpOk(geminiRecipePayload)),
+    )
+    stubFetch(fetchMock as unknown as typeof fetch)
+
+    const outcome = await generateRecipe(
+      { ...baseRequest, allergies: ['egg'] },
+      groqEnv,
+    )
+    const body = outcome.body as { source: string }
+
+    expect(body.source).toBe('fallback')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('applies the same allergen safety review to Groq recipes', async () => {
+    stubFetch(() => Promise.resolve(groqHttpOk(geminiRecipePayload)))
+
+    const outcome = await generateRecipe(
+      { ...baseRequest, allergies: ['egg'] },
+      groqEnv,
+    )
+    const body = outcome.body as { source: string }
+
+    expect(body.source).toBe('fallback')
+  })
+})
+
 describe('generateRecipe — deterministic allergen safety', () => {
   it('rejects a Gemini recipe that contains a declared allergen', async () => {
     // Recipe contains egg; user is allergic to egg.

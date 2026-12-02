@@ -79,19 +79,21 @@ Use `<PRODUCTION_URL>` only after a real deployment has been verified.
 
 | Configuration item | Type | Location | Status |
 |---|---|---|---|
-| `GEMINI_API_KEY` | Secret | Cloudflare encrypted secret | Not configured |
-| `<GEMINI_MODEL_NAME>` | Backend setting | Cloudflare environment/config | Not configured |
-| `<FIREBASE_PROJECT_ID>` | Public config | Frontend Firebase config | Not configured |
-| `<FIREBASE_WEB_API_KEY_PUBLIC_CONFIG>` | Public config | Frontend Firebase config | Not configured |
-| `<PAGES_PROJECT_NAME>` | Project identifier | Deployment documentation placeholder | Not configured |
-| Firebase authorised domains | Dashboard config | Firebase Console | Not configured |
+| `GEMINI_API_KEY` | Secret | Cloudflare encrypted secret | Configured |
+| `<GEMINI_MODEL_NAME>` | Backend setting | Cloudflare environment/config | Configured (`gemini-3.5-flash-lite`) |
+| `GROQ_API_KEY` | Secret | Cloudflare encrypted secret | Configured |
+| `<GROQ_MODEL_NAME>` | Backend setting | Cloudflare environment/config | Optional (default `openai/gpt-oss-20b`) |
+| `<FIREBASE_PROJECT_ID>` | Public config | Frontend Firebase config | Configured |
+| `<FIREBASE_WEB_API_KEY_PUBLIC_CONFIG>` | Public config | Frontend Firebase config | Configured |
+| `<PAGES_PROJECT_NAME>` | Project identifier | Deployment documentation placeholder | `bitewise` |
+| Firebase authorised domains | Dashboard config | Firebase Console | Configured |
 
 Rules:
 
-- `GEMINI_API_KEY` must never appear in frontend code, `VITE_` variables, Git history, localStorage or logs.
+- `GEMINI_API_KEY` and `GROQ_API_KEY` must never appear in frontend code, `VITE_` variables, Git history, localStorage or logs.
 - Firebase web config is public by design; protection comes from Firestore Security Rules.
 - Firebase service account credentials are not used in this architecture and must not be created or exposed for the API.
-- Model name must be configurable because free AI model availability can change.
+- Model names must be configurable because free AI model availability can change.
 
 ---
 
@@ -342,14 +344,17 @@ Timeouts are implemented for the recipe generation endpoint; other endpoints rem
 
 | Operation | Timeout | Status |
 |---|---:|---|
-| Recipe generation | 12 seconds | **Implemented** (`AbortController` in `shared/gemini.ts`) |
-| Meal-plan generation | 15 seconds | Proposed |
+| Recipe generation (Gemini) | 12 seconds | **Implemented** (`AbortController` in `shared/gemini.ts`) |
+| Recipe generation (Groq) | 12 seconds | **Implemented** (`AbortController` in `shared/groq.ts`) |
+| Meal-plan generation (Gemini) | 12 seconds | **Implemented** (`AbortController` in `shared/gemini.ts`) |
+| Meal-plan generation (Groq) | 12 seconds | **Implemented** (`AbortController` in `shared/groq.ts`) |
 | Substitution suggestion | 8 seconds | Proposed |
 | Cooking-step generation | 10 seconds | Proposed |
 
 Rules:
 
-- Every Gemini call must have an explicit timeout.
+- Every AI call (Gemini and Groq) must have an explicit timeout.
+- The Groq second rung is attempted only when Gemini fails with a retryable failure (quota `429`, HTTP 5xx, misconfiguration, network error, invalid JSON or schema rejection). A Gemini timeout does **not** trigger Groq, so a single request can never wait two full AI timeouts; it falls straight to the labelled library fallback.
 - On timeout, attempt deterministic fallback where applicable.
 - If fallback succeeds, return `200` with the correct source label (plus a timeout hint warning).
 - If fallback cannot satisfy the request, return `422 ALLERGEN_CONFLICT` (the implemented no-safe-recipe path; the `504 AI_TIMEOUT` case cannot arise because the fallback library is local and never times out).
@@ -358,15 +363,22 @@ Rules:
 
 ---
 
-## 14. Gemini fallback behaviour
+## 14. AI fallback behaviour
 
-Fallback recipes and plans are returned when Gemini cannot safely satisfy the request. This behaviour is **implemented** for `/api/recipes/generate` and covered by tests.
+The AI chain is **Gemini (primary) → Groq (secondary) → BiteWise library fallback**. Recipes and plans are returned from the library only when neither provider can safely satisfy the request. This behaviour is **implemented** for `/api/recipes/generate` and `/api/meal-plans/generate` and covered by tests.
+
+### Groq second rung
+
+- Groq is called only after a retryable Gemini failure: quota `429`, HTTP 5xx, `not-configured`, network error, invalid JSON or schema rejection.
+- A Gemini **timeout** does not trigger Groq (a request must never wait two full AI timeouts); it falls directly to the library fallback.
+- A Gemini response that fails the deterministic safety review (allergen/diet conflict, wrong day/slot shape, time violation) does **not** trigger Groq either — the AI answered, just unsafely.
+- Groq output is parsed into the same Zod schemas and passes the same safety review, nutrition/cost recomputation and labelling as Gemini output (`source: "groq"`).
 
 ### Fallback triggers
 
 All of these are implemented triggers (each has a Vitest case in `src/test/shared-recipe-generation.test.ts`):
 
-- Gemini HTTP 429 or quota exhaustion.
+- Gemini HTTP 429 or quota exhaustion (and Groq unavailable or also failing).
 - Gemini HTTP 5xx.
 - Network failure.
 - Request timeout (12 s AbortController).
@@ -374,7 +386,7 @@ All of these are implemented triggers (each has a Vitest case in `src/test/share
 - Valid JSON that fails the required schema.
 - Deterministic allergen validation failure.
 - Missing required recipe or meal fields after generation.
-- `GEMINI_API_KEY` not configured in the environment.
+- `GEMINI_API_KEY` and `GROQ_API_KEY` not configured in the environment.
 - Recipe exceeds the requested cooking time.
 - Gemini returns a different serving count (quantities are scaled instead of failing).
 
@@ -543,7 +555,7 @@ Minimal or no explicit limit. This endpoint must not call Gemini or Firebase.
 
 ### Purpose
 
-Generate a structured recipe from available ingredients and preferences using Gemini or a labelled fallback recipe.
+Generate a structured recipe from available ingredients and preferences using the AI chain (Gemini primary, Groq secondary) or a labelled fallback recipe.
 
 ### HTTP method and route
 
@@ -702,7 +714,7 @@ Gemini quota errors (429/5xx), timeouts, invalid JSON, schema violations and fai
 
 ### Relevant business rules
 
-- `source` must be exactly `gemini` or `fallback`.
+- `source` must be exactly `gemini`, `groq` or `fallback`.
 - Nutrition is calculated from reference data, never accepted from Gemini.
 - Cost is calculated from catalogue estimates, never accepted from Gemini.
 - Known allergens are filtered deterministically.
@@ -719,7 +731,7 @@ Gemini quota errors (429/5xx), timeouts, invalid JSON, schema violations and fai
 
 ### Purpose
 
-Generate a structured seven-day meal-plan suggestion using Gemini or a budget-aware fallback recipe plan. Gemini plans are reviewed deterministically before use; nutrition, cost, allergens and per-day totals are always recomputed by application code.
+Generate a structured seven-day meal-plan suggestion using the AI chain (Gemini primary, Groq secondary) or a budget-aware fallback recipe plan. AI plans are reviewed deterministically before use; nutrition, cost, allergens and per-day totals are always recomputed by application code.
 
 ### HTTP method and route
 
@@ -901,8 +913,8 @@ The production response contains seven day objects and a recipe pool. This examp
 - The client validates the success payload with Zod and writes the plan to guest storage or Firestore only after user confirmation.
 - Planned meals must never create food logs.
 - Cost and nutrition are calculated by application code from reference data, never accepted from Gemini.
-- Source must be explicit: `gemini` or `fallback`.
-- Gemini plans are reviewed deterministically; a plan failing allergen, diet or day/slot shape checks is rejected and replaced by the fallback.
+- Source must be explicit: `gemini`, `groq` or `fallback`.
+- AI plans are reviewed deterministically; a plan failing allergen, diet or day/slot shape checks is rejected and replaced by the fallback.
 - Fallback plans assemble suitable recipes from the built-in dataset, preferring a plan within the requested budget and otherwise the cheapest safe plan found.
 - Serving changes recalculate quantities and estimates through shared logic.
 - Incompatible units are never summed together in derived grocery lists.

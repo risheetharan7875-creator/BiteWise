@@ -147,7 +147,7 @@ Firestore does **not** automatically cascade-delete subcollections. Deleting `us
 | `id` / `*Id` | Document identifier; must equal the document ID when stored inside a document |
 | `createdAt` | Creation timestamp |
 | `updatedAt` | Last modification timestamp |
-| `source` | Origin of generated content: `gemini`, `fallback`, `manual`, `catalogue` or `user` |
+| `source` | Origin of generated content: `gemini`, `groq`, `fallback`, `manual`, `catalogue` or `user` |
 | `basis` | Calculation basis such as `reference-data`, `estimated` or `actual` |
 | `currency` | ISO 4217 currency code |
 | `country` | ISO 3166-1 alpha-2 country code |
@@ -355,7 +355,7 @@ Path: `users/{uid}/recipes/{recipeId}`
 | `servings` | number | Yes | Integer 1–12 |
 | `prepTimeMinutes` | number | Yes | API `preparationTime` |
 | `cookTimeMinutes` | number | Yes | API `cookingTime` |
-| `source` | string | Yes | `gemini`, `fallback` or `manual` |
+| `source` | string | Yes | `gemini`, `groq`, `fallback` or `manual` |
 | `estimatedCost` | number | Yes | Total MYR (API `estimatedCost.total`) |
 | `calories` | number | Yes | Per serving (API `nutritionPerServing.calories`) |
 | `protein` | number | Yes | Per serving, grams |

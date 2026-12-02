@@ -43,7 +43,7 @@ It has:
 - Three supporting features: Student Survival Mode, Cook With Me and Complete Progress Dashboard.
 - Guest mode using localStorage.
 - Registered-user mode using Firebase Authentication and Firestore.
-- Gemini AI through Cloudflare Pages Functions.
+- Gemini AI through Cloudflare Pages Functions, with Groq as a secondary provider and the BiteWise library as the final fallback.
 - Built-in fallback recipes when AI is unavailable.
 - Deterministic cost, nutrition, grocery and dashboard calculations.
 
@@ -69,8 +69,8 @@ The agent must use the confirmed stack unless the user explicitly approves a cha
 | Authentication | Firebase Authentication: email/password and Google |
 | Database | Cloud Firestore with Security Rules |
 | Backend | Cloudflare Pages Functions with TypeScript |
-| AI | Gemini API through Google AI Studio |
-| Secret storage | Cloudflare secret `GEMINI_API_KEY` |
+| AI | Gemini API through Google AI Studio, Groq API as secondary rung |
+| Secret storage | Cloudflare secrets `GEMINI_API_KEY` and `GROQ_API_KEY` |
 | Hosting | Cloudflare Pages, free `pages.dev` domain |
 | Source control | GitHub |
 | Nutrition data | MyFCD and USDA FoodData Central where useful |
@@ -101,11 +101,12 @@ Mandatory architecture rules:
 - Guest data must use `bitewise_guest_v1` localStorage.
 - Registered-user data must live under `users/{uid}` in Firestore.
 - Public catalogues must be read-only to normal users.
-- Gemini key must stay on Cloudflare as `GEMINI_API_KEY`.
-- Gemini must not calculate nutrition, cost or allergy safety.
+- Gemini key must stay on Cloudflare as `GEMINI_API_KEY`; Groq key as `GROQ_API_KEY`.
+- AI providers must not calculate nutrition, cost or allergy safety.
 - Budget, nutrition, cost, timers, meal completion and dashboard aggregation must be application logic.
 - Fallback recipes must be labelled `source: "fallback"`.
 - Gemini recipes must be labelled `source: "gemini"`.
+- Groq recipes must be labelled `source: "groq"`.
 - Shared pure logic must live in `shared/lib` where practical.
 - The dashboard must aggregate existing data and not keep duplicate records.
 - Planned meals must never automatically become consumed food logs.
@@ -274,7 +275,7 @@ The agent must never:
 ## 13. Security rules
 
 - Never place secrets in frontend code, Vite variables, GitHub or localStorage.
-- Keep `GEMINI_API_KEY` only as a Cloudflare secret.
+- Keep `GEMINI_API_KEY` and `GROQ_API_KEY` only as Cloudflare secrets.
 - Validate all external inputs.
 - Do not trust client-side validation alone.
 - Do not rely on hidden UI for security.

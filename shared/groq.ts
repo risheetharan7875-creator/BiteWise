@@ -1,0 +1,281 @@
+/**
+ * Groq API client for Cloudflare Pages Functions — the secondary AI rung.
+ *
+ * The chain is Gemini (primary) → Groq (secondary) → BiteWise library
+ * fallback. The API key lives ONLY in the Cloudflare secret GROQ_API_KEY
+ * and is never exposed to the frontend. This module is imported exclusively
+ * by the Functions layer and by tests with an injected fetch, mirroring
+ * `gemini.ts`.
+ *
+ * Groq exposes an OpenAI-compatible Chat Completions API. Responses are
+ * parsed into the same Zod schemas used for Gemini output, so the safety
+ * review and app-owned nutrition/cost/allergen computation apply unchanged.
+ */
+
+import {
+  buildMealPlanPrompt,
+  buildPrompt,
+  geminiMealPlanSchema,
+  geminiRecipeSchema,
+  type GeminiFailureReason,
+  type GeminiMealPlan,
+  type GeminiRecipe,
+} from './gemini'
+import type {
+  MealPlanGenerateRequest,
+  RecipeGenerateRequest,
+} from './types'
+
+export interface GroqEnv {
+  GROQ_API_KEY?: string
+  GROQ_MODEL_NAME?: string
+}
+
+/**
+ * Free-tier-friendly default: `openai/gpt-oss-20b` is a production Groq
+ * model (30 requests/min, 1,000 requests/day on the free tier), fast and
+ * token-cheap — well suited to structured recipe/meal-plan generation.
+ */
+export const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-20b'
+const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions'
+export const GROQ_TIMEOUT_MS = 12_000
+
+export type GroqFailureReason = GeminiFailureReason
+export type GroqResult = { ok: boolean; recipe?: GeminiRecipe; failureReason?: GroqFailureReason }
+export type GroqMealPlanResult = {
+  ok: boolean
+  plan?: GeminiMealPlan
+  failureReason?: GroqFailureReason
+}
+
+/** System prompt describing the exact JSON contract for a single recipe. */
+const RECIPE_SYSTEM_PROMPT = [
+  'You are a home-cooking assistant for an app that generates affordable recipes.',
+  'Reply with ONLY a single JSON object and nothing else — no markdown fences, no explanation.',
+  'The JSON object must have exactly this shape:',
+  '{"recipeName": string, "description": string, "cuisine": string,',
+  '"dietTags": string[], "ingredients": [{"name": string, "quantity": number, "unit": string}],',
+  '"instructions": string[], "preparationTime": integer minutes,',
+  '"cookingTime": integer minutes, "servings": integer}.',
+  'Quantities must be realistic. Units must be simple (g, ml, piece, cup, tbsp, tsp).',
+].join(' ')
+
+/** System prompt describing the exact JSON contract for a meal plan. */
+const MEAL_PLAN_SYSTEM_PROMPT = [
+  'You are a meal-planning assistant for an app that generates affordable weekly plans.',
+  'Reply with ONLY a single JSON object and nothing else — no markdown fences, no explanation.',
+  'The JSON object must have exactly this shape:',
+  '{"planName": string, "recipes": [recipe objects], "days": [{"dayIndex": integer,',
+  '"meals": [{"slot": "breakfast"|"lunch"|"dinner"|"snack", "recipeIndex": integer,',
+  '"servings": integer}]}]}.',
+  'Each recipe object has the shape {"recipeName", "description", "cuisine", "dietTags",',
+  '"ingredients": [{"name", "quantity", "unit"}], "instructions", "preparationTime",',
+  '"cookingTime", "servings"}. recipeIndex refers to the zero-based index in "recipes".',
+  'Quantities must be realistic. Units must be simple (g, ml, piece, cup, tbsp, tsp).',
+].join(' ')
+
+/**
+ * Call Groq chat completions with JSON mode for a single recipe.
+ * `fetchImpl` is injected so tests never hit the network.
+ */
+export async function generateRecipeWithGroq(
+  request: RecipeGenerateRequest,
+  env: GroqEnv,
+  fetchImpl: typeof fetch = fetch,
+): Promise<GroqResult> {
+  const apiKey = env.GROQ_API_KEY
+  if (!apiKey || apiKey.trim() === '') {
+    return { ok: false, failureReason: 'not-configured' }
+  }
+
+  const model = env.GROQ_MODEL_NAME?.trim() || DEFAULT_GROQ_MODEL
+
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), GROQ_TIMEOUT_MS)
+
+  let response: Response
+  try {
+    response = await fetchImpl(GROQ_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: 'system', content: RECIPE_SYSTEM_PROMPT },
+          { role: 'user', content: `${buildPrompt(request)} Reply with only the JSON object.` },
+        ],
+        temperature: 0.7,
+        response_format: { type: 'json_object' },
+        reasoning_effort: 'low',
+      }),
+      signal: controller.signal,
+    })
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      return { ok: false, failureReason: 'timeout' }
+    }
+    return { ok: false, failureReason: 'network-error' }
+  } finally {
+    clearTimeout(timeout)
+  }
+
+  const text = await extractText(response)
+  if (text === null) {
+    return { ok: false, failureReason: mapStatusToFailure(response.status) }
+  }
+
+  const recipe = parseRecipeText(text)
+  return recipe
+}
+
+/**
+ * Call Groq chat completions with JSON mode for a meal plan.
+ * Injected fetch keeps tests offline.
+ */
+export async function generateMealPlanWithGroq(
+  request: MealPlanGenerateRequest,
+  env: GroqEnv,
+  fetchImpl: typeof fetch = fetch,
+): Promise<GroqMealPlanResult> {
+  const apiKey = env.GROQ_API_KEY
+  if (!apiKey || apiKey.trim() === '') {
+    return { ok: false, failureReason: 'not-configured' }
+  }
+
+  const model = env.GROQ_MODEL_NAME?.trim() || DEFAULT_GROQ_MODEL
+
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), GROQ_TIMEOUT_MS)
+
+  let response: Response
+  try {
+    response = await fetchImpl(GROQ_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: 'system', content: MEAL_PLAN_SYSTEM_PROMPT },
+          {
+            role: 'user',
+            content: `${buildMealPlanPrompt(request)} Reply with only the JSON object.`,
+          },
+        ],
+        temperature: 0.6,
+        response_format: { type: 'json_object' },
+        reasoning_effort: 'low',
+      }),
+      signal: controller.signal,
+    })
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      return { ok: false, failureReason: 'timeout' }
+    }
+    return { ok: false, failureReason: 'network-error' }
+  } finally {
+    clearTimeout(timeout)
+  }
+
+  const text = await extractText(response)
+  if (text === null) {
+    return { ok: false, failureReason: mapStatusToFailure(response.status) }
+  }
+
+  const plan = parseMealPlanText(text)
+  return plan
+}
+
+/** Read the assistant message content out of a chat completions body. */
+async function extractText(response: Response): Promise<string | null> {
+  if (response.status === 429) {
+    return null
+  }
+  if (response.status >= 500) {
+    return null
+  }
+  if (!response.ok) {
+    // 4xx other than 429: bad request/model — treat as invalid response.
+    return null
+  }
+
+  let payload: unknown
+  try {
+    payload = await response.json()
+  } catch {
+    return null
+  }
+
+  if (typeof payload !== 'object' || payload === null) {
+    return null
+  }
+  const choices = (payload as { choices?: unknown }).choices
+  if (!Array.isArray(choices) || choices.length === 0) {
+    return null
+  }
+  const message = (choices[0] as { message?: unknown }).message
+  if (typeof message !== 'object' || message === null) {
+    return null
+  }
+  const content = (message as { content?: unknown }).content
+  if (typeof content !== 'string' || content.trim() === '') {
+    return null
+  }
+  return content
+}
+
+/** Map a non-OK Groq status to the shared failure-reason vocabulary. */
+function mapStatusToFailure(status: number): GroqFailureReason {
+  if (status === 429) {
+    return 'http-429'
+  }
+  if (status >= 500) {
+    return 'http-5xx'
+  }
+  return 'invalid-json'
+}
+
+/** Strip markdown fences some models add despite JSON mode, then parse. */
+function stripFences(text: string): string {
+  const trimmed = text.trim()
+  if (trimmed.startsWith('```')) {
+    const withoutFirst = trimmed.replace(/^```(?:json)?\s*/i, '')
+    return withoutFirst.replace(/```\s*$/, '')
+  }
+  return trimmed
+}
+
+function parseRecipeText(text: string): GroqResult {
+  let parsedJson: unknown
+  try {
+    parsedJson = JSON.parse(stripFences(text))
+  } catch {
+    return { ok: false, failureReason: 'invalid-json' }
+  }
+
+  const recipe = geminiRecipeSchema.safeParse(parsedJson)
+  if (!recipe.success) {
+    return { ok: false, failureReason: 'schema-rejected' }
+  }
+  return { ok: true, recipe: recipe.data }
+}
+
+function parseMealPlanText(text: string): GroqMealPlanResult {
+  let parsedJson: unknown
+  try {
+    parsedJson = JSON.parse(stripFences(text))
+  } catch {
+    return { ok: false, failureReason: 'invalid-json' }
+  }
+
+  const plan = geminiMealPlanSchema.safeParse(parsedJson)
+  if (!plan.success) {
+    return { ok: false, failureReason: 'schema-rejected' }
+  }
+  return { ok: true, plan: plan.data }
+}

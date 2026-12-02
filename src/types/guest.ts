@@ -23,7 +23,7 @@ export interface GuestRecipe {
   servings: number
   prepTimeMinutes: number
   cookTimeMinutes: number
-  source: 'gemini' | 'fallback' | 'manual'
+  source: 'gemini' | 'groq' | 'fallback' | 'manual'
   estimatedCost: number
   calories: number
   protein: number

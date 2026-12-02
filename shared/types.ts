@@ -144,7 +144,7 @@ export interface GeneratedRecipe {
 }
 
 /** Where the recipe came from. Never misrepresent fallback as AI-generated. */
-export type RecipeSource = 'gemini' | 'fallback'
+export type RecipeSource = 'gemini' | 'groq' | 'fallback'
 
 /** Success response of POST /api/recipes/generate. */
 export interface RecipeGenerateSuccess {

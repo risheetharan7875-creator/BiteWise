@@ -1,9 +1,14 @@
 /**
  * Weekly meal-plan generation orchestration.
  *
- * Flow: validate → Gemini recipe pool + assignments → app-owned safety review
- * → app-owned nutrition/cost/allergen computation → deterministic library
- * fallback when Gemini is unavailable or produces an unsafe plan.
+ * Flow: validate → Gemini recipe pool + assignments → Groq (secondary rung)
+ * → app-owned safety review → app-owned nutrition/cost/allergen computation
+ * → deterministic library fallback when both AI rungs are unavailable or
+ * produce an unsafe plan.
+ *
+ * The Groq rung is tried only when Gemini fails with a retryable failure
+ * (quota, server error, misconfiguration, bad output) — never after a
+ * Gemini timeout, so a single request can never wait two full AI timeouts.
  *
  * Pure and dependency-injected so the whole pipeline is testable in Vitest.
  */
@@ -17,8 +22,10 @@ import {
 import {
   generateMealPlanWithGemini,
   type GeminiEnv,
+  type GeminiFailureReason,
   type GeminiMealPlan,
 } from './gemini'
+import { generateMealPlanWithGroq, type GroqEnv } from './groq'
 import { isIngredientDietCompatible } from './grocery'
 import { findIngredientMeta } from './ingredient-data'
 import { assembleRecipe } from './recipe-generation'
@@ -51,12 +58,26 @@ const GEMINI_FALLBACK_WARNING =
   'The AI meal planner was unavailable, so a BiteWise library plan was used instead.'
 
 /**
+ * Failure reasons that trigger the Groq second rung. A Gemini timeout is
+ * deliberately excluded: retrying after a full timeout could double the
+ * user-facing latency. Safety-review rejections also do not retry.
+ */
+const GROQ_RETRYABLE_FAILURES: ReadonlyArray<GeminiFailureReason> = [
+  'not-configured',
+  'http-429',
+  'http-5xx',
+  'network-error',
+  'invalid-json',
+  'schema-rejected',
+]
+
+/**
  * Generate a complete meal plan. Always returns a full API response body and
  * the HTTP status it should be sent with.
  */
 export async function generateMealPlan(
   request: MealPlanGenerateRequest,
-  env: GeminiEnv,
+  env: GeminiEnv & GroqEnv,
   deps: GenerateDeps = {},
 ): Promise<MealPlanGenerationOutcome> {
   const now = deps.now ?? (() => new Date())
@@ -75,6 +96,21 @@ export async function generateMealPlan(
         'gemini',
         now,
       )
+    }
+  } else if (
+    gemini.failureReason &&
+    GROQ_RETRYABLE_FAILURES.includes(gemini.failureReason)
+  ) {
+    const groq = await generateMealPlanWithGroq(request, env, fetchImpl)
+    if (groq.ok && groq.plan) {
+      const review = reviewGeminiMealPlan(groq.plan, request)
+      if (review.passed) {
+        return successResponse(
+          buildPlanFromGemini(groq.plan, request, planId, seed),
+          'groq',
+          now,
+        )
+      }
     }
   }
 
@@ -406,7 +442,7 @@ export function ingredientsRespectDiet(
 
 function successResponse(
   plan: GeneratedMealPlan,
-  source: 'gemini' | 'fallback',
+  source: 'gemini' | 'groq' | 'fallback',
   now: () => Date,
 ): MealPlanGenerationOutcome {
   return {

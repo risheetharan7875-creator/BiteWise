@@ -100,7 +100,7 @@ flowchart LR
 | Runtime | Cloudflare Pages Functions | Confirmed |
 | Language | TypeScript | Confirmed |
 | Location | Root-level `/functions` directory | Confirmed |
-| Secret | `GEMINI_API_KEY` as Cloudflare encrypted secret | Confirmed |
+| Secret | `GEMINI_API_KEY` and `GROQ_API_KEY` as Cloudflare encrypted secrets | Confirmed |
 | Model configuration | Backend environment setting | Confirmed |
 | Firebase Cloud Functions | Not used | Confirmed |
 | Firebase App Hosting | Not used | Confirmed |
@@ -798,6 +798,7 @@ flowchart LR
     CF --> FN[functions directory Pages Functions]
     CF --> DOMAIN[free pages.dev domain]
     SECRET[Cloudflare GEMINI_API_KEY secret] --> FN
+    SECRET2[Cloudflare GROQ_API_KEY secret] --> FN
     CONFIG[GEMINI_MODEL_NAME config] --> FN
     FA[Firebase Auth domains] --> DOMAIN
     FS[Firestore rules and indexes] --> DOMAIN
@@ -809,7 +810,7 @@ Deployment requirements:
 - Output directory `dist`.
 - Root-level `/functions`.
 - `public/_redirects` for SPA route refresh.
-- Cloudflare secret `GEMINI_API_KEY`.
+- Cloudflare secrets `GEMINI_API_KEY` and `GROQ_API_KEY`.
 - Firebase authorised domains for local, preview and production.
 - Published Firestore rules and indexes.
 
@@ -982,7 +983,7 @@ Return a safe error such as `FALLBACK_UNAVAILABLE` or `ALLERGEN_CONFLICT`. Do no
 
 ### ADR-006 — Keep Gemini key as Cloudflare secret
 
-- **Decision:** Store `GEMINI_API_KEY` only as an encrypted Cloudflare secret.
+- **Decision:** Store `GEMINI_API_KEY` and `GROQ_API_KEY` only as encrypted Cloudflare secrets.
 - **Rationale:** Prevents key exposure in GitHub, frontend bundles and localStorage.
 - **Alternatives rejected:** Vite environment variable, frontend constant, repository secret file.
 - **Consequences:** Local AI testing requires configured Cloudflare/local secret handling.

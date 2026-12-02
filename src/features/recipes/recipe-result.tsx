@@ -60,10 +60,10 @@ export function RecipeResult({
               {recipe.description}
             </p>
           </div>
-          {source === 'gemini' ? (
+          {source === 'gemini' || source === 'groq' ? (
             <Badge variant="info" className="gap-1">
               <Sparkles className="size-3" aria-hidden="true" />
-              Generated with Gemini
+              Generated with {source === 'groq' ? 'Groq' : 'Gemini'}
             </Badge>
           ) : (
             <Badge variant="secondary" className="gap-1">

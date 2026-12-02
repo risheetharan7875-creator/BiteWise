@@ -53,10 +53,10 @@ export function SavedRecipesList({
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-h4 font-semibold text-ink">{recipe.title}</h3>
-                    {recipe.source === 'gemini' ? (
+                    {recipe.source === 'gemini' || recipe.source === 'groq' ? (
                       <Badge variant="info" className="gap-1">
                         <Sparkles className="size-3" aria-hidden="true" />
-                        Gemini
+                        {recipe.source === 'groq' ? 'Groq' : 'Gemini'}
                       </Badge>
                     ) : (
                       <Badge variant="secondary" className="gap-1">

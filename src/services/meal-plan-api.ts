@@ -118,7 +118,7 @@ const responseSchema = z.object({
     ),
     warnings: z.array(z.string()),
   }),
-  source: z.enum(['gemini', 'fallback']),
+  source: z.enum(['gemini', 'groq', 'fallback']),
   generatedAt: z.string().min(1),
 })
 

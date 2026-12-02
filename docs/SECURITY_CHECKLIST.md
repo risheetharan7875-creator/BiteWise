@@ -329,7 +329,7 @@ These tests must be executed with the Firebase emulator or a dedicated test proj
 
 ---
 
-## 13. Gemini API key management
+## 13. AI provider key management
 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
@@ -341,8 +341,14 @@ These tests must be executed with the Firebase emulator or a dedicated test proj
 | GEM-06 | Use a configurable model name such as `<GEMINI_MODEL_NAME>`. | Dashboard | Implemented (`GEMINI_MODEL_NAME` optional, default `gemini-3.5-flash-lite` — free tier ~500 requests/day) |
 | GEM-07 | Rotate the key if exposure is suspected. | Process | Not started (contingency) |
 | GEM-08 | Verify absence from the production frontend bundle. | Code | Implemented (verified: no `VITE_` Gemini variables; Gemini code not importable from `src/`) |
+| GRQ-01 | Store `GROQ_API_KEY` only as a Cloudflare encrypted secret. | Dashboard | Implemented (second-rung Groq responses verified in tests) |
+| GRQ-02 | Never use a `VITE_` variable for the Groq key. | Code | Implemented (key only read via `env` in the Function) |
+| GRQ-03 | Never commit the Groq key to GitHub. | Process | Implemented (`.dev.vars` git-ignored; only placeholders committed) |
+| GRQ-04 | Never store the Groq key in localStorage, Firestore or logs. | Code | Implemented (key never leaves the Function runtime) |
+| GRQ-05 | Use a configurable model name such as `<GROQ_MODEL_NAME>`. | Dashboard | Implemented (optional, default `openai/gpt-oss-20b`) |
+| GRQ-06 | Verify absence from the production frontend bundle. | Code | Implemented (Groq code not importable from `src/`) |
 
-The public Firebase web configuration is not the Gemini key and must not be confused with secret storage.
+The public Firebase web configuration is not an AI provider key and must not be confused with secret storage.
 
 ---
 
@@ -350,14 +356,14 @@ The public Firebase web configuration is not the Gemini key and must not be conf
 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
-| CF-SEC-01 | Create `GEMINI_API_KEY` through Cloudflare secret configuration. | Dashboard | Implemented |
+| CF-SEC-01 | Create `GEMINI_API_KEY` and `GROQ_API_KEY` through Cloudflare secret configuration. | Dashboard | Implemented |
 | CF-SEC-02 | Configure backend-only environment settings, including the model name. | Dashboard | Implemented |
 | CF-SEC-03 | Do not inline secret values in `wrangler.toml` or source files. | Code | Implemented (no wrangler config in repository) |
 | CF-SEC-04 | Confirm secrets are available to Pages Functions without printing them. | Dashboard | Implemented (fallback path works when key missing) |
 | CF-SEC-05 | Confirm preview and production use intended configuration values. | Dashboard | In progress |
 | CF-SEC-06 | Restrict access to Cloudflare project settings to authorised maintainers. | Dashboard | Implemented (single-maintainer account) |
 
-Do not record real secret values in documentation. Only the secret name `GEMINI_API_KEY` may appear.
+Do not record real secret values in documentation. Only the secret names `GEMINI_API_KEY` and `GROQ_API_KEY` may appear.
 
 ---
 
@@ -366,7 +372,9 @@ Do not record real secret values in documentation. Only the secret name `GEMINI_
 | Variable/config | Sensitivity | Expected location | Status |
 |---|---|---|---|
 | `GEMINI_API_KEY` | Secret | Cloudflare encrypted secret | Implemented |
+| `GROQ_API_KEY` | Secret | Cloudflare encrypted secret | Implemented |
 | `<GEMINI_MODEL_NAME>` | Configuration | Cloudflare backend environment | Implemented |
+| `<GROQ_MODEL_NAME>` | Configuration | Cloudflare backend environment (optional) | Implemented |
 | `<FIREBASE_PROJECT_ID>` | Public config | Frontend Firebase config (Function default `bitewise-b88f5`, env override) | Implemented |
 | `<FIREBASE_WEB_API_KEY_PUBLIC_CONFIG>` | Public config | Frontend Firebase config | Implemented |
 | `<PAGES_PROJECT_NAME>` | Configuration | Deployment documentation placeholder | Implemented (`bitewise`) |

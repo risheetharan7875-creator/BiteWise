@@ -106,7 +106,7 @@ export default function MealPlannerPage() {
   const [activeCell, setActiveCell] = useState<ActiveCell | null>(null)
   const [generating, setGenerating] = useState(false)
   const [seed, setSeed] = useState(0)
-  const [lastSource, setLastSource] = useState<'gemini' | 'fallback' | null>(null)
+  const [lastSource, setLastSource] = useState<'gemini' | 'groq' | 'fallback' | null>(null)
 
   const refresh = useCallback(async () => {
     setLoading(true)
@@ -462,9 +462,12 @@ export default function MealPlannerPage() {
           {recipes.length} saved recipe(s) available
         </Badge>
         {lastSource ? (
-          <Badge variant={lastSource === 'gemini' ? 'success' : 'warning'}>
+          <Badge variant={lastSource === 'fallback' ? 'warning' : 'success'}>
             <Sparkles aria-hidden="true" />
-            Last generated: {lastSource === 'gemini' ? 'AI-assisted' : 'BiteWise library fallback'}
+            Last generated:{' '}
+            {lastSource === 'fallback'
+              ? 'BiteWise library fallback'
+              : `AI-assisted (${lastSource === 'groq' ? 'Groq' : 'Gemini'})`}
           </Badge>
         ) : null}
       </div>

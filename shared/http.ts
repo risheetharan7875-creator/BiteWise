@@ -10,6 +10,8 @@ export const MAX_BODY_BYTES = 16 * 1024
 export interface RouteEnv {
   GEMINI_API_KEY?: string
   GEMINI_MODEL_NAME?: string
+  GROQ_API_KEY?: string
+  GROQ_MODEL_NAME?: string
   FIREBASE_PROJECT_ID?: string
 }
 

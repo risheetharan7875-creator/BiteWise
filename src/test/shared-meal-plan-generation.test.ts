@@ -159,6 +159,82 @@ describe('generateMealPlan — deterministic safety review', () => {
   })
 })
 
+const groqEnv = {
+  GEMINI_API_KEY: 'test-key',
+  GEMINI_MODEL_NAME: 'gemini-test-model',
+  GROQ_API_KEY: 'groq-test-key',
+  GROQ_MODEL_NAME: 'groq-test-model',
+}
+
+/** OpenAI-style chat-completions response wrapper. */
+function groqHttpOk(payload: unknown): Response {
+  return new Response(
+    JSON.stringify({
+      choices: [{ message: { role: 'assistant', content: JSON.stringify(payload) } }],
+    }),
+    { status: 200 },
+  )
+}
+
+describe('generateMealPlan — Groq second rung', () => {
+  it('uses Groq after a Gemini quota failure and labels the plan groq', async () => {
+    const outcome = await generateMealPlan(baseRequest, groqEnv, {
+      fetchImpl: (url: unknown) => {
+        if (String(url).includes('groq.com')) {
+          return Promise.resolve(groqHttpOk(geminiPlanPayload()))
+        }
+        return Promise.resolve(new Response('rate limited', { status: 429 }))
+      },
+    })
+    const body = outcome.body as { source: string; plan: { days: unknown[] } }
+
+    expect(outcome.status).toBe(200)
+    expect(body.source).toBe('groq')
+    expect(body.plan.days).toHaveLength(7)
+  })
+
+  it('falls back to the library when both providers fail', async () => {
+    const outcome = await generateMealPlan(baseRequest, groqEnv, {
+      fetchImpl: () => Promise.resolve(new Response('rate limited', { status: 429 })),
+    })
+    const body = outcome.body as { source: string; plan: { warnings: string[] } }
+
+    expect(outcome.status).toBe(200)
+    expect(body.source).toBe('fallback')
+    expect(body.plan.warnings.join(' ')).toContain('library plan was used')
+  })
+
+  it('does not call Groq after a Gemini timeout', async () => {
+    const fetchMock = vi.fn(() => {
+      const error = new Error('The operation was aborted')
+      error.name = 'AbortError'
+      return Promise.reject(error)
+    })
+
+    const outcome = await generateMealPlan(baseRequest, groqEnv, {
+      fetchImpl: fetchMock as unknown as typeof fetch,
+    })
+    const body = outcome.body as { source: string }
+
+    expect(body.source).toBe('fallback')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const call = fetchMock.mock.calls[0] as unknown as [string]
+    expect(call[0]).toContain('generativelanguage.googleapis.com')
+  })
+
+  it('applies the same safety review to Groq plans', async () => {
+    // The Groq plan contains egg while the user is allergic to egg.
+    const outcome = await generateMealPlan(
+      { ...baseRequest, allergies: ['egg'] },
+      groqEnv,
+      { fetchImpl: () => Promise.resolve(groqHttpOk(geminiPlanPayload())) },
+    )
+    const body = outcome.body as { source: string }
+
+    expect(body.source).toBe('fallback')
+  })
+})
+
 describe('generateMealPlan — fallback path', () => {
   it('uses the library without calling Gemini when the key is missing', async () => {
     const fetchMock = vi.fn()

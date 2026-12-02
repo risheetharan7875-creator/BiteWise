@@ -29,7 +29,7 @@ export interface RecipeDocument extends BaseDocument {
   servings: number
   prepTimeMinutes: number
   cookTimeMinutes: number
-  source: 'gemini' | 'fallback' | 'manual'
+  source: 'gemini' | 'groq' | 'fallback' | 'manual'
   estimatedCost: number
   calories: number
   protein: number

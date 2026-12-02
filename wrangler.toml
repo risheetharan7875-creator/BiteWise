@@ -3,4 +3,4 @@ compatibility_date = "2026-12-01"
 pages_build_output_dir = "dist"
 
 # Cloudflare Pages Functions live in the root-level `functions` directory.
-# Secrets such as GEMINI_API_KEY are configured in Cloudflare, never in this file.
+# Secrets such as GEMINI_API_KEY and GROQ_API_KEY are configured in Cloudflare, never in this file.

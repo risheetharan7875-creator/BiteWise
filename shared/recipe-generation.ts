@@ -1,8 +1,13 @@
 /**
  * Recipe generation orchestration.
  *
- * Flow: validate → Gemini (structured JSON) → app-owned safety validation
- * → app-owned nutrition/cost/allergen computation → fallback when needed.
+ * Flow: validate → Gemini (structured JSON) → Groq (secondary rung) →
+ * app-owned safety validation → app-owned nutrition/cost/allergen
+ * computation → fallback when needed.
+ *
+ * The Groq rung is tried only when Gemini fails with a retryable failure
+ * (quota, server error, misconfiguration, bad output) — never after a
+ * Gemini timeout, so a single request can never wait two full AI timeouts.
  *
  * Pure and dependency-injected (fetch, clock, random) so the entire
  * generation pipeline is testable in Vitest without Cloudflare.
@@ -18,8 +23,10 @@ import {
 import {
   generateRecipeWithGemini,
   type GeminiEnv,
+  type GeminiFailureReason,
   type GeminiRecipe,
 } from './gemini'
+import { generateRecipeWithGroq, type GroqEnv } from './groq'
 import { computeNutrition } from './nutrition'
 import { CUISINE_LABELS } from './registries'
 import type {
@@ -46,8 +53,23 @@ interface SafetyReview {
   reason: 'allergen-conflict' | 'time-exceeded' | null
 }
 
-const GEMINI_TIMEOUT_HINT =
+const AI_TIMEOUT_HINT =
   'The AI service took too long, so a BiteWise library recipe was used instead.'
+
+/**
+ * Failure reasons that trigger the Groq second rung. A Gemini timeout is
+ * deliberately excluded: retrying after a full timeout could double the
+ * user-facing latency. Safety-review rejections also do not retry — the
+ * AI answered, just unsafely, and the deterministic fallback applies.
+ */
+const GROQ_RETRYABLE_FAILURES: ReadonlyArray<GeminiFailureReason> = [
+  'not-configured',
+  'http-429',
+  'http-5xx',
+  'network-error',
+  'invalid-json',
+  'schema-rejected',
+]
 
 /**
  * Generate a recipe. Always returns a complete API response body plus the
@@ -55,7 +77,7 @@ const GEMINI_TIMEOUT_HINT =
  */
 export async function generateRecipe(
   request: RecipeGenerateRequest,
-  env: GeminiEnv,
+  env: GeminiEnv & GroqEnv,
   deps: GenerateDeps = {},
 ): Promise<GenerationOutcome> {
   const now = deps.now ?? (() => new Date())
@@ -69,12 +91,28 @@ export async function generateRecipe(
     const review = reviewGeminiRecipe(gemini.recipe, request)
     if (review.passed) {
       return successResponse(
-        buildRecipeFromGemini(gemini.recipe, request, randomId),
+        buildRecipeFromAi(gemini.recipe, request, randomId, 'gemini'),
         'gemini',
         now,
       )
     }
     // Failed safety validation → fall through to the labelled fallback.
+  } else if (
+    gemini.failureReason &&
+    GROQ_RETRYABLE_FAILURES.includes(gemini.failureReason)
+  ) {
+    const groq = await generateRecipeWithGroq(request, env, fetchImpl)
+    if (groq.ok && groq.recipe) {
+      const review = reviewGeminiRecipe(groq.recipe, request)
+      if (review.passed) {
+        return successResponse(
+          buildRecipeFromAi(groq.recipe, request, randomId, 'groq'),
+          'groq',
+          now,
+        )
+      }
+      // Failed safety validation → fall through to the labelled fallback.
+    }
   }
 
   const fallback = selectFallbackRecipe(
@@ -99,7 +137,7 @@ export async function generateRecipe(
   // Merge fallback-selection warnings (soft constraint relaxations).
   body.recipe.warnings = [...fallback.warnings, ...body.recipe.warnings]
   if (gemini.failureReason === 'timeout') {
-    body.recipe.warnings.push(GEMINI_TIMEOUT_HINT)
+    body.recipe.warnings.push(AI_TIMEOUT_HINT)
   }
 
   return { status: 200, body }
@@ -130,13 +168,14 @@ export function reviewGeminiRecipe(
   return { passed: true, reason: null }
 }
 
-/** Assemble the final recipe payload from validated Gemini output. */
-function buildRecipeFromGemini(
+/** Assemble the final recipe payload from validated AI output. */
+function buildRecipeFromAi(
   recipe: GeminiRecipe,
   request: RecipeGenerateRequest,
   randomId: () => string,
+  source: 'gemini' | 'groq',
 ): GeneratedRecipe {
-  // Scale servings when Gemini ignored the instruction.
+  // Scale servings when the AI ignored the instruction.
   const scalingFactor = recipe.servings > 0 ? request.servings / recipe.servings : 1
   const ingredients = recipe.ingredients.map((i) => ({
     name: i.name,
@@ -145,7 +184,7 @@ function buildRecipeFromGemini(
   }))
 
   return assembleRecipe({
-    id: `gemini-${randomId()}`,
+    id: `${source}-${randomId()}`,
     name: recipe.recipeName,
     description: recipe.description,
     cuisine: recipe.cuisine,
@@ -232,7 +271,7 @@ export function assembleRecipe(input: {
 
 function successResponse(
   recipe: GeneratedRecipe,
-  source: 'gemini' | 'fallback',
+  source: 'gemini' | 'groq' | 'fallback',
   now: () => Date,
 ): GenerationOutcome {
   return {

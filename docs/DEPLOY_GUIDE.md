@@ -1,6 +1,6 @@
 # BiteWise Development and Deployment Guide
 
-Status: **Written**. Deployment is **Implemented** for Phases 1–4. The app runs on Cloudflare Pages at `https://bitewise-7v0.pages.dev`, with Firebase project `bitewise-b88f5`, encrypted `GEMINI_API_KEY` and `GEMINI_MODEL_NAME` configured.  
+Status: **Written**. Deployment is **Implemented** for Phases 1–4. The app runs on Cloudflare Pages at `https://bitewise-7v0.pages.dev`, with Firebase project `bitewise-b88f5`, encrypted `GEMINI_API_KEY` (primary AI) and `GROQ_API_KEY` (secondary AI rung) configured, `GEMINI_MODEL_NAME` set to `gemini-3.5-flash-lite`.  
 Last reviewed: 2026-12-02  
 Source of truth: BiteWise Master Prompt, `docs/ARCHITECTURE.md`, `docs/API_SPEC.md`, `docs/SECURITY_CHECKLIST.md` and `docs/TEST_PLAN.md`.
 
@@ -474,16 +474,18 @@ Dashboard path:
 Cloudflare Pages project -> Settings -> Environment variables -> Secrets
 ```
 
-Secret name:
+Secret names:
 
 ```text
 GEMINI_API_KEY
+GROQ_API_KEY
 ```
 
 Wrangler example:
 
 ```bash
 npx wrangler pages secret put GEMINI_API_KEY --project-name <PAGES_PROJECT_NAME>
+npx wrangler pages secret put GROQ_API_KEY --project-name <PAGES_PROJECT_NAME>
 ```
 
 Rules:
@@ -492,7 +494,7 @@ Rules:
 - Do not print the value in terminal output or documentation.
 - Do not place it in `VITE_` variables.
 - Rotate immediately if exposure is suspected.
-- Verify by calling an endpoint that uses Gemini or fallback, not by displaying the secret.
+- Verify by calling an endpoint that uses the AI chain or fallback, not by displaying the secret.
 
 ### Local Pages Functions secrets
 
@@ -501,6 +503,8 @@ For local Cloudflare Pages Function testing, use a gitignored `.dev.vars` file:
 ```dotenv
 GEMINI_API_KEY=<LOCAL_DEV_GEMINI_KEY_PLACEHOLDER>
 GEMINI_MODEL_NAME=<GEMINI_MODEL_NAME>
+GROQ_API_KEY=<LOCAL_DEV_GROQ_KEY_PLACEHOLDER>
+GROQ_MODEL_NAME=<GROQ_MODEL_NAME>
 ```
 
 Planned `.dev.vars.example` template:
@@ -508,6 +512,8 @@ Planned `.dev.vars.example` template:
 ```dotenv
 GEMINI_API_KEY=<LOCAL_DEV_GEMINI_KEY_PLACEHOLDER>
 GEMINI_MODEL_NAME=<GEMINI_MODEL_NAME>
+GROQ_API_KEY=<LOCAL_DEV_GROQ_KEY_PLACEHOLDER>
+GROQ_MODEL_NAME=<GROQ_MODEL_NAME>
 ```
 
 Never commit `.dev.vars`. If AI testing is not needed locally, omit the key and test fallback/error behaviour with a stub.
@@ -746,14 +752,17 @@ Do not mark launch-ready until every item is **Verified**.
 - [ ] Cross-user denial tests verified.
 - [ ] No Firebase service account credential exposed.
 
-### Gemini and Cloudflare
+### AI providers and Cloudflare
 
 - [ ] Gemini API key created.
 - [ ] `GEMINI_API_KEY` configured as Cloudflare encrypted secret.
 - [ ] `GEMINI_MODEL_NAME` configured.
-- [ ] Gemini key absent from frontend bundle.
-- [ ] Gemini key absent from `VITE_` variables.
-- [ ] Gemini timeout and fallback verified.
+- [ ] Groq API key created.
+- [ ] `GROQ_API_KEY` configured as Cloudflare encrypted secret.
+- [ ] `GROQ_MODEL_NAME` configured or left to the default.
+- [ ] AI keys absent from frontend bundle.
+- [ ] AI keys absent from `VITE_` variables.
+- [ ] AI timeout and fallback verified (Gemini → Groq → library chain).
 - [ ] CORS allow-list verified.
 - [ ] Request-size and rate-limit behaviour verified where implemented.
 

@@ -59,7 +59,8 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | `POST /api/recipes/generate` Cloudflare Pages Function | Implemented |
 | Server-side Zod request validation | Implemented |
 | Gemini REST integration with structured JSON output and 12 s timeout | Implemented |
-| `GEMINI_API_KEY` as Cloudflare encrypted secret (never in frontend) | Configured |
+| Groq second rung (OpenAI-compatible, JSON mode, 12 s timeout) for quota resilience | Implemented |
+| `GEMINI_API_KEY` and `GROQ_API_KEY` as Cloudflare encrypted secrets (never in frontend) | Configured |
 | Optional Firebase ID token verification (Web Crypto RS256) | Implemented |
 | Best-effort rate limiting (guest 30/h, authed 120/h) | Implemented |
 | Recipe generator form with 9 validated inputs and reusable controls | Implemented |
@@ -83,7 +84,8 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Cheaper alternatives that respect allergies and vegetarian/vegan preferences | Implemented |
 | `POST /api/meal-plans/generate` Cloudflare Pages Function | Implemented |
 | Gemini meal-plan generation with strict response schema and 12 s timeout | Implemented |
-| Deterministic safety review of every Gemini recipe (allergens, diet, day/slot shape) | Implemented |
+| Groq second rung for meal plans (same schemas, same safety review) | Implemented |
+| Deterministic safety review of every AI recipe (allergens, diet, day/slot shape) | Implemented |
 | Budget-aware deterministic fallback across the BiteWise recipe library | Implemented |
 | Seven-day × four-slot weekly planner (breakfast, lunch, dinner, snack) | Implemented |
 | Add, remove, replace meals and adjust servings | Implemented |
@@ -117,7 +119,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Charts | Recharts |
 | Authentication and database | Firebase Authentication and Cloud Firestore — implemented |
 | Backend | Root-level Cloudflare Pages Functions — implemented (health, recipes/generate, meal-plans/generate) |
-| AI | Google Gemini via Cloudflare Functions with labelled, budget-aware fallback — implemented |
+| AI | Google Gemini primary + Groq secondary via Cloudflare Functions, with labelled, budget-aware library fallback — implemented |
 | Hosting | Cloudflare Pages, free `pages.dev` domain — deployed |
 
 No paid services are configured.
@@ -166,6 +168,7 @@ SmartBite/
 │   ├── budget.ts                  # Budget normalisation, status and warnings
 │   ├── grocery.ts                 # Catalogue, consolidation, alternatives
 │   ├── gemini.ts                  # Gemini REST call (server-only import)
+│   ├── groq.ts                    # Groq second rung, OpenAI-compatible (server-only import)
 │   ├── recipe-generation.ts       # Recipe orchestrator (server-only import)
 │   ├── meal-plan-generation.ts    # Meal-plan orchestrator (server-only import)
 │   ├── http.ts                    # Responses, CORS, rate limiting
@@ -207,7 +210,7 @@ SmartBite/
 └── wrangler.toml                  # Cloudflare Pages build output config
 ```
 
-Import rule: the frontend may import only `shared/types.ts`, `shared/registries.ts`, `shared/ingredient-data.ts`, `shared/allergen-check.ts` and the pure Phase 4 modules `shared/budget.ts` and `shared/grocery.ts`. Server-only modules (`gemini.ts`, `recipe-generation.ts`, `meal-plan-generation.ts`) are never imported by frontend code. Files in `shared/` never import React, Cloudflare or Firebase.
+Import rule: the frontend may import only `shared/types.ts`, `shared/registries.ts`, `shared/ingredient-data.ts`, `shared/allergen-check.ts` and the pure Phase 4 modules `shared/budget.ts` and `shared/grocery.ts`. Server-only modules (`gemini.ts`, `groq.ts`, `recipe-generation.ts`, `meal-plan-generation.ts`) are never imported by frontend code. Files in `shared/` never import React, Cloudflare or Firebase.
 
 ---
 
@@ -276,14 +279,16 @@ Backend variables in `.dev.vars.example` are for Cloudflare Pages Functions:
 ```dotenv
 GEMINI_API_KEY=<LOCAL_DEV_GEMINI_KEY_PLACEHOLDER>
 GEMINI_MODEL_NAME=<GEMINI_MODEL_NAME>
+GROQ_API_KEY=<LOCAL_DEV_GROQ_KEY_PLACEHOLDER>
+GROQ_MODEL_NAME=<GROQ_MODEL_NAME>
 ```
 
 Rules:
 
-- Never put `GEMINI_API_KEY` in a `VITE_` variable, a frontend file, or `.env.production`.
+- Never put `GEMINI_API_KEY` or `GROQ_API_KEY` in a `VITE_` variable, a frontend file, or `.env.production`.
 - Never commit `.env.local`, `.dev.vars`, tokens or service account keys.
 - The Firebase web config (including its API key) is public; Firestore Security Rules enforce access control.
-- `GEMINI_API_KEY` is set as an encrypted Cloudflare secret; `GEMINI_MODEL_NAME` as a Cloudflare environment setting.
+- `GEMINI_API_KEY` and `GROQ_API_KEY` are set as encrypted Cloudflare secrets; model names as Cloudflare environment settings (Groq model name optional, defaults to `openai/gpt-oss-20b`).
 
 ---
 
@@ -295,13 +300,13 @@ Executed on 2026-12-02 in this repository.
 |---|---|---|
 | `npm run typecheck` | Verified | No TypeScript errors across `src/`, `shared/` and `functions/` |
 | `npm run lint` | Verified | 0 ESLint errors (3 non-blocking warnings) |
-| `npm run test` | Verified | 170 Vitest tests passing across 16 suites |
+| `npm run test` | Verified | 195 Vitest tests passing across 17 suites (170 prior + 25 for the Groq rung) |
 | `npm run build` | Verified | Vite build completed; `dist/index.html` created |
 | `dist/_redirects` | Verified | Contains `/* /index.html 200` |
 | Request validation | Verified | Zod schemas reject invalid dates, durations, budgets, servings, registries |
 | Allergen safety | Verified | Deterministic conflicts, unknown-ingredient warnings, cross-contamination notice |
 | Meal-plan safety review | Verified | Gemini plans rejected on allergen conflict, diet conflict or wrong day/slot shape |
-| Fallback triggers | Verified | 429, 5xx, timeout, invalid JSON, schema failure, missing key, allergen conflict, time overrun |
+| Fallback triggers | Verified | 429, 5xx, timeout, invalid JSON, schema failure, missing key, allergen conflict, time overrun; Groq rung tried on retryable failures only, never after a Gemini timeout |
 | Nutrition/cost integrity | Verified | Computed from reference data; Gemini output never trusted for nutrition, cost or allergens |
 | Budget arithmetic | Verified | Daily/weekly/monthly normalisation, 80% near-limit threshold, per-person figures |
 | Grocery consolidation | Verified | Same item merged in grams; incompatible unknown units kept separate |
