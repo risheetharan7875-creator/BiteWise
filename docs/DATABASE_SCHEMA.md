@@ -368,6 +368,7 @@ Path: `users/{uid}/recipes/{recipeId}`
 | `warnings` | string[] | No | Phase 3 addition — packaging/estimate warnings |
 | `costPerServing` | number | No | Phase 3 addition (API `estimatedCost.perServing`) |
 | `generatedAt` | string | No | Phase 3 addition — ISO timestamp from the API |
+| `substitutions` | map[] | No | Phase 6 C addition — user-picked ingredient replacements `{ from, to, role, quantity, unit, at }`; `role` is one of the nine catalogue categories. Recipes saved before Phase 6 C have no field and reads default to an empty list |
 | `createdAt` | string | Yes | ISO-8601 timestamp |
 | `updatedAt` | string | Yes | ISO-8601 timestamp |
 
@@ -401,6 +402,16 @@ Example document — implemented shape:
   "warnings": ["This recipe was generated from the offline BiteWise library."],
   "costPerServing": 0.9,
   "generatedAt": "2026-12-02T00:00:00.000Z",
+  "substitutions": [
+    {
+      "from": "quail eggs",
+      "to": "Egg",
+      "role": "protein",
+      "quantity": 2,
+      "unit": "piece",
+      "at": "2026-12-02T10:00:00.000Z"
+    }
+  ],
   "createdAt": "2026-12-02T00:00:00.000Z",
   "updatedAt": "2026-12-02T00:00:00.000Z"
 }

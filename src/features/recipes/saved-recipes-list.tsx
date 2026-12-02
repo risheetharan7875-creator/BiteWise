@@ -1,4 +1,4 @@
-import { BookOpen, ChefHat, ChevronDown, ChevronUp, Sparkles, Trash2 } from 'lucide-react'
+import { BookOpen, ChefHat, ChevronDown, ChevronUp, Pencil, Sparkles, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
@@ -10,14 +10,16 @@ interface SavedRecipesListProps {
   recipes: RecipeRecord[]
   onRemove: (recipeId: string) => void
   onStartCooking: (recipeId: string) => void
+  onEdit: (recipeId: string) => void
   removeError?: string | null
 }
 
-/** Saved recipes with expandable details, remove and cook actions. */
+/** Saved recipes with expandable details, remove, edit and cook actions. */
 export function SavedRecipesList({
   recipes,
   onRemove,
   onStartCooking,
+  onEdit,
   removeError,
 }: SavedRecipesListProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null)
@@ -94,6 +96,15 @@ export function SavedRecipesList({
                   <Button
                     variant="outline"
                     size="sm"
+                    onClick={() => onEdit(recipe.id)}
+                    aria-label={`Edit ingredients for ${recipe.title}`}
+                  >
+                    <Pencil aria-hidden="true" />
+                    Edit
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
                     onClick={() => onStartCooking(recipe.id)}
                   >
                     <ChefHat aria-hidden="true" />
@@ -136,6 +147,23 @@ function RecipeDetail({ recipe }: { recipe: RecipeRecord }) {
           ))}
         </ul>
       </div>
+
+      {recipe.substitutions && recipe.substitutions.length > 0 ? (
+        <div>
+          <h4 className="text-label text-ink">Your substitutions</h4>
+          <ul className="mt-1 space-y-1">
+            {recipe.substitutions.map((substitution, index) => (
+              <li
+                key={`${substitution.at}-${index}`}
+                className="text-body-sm text-muted-foreground"
+              >
+                {substitution.from} → {substitution.to} ({substitution.quantity}{' '}
+                {substitution.unit}) — your choice, not an equivalence claim
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       <div>
         <h4 className="text-label text-ink">Steps</h4>

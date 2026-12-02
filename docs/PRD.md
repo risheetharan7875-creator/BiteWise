@@ -1,6 +1,6 @@
 # BiteWise Product Requirements Document
 
-Status: **Written**. Phases 1–5 capabilities (frontend foundation, authentication/guest mode, AI recipe generation, Smart Budget Planner, Weekly Meal Planner, Cook With Me, Nutrition Tracker and Progress Dashboard) are **Implemented**; Phase 6 A (Student Survival Mode) and Phase 6 B (guided Cook With Me flow) are **Implemented**; Phase 6 C (ingredient substitution) is **Planned** and scoped in §25.  
+Status: **Written**. Phases 1–5 capabilities (frontend foundation, authentication/guest mode, AI recipe generation, Smart Budget Planner, Weekly Meal Planner, Cook With Me, Nutrition Tracker and Progress Dashboard) are **Implemented**; Phase 6 A (Student Survival Mode), Phase 6 B (guided Cook With Me flow) and Phase 6 C (recipe editor with user-picked ingredient substitution) are **Implemented**.  
 Last reviewed: 2026-12-02  
 Source of truth: BiteWise Master Prompt.  
 Implementation evidence: React + Vite + TypeScript application with 285 passing Vitest tests, Firebase Authentication, guest/Firestore persistence, Cloudflare Pages Functions for recipe and meal-plan generation, a 100-recipe labelled fallback library, a nutrition tracker with confirmed food logs, and a deployed production build at `https://bitewise-7v0.pages.dev`.
@@ -14,7 +14,7 @@ Implementation evidence: React + Vite + TypeScript application with 285 passing 
 | Cost constraint | Free-tier technologies only |
 | Primary market | Malaysia first, with international usability in mind |
 | Default currency | Malaysian Ringgit, MYR/RM |
-| Current status | Phases 1–5 implemented and deployed; Phase 6 A/B (Student Survival Mode, guided Cook With Me) implemented; Phase 6 C scoped (§25) |
+| Current status | Phases 1–6 implemented and deployed: Phase 6 A (Student Survival Mode), B (guided Cook With Me) and C (user-driven ingredient substitution) all shipped (§25) |
 
 ---
 
@@ -271,6 +271,7 @@ These features complete the experience and must be represented in the final prod
 | F5 | Student Survival Mode | Supporting | Implemented — Phase 6 A (§25.1) |
 | F6 | Cook With Me | Supporting | Implemented — guided flow delivered in Phase 6 B (§25.2) |
 | F7 | Complete Progress Dashboard | Supporting | Implemented |
+| F8 | Recipe editor (user-picked ingredient substitution) | Supporting | Implemented — Phase 6 C (§25.3) |
 
 ### 13.3 Cross-cutting capabilities
 
@@ -1230,7 +1231,7 @@ All items in this section are **Deferred** unless explicitly added to a future M
 
 ## 25. Phase 6 — Student Survival Mode, guided cooking and ingredient substitution
 
-Status: **Partially implemented**. Scoped on 2026-12-02 after Phases 1–5 shipped to production. A (Student Survival Mode) and B (guided Cook With Me flow) are implemented and verified; C (recipe editor with user-picked roles) remains planned. This section is the committed Phase 6 scope; §24 remains deferred post-hackathon work.
+Status: **Implemented**. Scoped on 2026-12-02 after Phases 1–5 shipped to production. A (Student Survival Mode), B (guided Cook With Me flow) and C (recipe editor with user-picked roles) are implemented and verified. This section is the committed Phase 6 scope; §24 remains deferred post-hackathon work.
 
 Phase 6 delivers three connected pieces:
 
@@ -1341,6 +1342,8 @@ Recipe overview, ingredient list, numbered tappable steps, timer, progress badge
 ---
 
 ### 25.3 C — Recipe editor with user-picked roles (ingredient substitution)
+
+Status: **Implemented** (2026-12-02). Delivered as scoped: the recipe editor at `/recipes/:recipeId/edit` offers "Replace with a catalogue ingredient" on every non-catalogue ingredient; the user picks the role and the replacement (BiteWise never guesses either); candidates are filtered by the allergies and dietary preferences of the plans that cook the recipe and ranked by per-100 g price; the live preview recomputes cost, per-serving cost, calories/macros and allergen labels from the trusted catalogue before anything is saved; the applied substitution is recorded on the recipe (`substitutions`) and displayed in the saved-recipes detail, the meal-planner meal cards and the Cook With Me completion ("cooked with your substitution"); the budget page's unknown grocery rows gained "Replace in recipe" deep-links alongside the existing "Set your price". One deliberate note: plan references and allergy filters are taken from *all* saved plans that schedule the recipe (not only the current week), so an older plan's restrictions still protect the swap.
 
 #### Problem
 

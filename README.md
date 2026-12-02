@@ -4,7 +4,7 @@
 
 BiteWise is a budget-aware meal planning and nutrition web application designed to turn ingredients people already have into affordable meals, plan a seven-day week, build grocery lists, record actual spending and monitor nutrition estimates in one connected place.
 
-> **Current status:** Phase 6 A and B are implemented. Student Survival Mode works end-to-end: a student profile (budget preset RM 30/50/75 or custom, six-item kitchen equipment selection, cooking experience, maximum prep+cook time, allergies) persists for guests (`bitewise_guest_v1`) and registered users (`users/{uid}/studentProfile/profile`); suggestions are ranked from the saved recipes and the 121-recipe fallback library with deterministic equipment/time/allergen hard filters and cost-per-serving ranking (one-pot, batch-friendly and beginner-friendly boosts); "Generate my student week" reuses the existing meal-plan pipeline with the equipment constraint (library fallback is equipment-filtered; AI plans carry an honest "cannot verify AI cooking methods" warning); and a budget overview shows the weekly budget, plan estimate and recorded spending. Cook With Me now has the guided flow: a checkable ingredient prep checklist persisted in the session, one-step-at-a-time navigation (buttons and ← → arrow keys, focus resumed with the session), a step-progress bar, timer pre-fill from the step's own stated time, curated keyword-matched cooking tips (honestly omitted when none apply), a deterministic catalogue-based measurement guide, and a completion "log this meal" call-to-action through the existing confirmed food-log flow. The app is deployed to Cloudflare Pages at `https://bitewise-7v0.pages.dev`. Phases 1–5 are complete and production-verified. Phase 6 C (user-driven ingredient substitution / recipe editor with user-picked roles) remains scoped in PRD §25.
+> **Current status:** Phase 6 is complete (A, B and C). Student Survival Mode works end-to-end: a student profile (budget preset RM 30/50/75 or custom, six-item kitchen equipment selection, cooking experience, maximum prep+cook time, allergies) persists for guests (`bitewise_guest_v1`) and registered users (`users/{uid}/studentProfile/profile`); suggestions are ranked from the saved recipes and the 121-recipe fallback library with deterministic equipment/time/allergen hard filters and cost-per-serving ranking (one-pot, batch-friendly and beginner-friendly boosts); "Generate my student week" reuses the existing meal-plan pipeline with the equipment constraint (library fallback is equipment-filtered; AI plans carry an honest "cannot verify AI cooking methods" warning); and a budget overview shows the weekly budget, plan estimate and recorded spending. Cook With Me has the guided flow: a checkable ingredient prep checklist persisted in the session, one-step-at-a-time navigation (buttons and ← → arrow keys, focus resumed with the session), a step-progress bar, timer pre-fill from the step's own stated time, curated keyword-matched cooking tips (honestly omitted when none apply), a deterministic catalogue-based measurement guide, and a completion "log this meal" call-to-action through the existing confirmed food-log flow. The recipe editor (`/recipes/:recipeId/edit`) implements user-driven ingredient substitution: a non-catalogue ingredient can be replaced with any catalogue item the user picks for a role they assign (BiteWise never guesses either); candidates respect the allergies and dietary preferences of the plans that cook the recipe; a live preview recomputes cost, nutrition and allergens from the trusted catalogue before saving; the substitution is recorded on the recipe and labelled "your substitution" (never an equivalence claim) in the saved-recipes list, meal planner and cook completion; unknown grocery rows on the budget page gain "Replace in recipe" deep-links beside "Set your price". The app is deployed to Cloudflare Pages at `https://bitewise-7v0.pages.dev`. Phases 1–5 are complete and production-verified; Phase 6 A and B are production-verified.
 
 ---
 
@@ -69,7 +69,8 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Add recipe to meal planner (next free dinner slot) | Implemented |
 | Cook With Me step checklist, timer and persistent sessions | Implemented |
 | Cook With Me guided flow (checkable ingredients, guided step navigation + keyboard, timer pre-fill, cooking tips, measurement guide, log-this-meal) | Implemented (Phase 6 B) |
-| Shared-logic, service and component tests | 119 tests passing at Phase 3 completion (352 total today: 170 after Phase 4, 29 added by the Groq rung, 63 added by Phase 5, 18 added by the fallback-library expansion, 5 added by grocery line pricing, 37 added by Phase 6 A, 30 added by Phase 6 B) |
+| Recipe editor with user-picked ingredient substitution (role + replacement chosen by the user, catalogue recompute, substitution records, budget deep-link) | Implemented (Phase 6 C) |
+| Shared-logic, service and component tests | 119 tests passing at Phase 3 completion (381 total today: 170 after Phase 4, 29 added by the Groq rung, 63 added by Phase 5, 18 added by the fallback-library expansion, 5 added by grocery line pricing, 37 added by Phase 6 A, 30 added by Phase 6 B, 29 added by Phase 6 C) |
 | Real Gemini call verified in production | Verified (2026-12-02, manual test on production URL) |
 | Signed-in persistence to Firestore verified | Verified (2026-12-02, save + reload on production URL) |
 
@@ -95,7 +96,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Grocery list built from the current week's plan | Implemented |
 | Actual purchase recording, purchased marking and purchase history | Implemented |
 | Cost per serving, weekly estimate and per-day nutrition estimates | Implemented |
-| Phase 4 unit tests (budget, grocery, meal-plan generation, planner persistence) | 170 Phase 4 tests plus 29 Groq-rung tests — 352 total passing across 28 suites after the fallback-library expansion, grocery line pricing and Phases 6 A/B |
+| Phase 4 unit tests (budget, grocery, meal-plan generation, planner persistence) | 170 Phase 4 tests plus 29 Groq-rung tests — 381 total passing across 30 suites after the fallback-library expansion, grocery line pricing and Phases 6 A/B/C |
 
 ### Phase 5 — Nutrition Tracker and Progress Dashboard (Complete)
 
@@ -135,7 +136,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Dashboard aggregation | Done — implemented in Phase 5 |
 | Student Survival Mode | Done — implemented in Phase 6 A |
 | Cook With Me guided flow | Done — implemented in Phase 6 B |
-| Ingredient substitution / recipe editor (Phase 6 C) | Planned — scoped in PRD §25.3 |
+| Ingredient substitution / recipe editor (Phase 6 C) | Done — implemented in Phase 6 C |
 | Playwright browser tests | Planned |
 
 ---
@@ -176,9 +177,10 @@ All routes render from a single SPA. The built `dist/_redirects` file provides t
 | `/student-mode` | Student survival profile, equipment-aware suggestions, student week generation, budget overview | Implemented (Phase 6 A) |
 | `/cook` | Cook With Me recipe picker | **Implemented** |
 | `/cook/:recipeId` | Cook With Me session (guided steps + checklist + timer + measurement guide) | **Implemented (Phase 6 B guided flow)** |
+| `/recipes/:recipeId/edit` | Recipe editor — user-picked ingredient substitution with catalogue recompute | **Implemented (Phase 6 C)** |
 | `*` | Not found page | Foundation implemented |
 
-The `/cook` index lists saved recipes so the sidebar can reach Cook With Me without a recipe id; `/cook/:recipeId` runs the guided cooking session (ingredient checklist, focused-step navigation, timer, tips, measurement guide, "log this meal" on completion).
+The `/cook` index lists saved recipes so the sidebar can reach Cook With Me without a recipe id; `/cook/:recipeId` runs the guided cooking session (ingredient checklist, focused-step navigation, timer, tips, measurement guide, "log this meal" on completion). `/recipes/:recipeId/edit` is reached from the saved-recipes list ("Edit") and from "Replace in recipe" on the budget page's unknown grocery rows.
 
 ---
 
@@ -234,7 +236,7 @@ SmartBite/
 │   │                              # meal-plan-api, budget-service, grocery-store,
 │   │                              # nutrition-service, cooking-session,
 │   │                              # firestore, guest-storage, auth
-│   ├── test/                      # Vitest suites (352 tests)
+│   ├── test/                      # Vitest suites (381 tests)
 │   ├── lib/                       # cn helper and brand constants
 │   └── types/                     # recipe, firestore, guest types
 ├── .env.example / .dev.vars.example
@@ -250,7 +252,7 @@ SmartBite/
 └── wrangler.toml                  # Cloudflare Pages build output config
 ```
 
-Import rule: the frontend may import only `shared/types.ts`, `shared/registries.ts`, `shared/ingredient-data.ts`, `shared/allergen-check.ts`, the pure Phase 4 modules `shared/budget.ts` and `shared/grocery.ts`, the pure Phase 5 modules `shared/nutrition-targets.ts`, `shared/food-log.ts` and `shared/dashboard.ts`, the pure Phase 6 modules `shared/student-mode.ts` and `shared/guided-cooking.ts` (Cook With Me guided flow), plus the pure labelled dataset `shared/fallback-recipes.ts` (used by the Student Survival Mode suggestions). Server-only modules (`gemini.ts`, `groq.ts`, `recipe-generation.ts`, `meal-plan-generation.ts`) are never imported by frontend code. Files in `shared/` never import React, Cloudflare or Firebase.
+Import rule: the frontend may import only `shared/types.ts`, `shared/registries.ts`, `shared/ingredient-data.ts`, `shared/allergen-check.ts`, the pure Phase 4 modules `shared/budget.ts` and `shared/grocery.ts`, the pure Phase 5 modules `shared/nutrition-targets.ts`, `shared/food-log.ts` and `shared/dashboard.ts`, the pure Phase 6 modules `shared/student-mode.ts`, `shared/guided-cooking.ts` (Cook With Me guided flow) and `shared/recipe-substitution.ts` (user-picked ingredient substitution), plus the pure labelled dataset `shared/fallback-recipes.ts` (used by the Student Survival Mode suggestions). Server-only modules (`gemini.ts`, `groq.ts`, `recipe-generation.ts`, `meal-plan-generation.ts`) are never imported by frontend code. Files in `shared/` never import React, Cloudflare or Firebase.
 
 ---
 
@@ -340,7 +342,7 @@ Executed on 2026-12-02 in this repository.
 |---|---|---|
 | `npm run typecheck` | Verified | No TypeScript errors across `src/`, `shared/` and `functions/` |
 | `npm run lint` | Verified | 0 ESLint errors (3 non-blocking warnings) |
-| `npm run test` | Verified | 352 Vitest tests passing across 28 suites (170 Phase 4 + 29 Groq rung + 63 Phase 5 + 18 fallback-library expansion + 5 grocery line pricing + 37 Phase 6 A + 30 Phase 6 B) |
+| `npm run test` | Verified | 381 Vitest tests passing across 30 suites (170 Phase 4 + 29 Groq rung + 63 Phase 5 + 18 fallback-library expansion + 5 grocery line pricing + 37 Phase 6 A + 30 Phase 6 B + 29 Phase 6 C) |
 | `npm run build` | Verified | Vite build completed; `dist/index.html` created |
 | `dist/_redirects` | Verified | Contains `/* /index.html 200` |
 | Request validation | Verified | Zod schemas reject invalid dates, durations, budgets, servings, registries |
@@ -389,6 +391,12 @@ Production verification: done (2026-12-02) after the deployment of commit `1c02f
 The guided flow turns the Phase 4 cooking screen into a one-step-at-a-time experience with zero AI calls. A new pure module `shared/guided-cooking.ts` holds the deterministic logic: `stepImpliedMinutes` parses the focused step's own stated time (minutes or hours, first mention, no invented values — null when the step states none), `stepCookingTips` returns at most two curated keyword-matched tips (chili/water safety and knife handling first; empty list when nothing matches, and the UI honestly omits the section), and `buildMeasureGuide` builds the per-ingredient measurement reference from the trusted catalogue (tsp/tbsp/cup/piece → grams per unit plus the recipe quantity converted to grams with an "estimate" flag; unknown ingredients are flagged "not in the BiteWise catalogue", never guessed). The session gains a `checkedIngredients` prep checklist persisted for guests (`bitewise_guest_v1` → `cookingSessions`) and signed-in users (`users/{uid}/cookingSessions` — the existing rule path, no new rules); sessions saved before Phase 6 B read with an empty checklist and non-string entries are dropped on read. The `/cook/:recipeId` page now offers Guided / All steps views: guided mode focuses one step with a progress bar, large Previous / Done—next / Skip-ahead buttons, ← → keyboard navigation (skipped while typing in the log form), the focused step's tips, and a timer suggested-minutes chip ("N min (step)") when the step states a time; All steps keeps Phase 4's tappable list for un-marking steps. Completing every step shows the banner with a "log this meal" form (meal slot + portions eaten) that calls the existing confirmed food-log flow — duplicate-safe, never automatic. 30 new deterministic Vitest cases cover the pure module, the guided component flow (navigation, keyboard, checklist, tips, timer pre-fill, measurement guide, completion → logging, session resume) and the guest session persistence (352 tests / 28 suites); typecheck, lint and build pass.
 
 Production verification: done (2026-12-02) after the deployment of commit `6af7b70` (bundle `index-BAFVUg8u.js`). Using the guest session on the live `/cook/:recipeId` pages: Simple Mee Goreng opened in guided mode ("Step 1 of 6", progress bar, ingredient checklist, measurement guide with catalogue conversions such as "1 tsp ≈ 3 g" for garlic); tapping "Instant noodles" checked it ("1 of 8 gathered") and the session stored `checkedIngredients: ["Instant noodles"]` in `bitewise_guest_v1`; "Done — next step" marked step 1 and advanced, and the ← arrow key moved the focused step (pure navigation — the skipped step stayed undone, which is correct); step 3 matched two keyword tips (wok + garlic, with the third egg rule correctly dropped by the two-tip cap). Completing all six steps (finishing the skipped one via the All steps list) showed the completion banner with the log form; choosing lunch + 2 portions logged "Simple Mee Goreng (2 servings)" at 984 kcal through the existing confirmed food-log flow, and a second click was rejected as a duplicate ("was not added twice" — only one log written). On Turmeric Chicken Rice the step stating "about 4 minutes per side" produced the "4 min (step)" timer chip; step 2 ("Start steaming the rice while the chicken marinates") matched both the steam and marinate tips. A hard reload resumed the session exactly (focused step 2, 1/6 steps done, "Chicken thigh" still checked). Zero console errors. The verification data (2 cooking sessions, 1 food log) was removed afterwards and the guest storage restored byte-for-byte to its pre-verification state.
+
+### Recipe editor / ingredient substitution — Phase 6 C (2026-12-02)
+
+The recipe editor lets the user fix recipes containing ingredients BiteWise cannot price or nutrition-track, without any AI involvement. A new pure module `shared/recipe-substitution.ts` holds the deterministic logic: `listSubstitutionCandidates` returns catalogue items for a user-picked role (the nine catalogue categories), filtered by the allergies and dietary preferences of the plans that cook the recipe and ranked by per-100 g price with a display-name tie-break; `substituteIngredient` applies the user's chosen replacement and recomputes `estimatedCost`, `costPerServing`, calories/macros and the allergen labels from the trusted catalogue (via the existing `computeCost`/`computeNutrition`/`deriveAllergenLabels`), producing a `SubstitutionRecord` `{ from, to, role, quantity, unit, at }`; blocked results — allergen conflict, dietary conflict, non-catalogue replacement, invalid index/quantity/unit — are returned with an explanation instead of being silently applied; `findPlansUsingRecipe` lists every saved plan that schedules the recipe so the editor can warn before the edit propagates. Recipes gain an optional `substitutions` array persisted for guests (`bitewise_guest_v1` → `recipes`) and signed-in users (`users/{uid}/recipes` — existing rule path, no new rules); recipes saved before Phase 6 C read with an empty list and corrupt entries are dropped on read. The `/recipes/:recipeId/edit` page (reached via "Edit" on the saved-recipes list and "Replace in recipe" on the budget page's unknown grocery rows, which keep "Set your price" for the pricing problem) walks the flow: pick the role (explicitly the user's choice), pick a catalogue item (price per 100 g and allergen tags shown), set quantity/unit with the original as reference, review a live before/after preview (cost, per-serving cost, calories, macros, allergens, remaining unknowns) plus the plan-reference warning, then apply. The applied substitution is stored on the recipe and labelled "your substitution" (never an equivalence claim) in the saved-recipes detail, the meal-planner meal cards and the Cook With Me completion banner; the grocery list, budget estimate, nutrition and food logs all recompute automatically because the recipe itself is edited. 29 new deterministic Vitest cases cover the pure module (roles, filtering, ranking, recompute, blocking, plan references), the editor component flow and the persistence round-trip (381 tests / 30 suites); typecheck, lint and build pass.
+
+Production verification: pending the deployment of this commit.
 
 ---
 

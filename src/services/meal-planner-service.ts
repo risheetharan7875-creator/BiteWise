@@ -213,6 +213,24 @@ export async function loadMealPlan(
   return plan ? (plan as MealPlanDocument) : null
 }
 
+/**
+ * Load every saved plan for the active session. Used by the recipe
+ * editor to show which plans cook a recipe before a substitution is
+ * applied (the edit applies to the recipe everywhere).
+ */
+export async function listMealPlans(
+  { user, guestData }: PlannerStoreUser,
+): Promise<MealPlanDocument[]> {
+  if (user) {
+    return listUserMealPlans(user.uid)
+  }
+  const data = readGuestData() ?? guestData
+  if (!data) {
+    return []
+  }
+  return data.mealPlans.map((plan) => plan as MealPlanDocument)
+}
+
 /** Persist a plan for the active session. */
 export async function saveMealPlan(
   { user, guestData }: PlannerStoreUser,

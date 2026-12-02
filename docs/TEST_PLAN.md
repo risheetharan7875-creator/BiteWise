@@ -1,6 +1,6 @@
 # BiteWise Test Plan
 
-Status: **Written**. Testing is **Implemented** for the automated suite. As of 2026-12-02, `npm run test` executes 352 Vitest tests across 28 suites and all pass; `npm run typecheck`, `npm run lint` and `npm run build` also pass. Browser E2E and Firebase emulator tests remain planned.  
+Status: **Written**. Testing is **Implemented** for the automated suite. As of 2026-12-02, `npm run test` executes 381 Vitest tests across 30 suites and all pass; `npm run typecheck`, `npm run lint` and `npm run build` also pass. Browser E2E and Firebase emulator tests remain planned.  
 Last reviewed: 2026-12-02  
 Source of truth: [PRD.md](./PRD.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [API_SPEC.md](./API_SPEC.md), [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md), [SECURITY_CHECKLIST.md](./SECURITY_CHECKLIST.md) and [AI_AGENT_RULES.md](./AI_AGENT_RULES.md).
 
@@ -60,6 +60,21 @@ Every case below remains a requirement or test specification. Words such as “e
 | Ingredient checklist | Tap-to-check persists in the session (guest localStorage round-trip), "N of M gathered" counter, legacy sessions default to an empty checklist, non-string entries dropped on read |
 | Session persistence | Most-recent-uncompleted session wins, completed sessions are not resumed, checklist round-trips through localStorage |
 | Completion → logging | All-steps-done shows the completion banner; "Log this meal" calls the existing confirmed food-log flow (slot + portions, today's date, duplicate-safe), notice messages for created/duplicate |
+
+### Automated Phase 6 coverage (C — recipe editor / ingredient substitution)
+
+Deterministic coverage in `src/test/shared-recipe-substitution.test.ts`, `src/test/recipe-editor.test.tsx` and the substitution cases in `src/test/recipe-store.test.ts`.
+
+| Area | Coverage |
+|---|---|
+| Role registry | The nine catalogue categories are the only pickable roles; `isSubstitutionRole` rejects anything else; display labels resolve |
+| Candidate listing | Only items of the user-picked role, ranked by price per 100 g (display-name tie-break, deterministic), counts match the catalogue exactly, allergen-carrying items excluded per declared allergies, vegetarian/vegan exclusions applied |
+| Substitution recompute | Ingredient replaced with the catalogue item; estimated cost, cost per serving, calories and macros recomputed from the catalogue (hand-computed fixtures); allergen labels re-derived; substitution record `{from, to, role, quantity, unit, at}` produced |
+| Honesty rules | Warnings label the swap and state non-equivalence; remaining unknown ingredients are flagged (never priced or checked); the original quantity/unit is shown only as reference |
+| Blocking | Allergen conflicts, dietary conflicts, non-catalogue replacements, invalid indexes, non-positive/NaN quantities and empty units all block with an explanation instead of silently applying |
+| Plan references | `findPlansUsingRecipe` lists every plan that schedules the recipe with its dates; the editor shows them before confirming |
+| Editor flow | Replace button offered only for non-catalogue ingredients; role → candidate → quantity flow with live preview; plan allergies filter the candidate list; invalid quantity disables apply; apply persists the recomputed recipe plus substitution record through `saveRecipe`; unknown recipe reported honestly |
+| Persistence | Substitution records round-trip through guest localStorage; legacy recipes default to an empty list; corrupt entries (non-objects, bad roles, invalid shapes) are dropped on read |
 
 ---
 

@@ -1,6 +1,6 @@
 # BiteWise Security Checklist
 
-Status: **Written**. Phase 1–6 security controls (meal-plan generation API, budget/grocery logic, planner persistence, nutrition targets/food logs, dashboard aggregation, Student Survival Mode and the guided Cook With Me flow) are **Implemented**; controls with direct Vitest coverage in the repository are marked **Verified**. Firestore rules are published, including the Phase 4 `groceryPrices` rule; Phase 6 A adds the `studentProfile` rule (see §10.3 — needs publishing in the Firebase Console) and Phase 6 B required no new rules (the ingredient checklist lives on the existing `cookingSessions` path).    
+Status: **Written**. Phase 1–6 security controls (meal-plan generation API, budget/grocery logic, planner persistence, nutrition targets/food logs, dashboard aggregation, Student Survival Mode, the guided Cook With Me flow and the user-driven ingredient substitution) are **Implemented**; controls with direct Vitest coverage in the repository are marked **Verified**. Firestore rules are published, including the Phase 4 `groceryPrices` rule; Phase 6 A adds the `studentProfile` rule (see §10.3 — needs publishing in the Firebase Console), while Phase 6 B and C required no new rules (the ingredient checklist lives on the existing `cookingSessions` path and substitutions on the existing `recipes` path).    
 Last reviewed: 2026-12-02  
 Source of truth: BiteWise Master Prompt, `docs/ARCHITECTURE.md`, `docs/AI_AGENT_RULES.md` and the current repository state.
 

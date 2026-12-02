@@ -373,6 +373,16 @@ export function CookSession({ recipeId }: { recipeId: string }) {
               <p className="text-body-sm text-success">
                 All steps completed — enjoy your meal!
               </p>
+              {recipe.substitutions && recipe.substitutions.length > 0 ? (
+                <p className="text-caption text-success">
+                  Cooked with your substitution
+                  {recipe.substitutions.length > 1 ? 's' : ''}:{' '}
+                  {recipe.substitutions
+                    .map((substitution) => `${substitution.from} → ${substitution.to}`)
+                    .join(', ')}
+                  .
+                </p>
+              ) : null}
               <form
                 className="flex flex-wrap items-end gap-2"
                 onSubmit={(event) => {

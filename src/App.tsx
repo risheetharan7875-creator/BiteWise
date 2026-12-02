@@ -12,6 +12,7 @@ import LoginPage from '@/features/auth/login-page'
 import MealPlannerPage from '@/features/meal-planner/meal-planner-page'
 import NutritionPage from '@/features/nutrition/nutrition-page'
 import RecipesPage from '@/features/recipes/recipes-page'
+import RecipeEditorPage from '@/features/recipes/recipe-editor-page'
 import SignupPage from '@/features/auth/signup-page'
 import StudentModePage from '@/features/student-mode/student-mode-page'
 import WelcomePage from '@/features/welcome/welcome-page'
@@ -63,6 +64,14 @@ export default function App() {
           element={
             <AuthGuard>
               <MealPlannerPage />
+            </AuthGuard>
+          }
+        />
+        <Route
+          path={ROUTES.recipeEditor}
+          element={
+            <AuthGuard>
+              <RecipeEditorPage />
             </AuthGuard>
           }
         />

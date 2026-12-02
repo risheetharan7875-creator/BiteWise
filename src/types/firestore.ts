@@ -44,6 +44,15 @@ export interface RecipeDocument extends BaseDocument {
   warnings?: string[]
   costPerServing?: number
   generatedAt?: string
+  /** Phase 6 C ingredient substitutions (user-picked replacements). */
+  substitutions?: Array<{
+    from: string
+    to: string
+    role: string
+    quantity: number
+    unit: string
+    at: string
+  }>
 }
 
 /** Budget document stored at users/{uid}/budgets/{budgetId}. */

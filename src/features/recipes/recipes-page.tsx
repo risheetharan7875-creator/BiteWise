@@ -216,6 +216,10 @@ export default function RecipesPage() {
     navigate(`${ROUTES.cookIndex}/${recipeId}`)
   }
 
+  const handleEditRecipe = (recipeId: string) => {
+    navigate(`${ROUTES.recipes}/${recipeId}/edit`)
+  }
+
   return (
     <section className="space-y-6">
       <PageHeader
@@ -287,6 +291,7 @@ export default function RecipesPage() {
             recipes={savedRecipes}
             onRemove={handleRemove}
             onStartCooking={handleStartSavedCooking}
+            onEdit={handleEditRecipe}
           />
         )}
       </div>

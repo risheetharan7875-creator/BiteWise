@@ -11,6 +11,11 @@
 import type { User } from 'firebase/auth'
 
 import {
+  isSubstitutionRole,
+  type SubstitutionRecord,
+} from '@shared/recipe-substitution'
+
+import {
   deleteUserRecipe,
   listUserRecipes,
   saveUserRecipe,
@@ -107,6 +112,54 @@ export async function removeRecipe(
   writeGuestData(updated)
 }
 
+/**
+ * Sanitise raw substitution records from storage (guest localStorage can
+ * hold anything). Entries with a valid shape survive; everything else is
+ * dropped rather than trusted.
+ */
+function toSubstitutionRecords(
+  raw: Array<{
+    from?: unknown
+    to?: unknown
+    role?: unknown
+    quantity?: unknown
+    unit?: unknown
+    at?: unknown
+  }> | undefined,
+): SubstitutionRecord[] {
+  if (!Array.isArray(raw)) {
+    return []
+  }
+  const records: SubstitutionRecord[] = []
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') {
+      continue
+    }
+    const from = entry.from
+    const to = entry.to
+    const role = entry.role
+    const quantity = entry.quantity
+    const unit = entry.unit
+    const at = entry.at
+    if (
+      typeof from !== 'string' ||
+      typeof to !== 'string' ||
+      typeof role !== 'string' ||
+      !isSubstitutionRole(role) ||
+      typeof quantity !== 'number' ||
+      !Number.isFinite(quantity) ||
+      quantity <= 0 ||
+      typeof unit !== 'string' ||
+      unit.trim().length === 0 ||
+      typeof at !== 'string'
+    ) {
+      continue
+    }
+    records.push({ from, to, role, quantity, unit, at })
+  }
+  return records
+}
+
 function recordToGuest(recipe: RecipeRecord): GuestRecipe {
   return {
     id: recipe.id,
@@ -131,6 +184,7 @@ function recordToGuest(recipe: RecipeRecord): GuestRecipe {
     warnings: recipe.warnings,
     costPerServing: recipe.costPerServing,
     generatedAt: recipe.generatedAt,
+    substitutions: recipe.substitutions ?? [],
   }
 }
 
@@ -158,6 +212,7 @@ function guestRecipeToRecord(recipe: GuestRecipe): RecipeRecord {
     warnings: recipe.warnings ?? [],
     costPerServing: recipe.costPerServing ?? 0,
     generatedAt: recipe.generatedAt ?? recipe.createdAt,
+    substitutions: toSubstitutionRecords(recipe.substitutions),
   }
 }
 
@@ -186,6 +241,7 @@ function recordToDocument(recipe: RecipeRecord, uid: string): RecipeDocument {
     warnings: recipe.warnings,
     costPerServing: recipe.costPerServing,
     generatedAt: recipe.generatedAt,
+    substitutions: recipe.substitutions ?? [],
   }
 }
 
@@ -214,5 +270,6 @@ function recipeDocumentToRecord(recipe: RecipeDocument): RecipeRecord {
     warnings: recipe.warnings ?? [],
     costPerServing: recipe.costPerServing ?? 0,
     generatedAt: recipe.generatedAt ?? recipe.createdAt,
+    substitutions: toSubstitutionRecords(recipe.substitutions),
   }
 }

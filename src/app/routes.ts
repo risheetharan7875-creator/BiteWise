@@ -11,5 +11,6 @@ export const ROUTES = {
   studentMode: '/student-mode',
   cookIndex: '/cook',
   cookSession: '/cook/:recipeId',
+  recipeEditor: '/recipes/:recipeId/edit',
   notFound: '*',
 } as const

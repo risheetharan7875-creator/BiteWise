@@ -4,11 +4,13 @@ import {
   LoaderCircle,
   Pencil,
   RefreshCw,
+  Repeat,
   ShoppingBasket,
   Trash2,
   Wallet,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 
 import { calculateBudgetSummary } from '@shared/budget'
 import { findCheaperAlternatives, USER_PRICE_SOURCE } from '@shared/grocery'
@@ -37,6 +39,8 @@ import {
   type GroceryStoreUser,
 } from '@/services/grocery-store'
 import { getWeekStart, loadMealPlan } from '@/services/meal-planner-service'
+import { loadRecipes } from '@/services/recipe-store'
+import { ROUTES } from '@/app/routes'
 import type { GroceryLine, GroceryList } from '@shared/grocery'
 import type { BudgetDocument, ExpenseDocument, MealPlanDocument } from '@/types/firestore'
 
@@ -76,22 +80,28 @@ export default function BudgetPage() {
   const [purchasingKey, setPurchasingKey] = useState<string | null>(null)
   const [purchaseInput, setPurchaseInput] = useState('')
   const [alternativesKey, setAlternativesKey] = useState<string | null>(null)
+  /** Recipe titles for the "Replace in recipe" deep links on unknown rows. */
+  const [recipeTitles, setRecipeTitles] = useState<Record<string, string>>({})
 
   const refresh = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
       const weekStart = getWeekStart(new Date())
-      const [storedBudget, storedExpenses, storedPlan] = await Promise.all([
+      const [storedBudget, storedExpenses, storedPlan, savedRecipes] = await Promise.all([
         loadBudget(store),
         loadExpenses(store),
         loadMealPlan(store, weekStart),
+        loadRecipes(store),
       ])
       const list = await buildGroceryListForPlan(store, storedPlan)
       setBudget(storedBudget)
       setExpenses(storedExpenses)
       setPlan(storedPlan)
       setGrocery(list)
+      setRecipeTitles(
+        Object.fromEntries(savedRecipes.map((recipe) => [recipe.id, recipe.title])),
+      )
       if (storedBudget) {
         setAmountInput(String(storedBudget.amount))
         setPeriodInput(storedBudget.period)
@@ -482,7 +492,10 @@ export default function BudgetPage() {
           <p className="text-body-sm text-muted-foreground">
             Ingredient quantities are combined across planned meals. Compatible
             units are converted to grams before merging; incompatible units are
-            never summed.
+            never summed. Items outside the catalogue offer two different
+            tools: “Set your price” records what you expect to pay, while
+            “Replace in recipe” swaps the ingredient inside the saved recipe
+            so the whole app recomputes from trusted data.
           </p>
         </CardHeader>
         <CardContent>
@@ -581,6 +594,21 @@ export default function BudgetPage() {
                                   <Pencil aria-hidden="true" />
                                   {line.userPriced ? 'Edit price' : 'Set your price'}
                                 </Button>
+
+                                {line.recipeIds.map((recipeId) => (
+                                  <Button
+                                    key={recipeId}
+                                    type="button"
+                                    size="sm"
+                                    variant="ghost"
+                                    asChild
+                                  >
+                                    <Link to={`${ROUTES.recipes}/${recipeId}/edit`}>
+                                      <Repeat aria-hidden="true" />
+                                      Replace in {recipeTitles[recipeId] ?? 'recipe'}
+                                    </Link>
+                                  </Button>
+                                ))}
                               </div>
                             ) : (
                               <div className="flex flex-wrap items-center gap-1">

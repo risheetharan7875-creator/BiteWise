@@ -409,6 +409,18 @@ export default function MealPlannerPage() {
                         <p className="text-caption text-muted-foreground">
                           RM {recipe.costPerServing.toFixed(2)}/serving · {recipe.calories} kcal
                         </p>
+                        {recipe.substitutions && recipe.substitutions.length > 0 ? (
+                          <p className="text-caption text-muted-foreground">
+                            Cooked with your substitution
+                            {recipe.substitutions.length > 1 ? 's' : ''}:{' '}
+                            {recipe.substitutions
+                              .map(
+                                (substitution) =>
+                                  `${substitution.from} → ${substitution.to}`,
+                              )
+                              .join(', ')}
+                          </p>
+                        ) : null}
                         <div className="flex items-center gap-1">
                           <Button
                             type="button"

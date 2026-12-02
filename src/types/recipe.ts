@@ -5,6 +5,7 @@
  */
 
 import type { GeneratedRecipe, RecipeSource } from '@shared/types'
+import type { SubstitutionRecord } from '@shared/recipe-substitution'
 
 export interface RecipeRecord {
   id: string
@@ -30,6 +31,8 @@ export interface RecipeRecord {
   createdAt: string
   updatedAt: string
   ownerId?: string
+  /** Phase 6 C ingredient substitutions (user-picked replacements). */
+  substitutions?: SubstitutionRecord[]
 }
 
 /** Convert an API recipe payload into a storable RecipeRecord. */
