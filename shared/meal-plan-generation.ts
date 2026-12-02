@@ -90,20 +90,37 @@ export async function generateMealPlan(
 
   let groqFailure: string = 'not-tried'
   let groqDebug = '-'
+  let geminiReview: PlanReview | null = null
 
   if (gemini.ok && gemini.plan) {
-    const review = reviewGeminiMealPlan(gemini.plan, request)
-    if (review.passed) {
+    geminiReview = reviewGeminiMealPlan(gemini.plan, request)
+    if (geminiReview.passed) {
       return successResponse(
         buildPlanFromGemini(gemini.plan, request, planId, seed),
         'gemini',
         now,
       )
     }
-  } else if (
-    gemini.failureReason &&
+  }
+
+  // Retryable transport/schema failures always get the Groq rung. A Gemini
+  // plan that failed only a day/slot SHAPE review also gets it — that is a
+  // malformed answer, not an unsafe one. Genuine safety rejections
+  // (allergen or diet conflicts) do NOT retry: the deterministic fallback
+  // applies instead.
+  const SAFETY_REVIEW_REASONS: ReadonlyArray<PlanReview['reason']> = ['allergen', 'diet']
+  const geminiFailureRetryable =
+    !gemini.ok &&
+    gemini.failureReason !== undefined &&
     GROQ_RETRYABLE_FAILURES.includes(gemini.failureReason)
-  ) {
+  const geminiShapeRejected =
+    gemini.ok &&
+    geminiReview !== null &&
+    !geminiReview.passed &&
+    geminiReview.reason !== null &&
+    !SAFETY_REVIEW_REASONS.includes(geminiReview.reason)
+
+  if (geminiFailureRetryable || geminiShapeRejected) {
     const groq = await generateMealPlanWithGroq(request, env, fetchImpl)
     groqFailure = groq.ok ? 'skipped' : (groq.failureReason ?? 'unknown')
     groqDebug = groq.debug ?? '-'
@@ -134,8 +151,11 @@ export async function generateMealPlan(
       `The AI service took too long, so a BiteWise library plan was used instead. [diagnostic gemini=${gemini.failureReason} groq=${groqFailure}]`,
     )
   } else {
+    const geminiStatus = gemini.ok
+      ? `review-rejected (${geminiReview?.reason ?? '-'})`
+      : `${gemini.failureReason} (${gemini.debug ?? '-'})`
     fallback.warnings.unshift(
-      `${GEMINI_FALLBACK_WARNING} [diagnostic gemini=${gemini.ok ? 'schema-or-safety-rejected' : gemini.failureReason} (${gemini.debug ?? '-'}) groq=${groqFailure} (${groqDebug})]`,
+      `${GEMINI_FALLBACK_WARNING} [diagnostic gemini=${geminiStatus} groq=${groqFailure} (${groqDebug})]`,
     )
   }
 
@@ -144,6 +164,7 @@ export async function generateMealPlan(
 
 interface PlanReview {
   passed: boolean
+  reason: 'day-count' | 'allergen' | 'diet' | 'day-shape' | 'recipe-index' | null
 }
 
 /**
@@ -156,16 +177,16 @@ export function reviewGeminiMealPlan(
   request: MealPlanGenerateRequest,
 ): PlanReview {
   if (plan.days.length !== request.days) {
-    return { passed: false }
+    return { passed: false, reason: 'day-count' }
   }
 
   for (const recipe of plan.recipes) {
     const allergenCheck = checkAllergens(recipe.ingredients, request.allergies)
     if (allergenCheck.conflicts.length > 0) {
-      return { passed: false }
+      return { passed: false, reason: 'allergen' }
     }
     if (!ingredientsRespectDiet(recipe.ingredients, request.dietaryPreferences)) {
-      return { passed: false }
+      return { passed: false, reason: 'diet' }
     }
   }
 
@@ -174,30 +195,30 @@ export function reviewGeminiMealPlan(
 
   for (const day of plan.days) {
     if (day.dayIndex < 0 || day.dayIndex >= request.days || seenDays.has(day.dayIndex)) {
-      return { passed: false }
+      return { passed: false, reason: 'day-shape' }
     }
     seenDays.add(day.dayIndex)
 
     if (day.meals.length !== request.mealsPerDay) {
-      return { passed: false }
+      return { passed: false, reason: 'day-shape' }
     }
     const slots = new Set(day.meals.map((meal) => meal.slot))
     if (slots.size !== expectedSlots.length) {
-      return { passed: false }
+      return { passed: false, reason: 'day-shape' }
     }
     for (const slot of expectedSlots) {
       if (!slots.has(slot)) {
-        return { passed: false }
+        return { passed: false, reason: 'day-shape' }
       }
     }
     for (const meal of day.meals) {
       if (meal.recipeIndex < 0 || meal.recipeIndex >= plan.recipes.length) {
-        return { passed: false }
+        return { passed: false, reason: 'recipe-index' }
       }
     }
   }
 
-  return { passed: seenDays.size === request.days }
+  return { passed: seenDays.size === request.days, reason: null }
 }
 
 function buildPlanFromGemini(

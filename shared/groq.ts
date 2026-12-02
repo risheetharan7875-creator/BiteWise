@@ -225,7 +225,15 @@ export async function generateMealPlanWithGroq(
 
   const text = await extractText(response)
   if (text === null) {
-    return { ok: false, failureReason: mapStatusToFailure(response.status), debug: `http:${response.status}` }
+    const bodySnippet = await response
+      .text()
+      .then((t) => t.slice(0, 200))
+      .catch(() => '-')
+    return {
+      ok: false,
+      failureReason: mapStatusToFailure(response.status),
+      debug: `http:${response.status} body:${bodySnippet}`,
+    }
   }
 
   const plan = parseMealPlanText(text, request.days)

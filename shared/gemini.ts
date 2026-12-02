@@ -325,7 +325,7 @@ export function buildMealPlanPrompt(request: MealPlanGenerateRequest): string {
   parts.push(
     `Return a pool of at most ${GEMINI_MEAL_PLAN_RECIPE_POOL_MAX} distinct recipes and then assign them to days.`,
     `Number days with a zero-based dayIndex: the first day is 0 and the last day is ${request.days - 1}.`,
-    'Every day must list meals with slots in this order: breakfast, lunch, dinner, snack.',
+    `Every day must list exactly ${request.mealsPerDay} meal(s) with slots in this order: ${MEAL_SLOT_ENUM.slice(0, request.mealsPerDay).join(', ')}. Do not add any other slot.`,
     'Use simple units (g, ml, piece, cup, tbsp, tsp) and realistic quantities.',
     'Recipe instructions must be an array of numbered beginner-friendly steps.',
   )

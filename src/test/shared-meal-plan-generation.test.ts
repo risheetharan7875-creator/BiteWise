@@ -219,6 +219,25 @@ describe('generateMealPlan — Groq second rung', () => {
     expect(body.plan.warnings.join(' ')).toContain('library plan was used')
   })
 
+  it('tries Groq when the Gemini plan fails the day/slot shape review', async () => {
+    // Gemini returns a 6-day plan (shape rejection) — Groq then returns a
+    // valid 7-day plan.
+    const malformed = { ...geminiPlanPayload() }
+    malformed.days = malformed.days.slice(0, 6)
+
+    const outcome = await generateMealPlan(baseRequest, groqEnv, {
+      fetchImpl: (url: unknown) => {
+        if (String(url).includes('groq.com')) {
+          return Promise.resolve(groqHttpOk(geminiPlanPayload()))
+        }
+        return Promise.resolve(geminiHttpOk(malformed))
+      },
+    })
+    const body = outcome.body as { source: string }
+
+    expect(body.source).toBe('groq')
+  })
+
   it('does not call Groq after a Gemini timeout', async () => {
     const fetchMock = vi.fn(() => {
       const error = new Error('The operation was aborted')
