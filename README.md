@@ -231,7 +231,10 @@ Rollup is declared as the WASM build (`@rollup/wasm-node`) because this developm
 
 ## Environment variables
 
-Frontend variables in `.env.example` are public by design because Vite injects them into browser builds:
+Frontend Firebase variables are **public by design** because Vite injects them into browser builds. They live in two files:
+
+- `.env.local` — gitignored, for local development
+- `.env.production` — **committed to the repo** on purpose: Cloudflare builds from GitHub, where `.env.local` doesn't exist, and the project uses config-as-code (`wrangler.toml`), which locks out dashboard plain-text variables. `.env.production` is therefore the delivery mechanism for the public Firebase config. It must **never** contain a real secret.
 
 ```dotenv
 VITE_FIREBASE_API_KEY=<FIREBASE_WEB_API_KEY_PUBLIC_CONFIG>
@@ -249,10 +252,10 @@ GEMINI_MODEL_NAME=<GEMINI_MODEL_NAME>
 
 Rules:
 
-- Never put `GEMINI_API_KEY` in a `VITE_` variable or a frontend file.
+- Never put `GEMINI_API_KEY` in a `VITE_` variable, a frontend file, or `.env.production`.
 - Never commit `.env.local`, `.dev.vars`, tokens or service account keys.
-- Configure production secrets in Cloudflare, not in the repository.
-- Firebase web config is public; Firestore Security Rules will enforce access control.
+- The Firebase web config (including its API key) is public; Firestore Security Rules enforce access control.
+- `GEMINI_API_KEY` is set as an encrypted Cloudflare secret; `GEMINI_MODEL_NAME` as a Cloudflare environment setting.
 
 ---
 
