@@ -3,7 +3,7 @@
 Status: **Written**. Phase 1 frontend foundation, Phase 2 authentication/guest mode, Phase 3 AI recipe generator, Phase 4 Smart Budget Planner + Weekly Meal Planner and Phase 5 Nutrition Tracker + Progress Dashboard are **Implemented**. The backend (`GET /api/health`, `POST /api/recipes/generate`, `POST /api/meal-plans/generate`), the shared pure-logic layer and the Gemini integration are live on Cloudflare Pages. Firestore Security Rules are published, including the Phase 4 `groceryPrices` rule (signed-in price-override persistence verified in production, 2026-12-02); Phase 5 added no new rules. Remaining Functions endpoints (substitutions, cooking steps, catalogue search) remain **Planned**.  
 Last reviewed: 2026-12-02  
 Source of truth: BiteWise Master Prompt.  
-Repository state: a React + Vite + TypeScript application with editorial landing page, Firebase Authentication, guest mode, Firestore service layer, Cloudflare Pages Functions for recipe and meal-plan generation, Gemini + labelled fallbacks, recipe management, a seven-day meal planner, a budget planner with grocery lists and purchase tracking, Cook With Me sessions, a nutrition tracker with confirmed food logs and estimated Mifflin-St Jeor targets, and a progress dashboard with Recharts charts, with 262 passing Vitest tests, deployed to Cloudflare Pages at `https://bitewise-7v0.pages.dev`. Student Survival Mode is not yet implemented.
+Repository state: a React + Vite + TypeScript application with editorial landing page, Firebase Authentication, guest mode, Firestore service layer, Cloudflare Pages Functions for recipe and meal-plan generation, Gemini + labelled fallbacks, recipe management, a seven-day meal planner, a budget planner with grocery lists and purchase tracking, Cook With Me sessions, a nutrition tracker with confirmed food logs and estimated Mifflin-St Jeor targets, and a progress dashboard with Recharts charts, with 280 passing Vitest tests, deployed to Cloudflare Pages at `https://bitewise-7v0.pages.dev`. Student Survival Mode is not yet implemented.
 
 ## 1. System overview
 
@@ -323,7 +323,7 @@ Implemented as the root-level `shared/` directory instead of `functions/lib`, so
 - `unit-conversion.ts` — quantity → grams conversion with `estimated` flags.
 - `allergen-check.ts` — deterministic allergen detection and conflict checking.
 - `nutrition.ts` / `cost.ts` — app-owned nutrition and cost computation.
-- `fallback-recipes.ts` — the 12-recipe fallback library and deterministic selection.
+- `fallback-recipes.ts` — the 100-recipe fallback library and deterministic selection. Twelve originals live in this file; 88 hand-authored additions are grouped by cuisine in `shared/fallback-library/` (12 cuisine files, merged into `FALLBACK_RECIPES`).
 - `request-schema.ts` — server-side Zod request validation for recipes and meal plans.
 - `budget.ts` — budget period normalisation, status, summary and cost-per-serving.
 - `grocery.ts` — Malaysian grocery catalogue, gram-based consolidation, price overrides and cheaper alternatives.

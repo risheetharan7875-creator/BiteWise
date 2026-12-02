@@ -1,0 +1,276 @@
+/**
+ * Chinese-cuisine additions to the BiteWise fallback library.
+ *
+ * Hand-authored deterministic content — NEVER AI-generated. Every ingredient
+ * references the trusted catalogue by canonical name, so allergens, nutrition
+ * and cost are derived from reference data.
+ *
+ * Labelling rules applied here (enforced by shared-fallback-recipes.test.ts):
+ * - `vegetarian`/`vegan` tags never appear on recipes containing catalogue
+ *   meat, fish or seafood ingredients.
+ * - `halal` tagged recipes never use oyster sauce, shrimp paste or sambal
+ *   paste (the catalogue marks all three as shellfish).
+ */
+
+import type { FallbackRecipe } from '../fallback-recipes'
+
+export const CHINESE_FALLBACK_RECIPES: FallbackRecipe[] = [
+  {
+    id: 'fallback-kung-pao-chicken',
+    title: 'Kung Pao Chicken',
+    description:
+      'Sichuan-inspired stir fry of diced chicken, peanuts and dried-fresh chili in a sweet-soy glaze. Restaurant flavour, pantry ingredients.',
+    cuisine: 'chinese',
+    dietTags: ['balanced', 'budget', 'halal', 'high_protein'],
+    ingredients: [
+      { name: 'chicken breast', quantity: 300, unit: 'g' },
+      { name: 'peanuts', quantity: 40, unit: 'g' },
+      { name: 'red chili', quantity: 3, unit: 'piece' },
+      { name: 'garlic', quantity: 3, unit: 'clove' },
+      { name: 'soy sauce', quantity: 1.5, unit: 'tbsp' },
+      { name: 'vinegar', quantity: 1, unit: 'tbsp' },
+      { name: 'sugar', quantity: 1, unit: 'tsp' },
+      { name: 'corn flour', quantity: 1, unit: 'tbsp' },
+      { name: 'cooking oil', quantity: 2, unit: 'tbsp' },
+    ],
+    steps: [
+      'Dice the chicken and toss it with half the corn flour and a pinch of salt.',
+      'Mix the soy sauce, vinegar and sugar in a small bowl to make the glaze.',
+      'Stir-fry the chicken in hot oil for 3–4 minutes until just cooked, then remove.',
+      'Fry the sliced chilies and garlic in the same pan for 30 seconds — do not let the garlic burn.',
+      'Return the chicken, pour in the glaze and toss until everything is glossy.',
+      'Stir the remaining corn flour into 2 tablespoons of water, add to the pan and cook until the sauce thickens.',
+      'Finish with the peanuts and serve immediately with rice.',
+    ],
+    prepTimeMinutes: 15,
+    cookTimeMinutes: 10,
+    baseServings: 2,
+  },
+  {
+    id: 'fallback-chicken-broccoli-stirfry',
+    title: 'Garlic Chicken and Broccoli',
+    description:
+      'A clean, fast weeknight stir fry: chicken strips and crisp broccoli florets in a light garlic-soy sauce.',
+    cuisine: 'chinese',
+    dietTags: ['balanced', 'budget', 'halal', 'high_protein'],
+    ingredients: [
+      { name: 'chicken breast', quantity: 300, unit: 'g' },
+      { name: 'broccoli', quantity: 250, unit: 'g' },
+      { name: 'garlic', quantity: 4, unit: 'clove' },
+      { name: 'soy sauce', quantity: 1.5, unit: 'tbsp' },
+      { name: 'corn flour', quantity: 1, unit: 'tsp' },
+      { name: 'cooking oil', quantity: 2, unit: 'tbsp' },
+      { name: 'white pepper', quantity: 0.25, unit: 'tsp' },
+    ],
+    steps: [
+      'Slice the chicken breast thinly against the grain and season with white pepper.',
+      'Cut the broccoli into small florets and blanch in boiling water for 2 minutes, then drain.',
+      'Stir-fry the chicken in hot oil for 3–4 minutes until white all over.',
+      'Add the garlic and fry for 30 seconds until fragrant.',
+      'Toss in the broccoli with the soy sauce and stir-fry for 2 minutes.',
+      'Slurry the corn flour in a splash of water, add to the pan and toss until the sauce clings to everything.',
+    ],
+    prepTimeMinutes: 10,
+    cookTimeMinutes: 10,
+    baseServings: 2,
+  },
+  {
+    id: 'fallback-beef-ginger-broccoli',
+    title: 'Beef, Ginger and Broccoli in Oyster Sauce',
+    description:
+      'Classic Chinese takeaway beef: silky beef slices with ginger and broccoli in a rich oyster sauce glaze.',
+    cuisine: 'chinese',
+    dietTags: ['balanced', 'budget', 'high_protein'],
+    ingredients: [
+      { name: 'beef', quantity: 250, unit: 'g' },
+      { name: 'broccoli', quantity: 200, unit: 'g' },
+      { name: 'ginger', quantity: 15, unit: 'g' },
+      { name: 'oyster sauce', quantity: 1.5, unit: 'tbsp' },
+      { name: 'garlic', quantity: 3, unit: 'clove' },
+      { name: 'corn flour', quantity: 1, unit: 'tsp' },
+      { name: 'cooking oil', quantity: 2, unit: 'tbsp' },
+    ],
+    steps: [
+      'Slice the beef as thinly as you can and mix with the corn flour and a splash of water — this keeps it tender.',
+      'Cut the broccoli into florets and julienne the ginger.',
+      'Sear the beef in a very hot wok for 1–2 minutes only, then set aside.',
+      'Stir-fry the ginger and garlic for 20 seconds, then add the broccoli and 3 tablespoons of water.',
+      'Cover and let the broccoli steam-fry for 2 minutes until bright green.',
+      'Return the beef, add the oyster sauce, toss once or twice and serve.',
+    ],
+    prepTimeMinutes: 10,
+    cookTimeMinutes: 10,
+    baseServings: 2,
+  },
+  {
+    id: 'fallback-mapo-tofu-beef',
+    title: 'Mapo Tofu with Beef',
+    description:
+      'Soft tofu cubes in a chilli-soy minced beef sauce — warming, budget-friendly and ready in under 30 minutes.',
+    cuisine: 'chinese',
+    dietTags: ['balanced', 'budget', 'high_protein'],
+    ingredients: [
+      { name: 'tofu', quantity: 300, unit: 'g' },
+      { name: 'beef', quantity: 150, unit: 'g' },
+      { name: 'garlic', quantity: 3, unit: 'clove' },
+      { name: 'ginger', quantity: 10, unit: 'g' },
+      { name: 'red chili', quantity: 2, unit: 'piece' },
+      { name: 'soy sauce', quantity: 1.5, unit: 'tbsp' },
+      { name: 'corn flour', quantity: 1, unit: 'tbsp' },
+      { name: 'spring onion', quantity: 2, unit: 'piece' },
+      { name: 'cooking oil', quantity: 2, unit: 'tbsp' },
+    ],
+    steps: [
+      'Cut the tofu into 2 cm cubes and keep it in cold water until needed.',
+      'Fry the minced beef in hot oil, breaking it up, until browned.',
+      'Add the garlic, ginger and sliced chilies and fry for 30 seconds.',
+      'Pour in 200 ml of water with the soy sauce and slide in the tofu.',
+      'Simmer gently for 5 minutes, nudging the tofu rather than stirring hard.',
+      'Thicken with corn flour mixed in a little water, then scatter the sliced spring onion on top and serve with rice.',
+    ],
+    prepTimeMinutes: 10,
+    cookTimeMinutes: 12,
+    baseServings: 2,
+  },
+  {
+    id: 'fallback-garlic-bok-choy',
+    title: 'Garlic Bok Choy',
+    description:
+      'The simplest great Chinese vegetable side: bok choy flash-fried with garlic and finished with soy and sesame.',
+    cuisine: 'chinese',
+    dietTags: ['balanced', 'budget', 'vegetarian', 'vegan'],
+    ingredients: [
+      { name: 'bok choy', quantity: 300, unit: 'g' },
+      { name: 'garlic', quantity: 4, unit: 'clove' },
+      { name: 'soy sauce', quantity: 1, unit: 'tbsp' },
+      { name: 'sesame oil', quantity: 0.5, unit: 'tsp' },
+      { name: 'sugar', quantity: 0.5, unit: 'tsp' },
+      { name: 'cooking oil', quantity: 1.5, unit: 'tbsp' },
+    ],
+    steps: [
+      'Wash the bok choy thoroughly and halve lengthways.',
+      'Slice the garlic thinly.',
+      'Heat the oil in a wok until very hot and throw in the garlic — stir for 10 seconds only.',
+      'Add the bok choy and toss over high heat for 1–2 minutes until the leaves just wilt.',
+      'Splash in the soy sauce and sugar, toss once and take off the heat.',
+      'Drizzle the sesame oil over and serve straight away.',
+    ],
+    prepTimeMinutes: 5,
+    cookTimeMinutes: 5,
+    baseServings: 2,
+  },
+  {
+    id: 'fallback-sweet-sour-mackerel',
+    title: 'Sweet and Sour Mackerel',
+    description:
+      'Crisp-fried mackerel in a glossy sweet-sour sauce with pineapple-free classics: tomato, carrot and peas.',
+    cuisine: 'chinese',
+    dietTags: ['balanced', 'budget', 'halal', 'high_protein'],
+    ingredients: [
+      { name: 'mackerel', quantity: 400, unit: 'g' },
+      { name: 'wheat flour', quantity: 3, unit: 'tbsp' },
+      { name: 'corn flour', quantity: 1, unit: 'tbsp' },
+      { name: 'tomato sauce', quantity: 4, unit: 'tbsp' },
+      { name: 'sugar', quantity: 1, unit: 'tbsp' },
+      { name: 'vinegar', quantity: 1, unit: 'tbsp' },
+      { name: 'onion', quantity: 0.5, unit: 'piece' },
+      { name: 'carrot', quantity: 1, unit: 'piece' },
+      { name: 'green peas', quantity: 80, unit: 'g' },
+      { name: 'cooking oil', quantity: 3, unit: 'tbsp' },
+    ],
+    steps: [
+      'Cut the mackerel into steaks, pat dry and dust in the wheat flour.',
+      'Shallow-fry the fish for 3–4 minutes per side until crisp, then keep warm.',
+      'Stir-fry the sliced onion and carrot coins for 2 minutes, then add the peas.',
+      'Mix the tomato sauce, sugar, vinegar and corn flour with 100 ml of water and pour into the pan.',
+      'Cook until the sauce thickens and turns glossy.',
+      'Pour the sauce over the fried fish and serve with rice.',
+    ],
+    prepTimeMinutes: 15,
+    cookTimeMinutes: 15,
+    baseServings: 2,
+  },
+  {
+    id: 'fallback-tomato-egg-drop-soup',
+    title: 'Tomato and Egg Drop Soup',
+    description:
+      'A soothing Chinese home soup: sweet tomato broth with silky egg ribbons. Fifteen minutes, one pot.',
+    cuisine: 'chinese',
+    dietTags: ['balanced', 'budget', 'vegetarian'],
+    ingredients: [
+      { name: 'tomato', quantity: 2, unit: 'piece' },
+      { name: 'egg', quantity: 2, unit: 'piece' },
+      { name: 'corn flour', quantity: 1, unit: 'tbsp' },
+      { name: 'spring onion', quantity: 1, unit: 'piece' },
+      { name: 'salt', quantity: 0.5, unit: 'tsp' },
+      { name: 'white pepper', quantity: 0.25, unit: 'tsp' },
+      { name: 'water', quantity: 500, unit: 'ml' },
+    ],
+    steps: [
+      'Cut the tomatoes into wedges.',
+      'Bring the water to a boil and add the tomatoes; simmer for 5 minutes until soft.',
+      'Season with salt and white pepper.',
+      'Slurry the corn flour in a little cold water and stir it in — the soup should turn slightly silky.',
+      'Beat the eggs and trickle them into the simmering soup while stirring gently to form ribbons.',
+      'Finish with sliced spring onion and serve hot.',
+    ],
+    prepTimeMinutes: 5,
+    cookTimeMinutes: 10,
+    baseServings: 2,
+  },
+  {
+    id: 'fallback-steamed-egg-custard',
+    title: 'Chinese Steamed Egg Custard',
+    description:
+      'Silky-smooth savoury egg custard steamed like chawanmushi — three ingredients, zero technique, total comfort.',
+    cuisine: 'chinese',
+    dietTags: ['balanced', 'budget', 'vegetarian'],
+    ingredients: [
+      { name: 'egg', quantity: 3, unit: 'piece' },
+      { name: 'water', quantity: 250, unit: 'ml' },
+      { name: 'soy sauce', quantity: 1, unit: 'tsp' },
+      { name: 'sesame oil', quantity: 0.5, unit: 'tsp' },
+      { name: 'spring onion', quantity: 1, unit: 'piece' },
+    ],
+    steps: [
+      'Beat the eggs gently with the water and a pinch of salt — do not whip air in.',
+      'Strain the mixture into a heatproof bowl for the smoothest texture.',
+      'Cover the bowl with a plate and steam over medium heat for 10–12 minutes, until just set.',
+      'Test with a skewer: it should come out clean.',
+      'Drizzle with soy sauce and sesame oil, scatter the spring onion and serve warm.',
+    ],
+    prepTimeMinutes: 5,
+    cookTimeMinutes: 12,
+    baseServings: 2,
+  },
+  {
+    id: 'fallback-cashew-chicken',
+    title: 'Cashew Chicken',
+    description:
+      'Chicken stir-fried with onions and roasted cashews in a soy glaze — crunchy, savoury and quick.',
+    cuisine: 'chinese',
+    dietTags: ['balanced', 'budget', 'high_protein'],
+    ingredients: [
+      { name: 'chicken breast', quantity: 300, unit: 'g' },
+      { name: 'cashew nuts', quantity: 40, unit: 'g' },
+      { name: 'onion', quantity: 0.5, unit: 'piece' },
+      { name: 'red chili', quantity: 1, unit: 'piece' },
+      { name: 'soy sauce', quantity: 1, unit: 'tbsp' },
+      { name: 'sugar', quantity: 0.5, unit: 'tsp' },
+      { name: 'corn flour', quantity: 1, unit: 'tsp' },
+      { name: 'garlic', quantity: 2, unit: 'clove' },
+      { name: 'cooking oil', quantity: 2, unit: 'tbsp' },
+    ],
+    steps: [
+      'Dice the chicken and toss with the corn flour and a pinch of salt.',
+      'Dry-roast the cashews in a pan until lightly golden, then set aside.',
+      'Stir-fry the chicken in hot oil until cooked through, about 4 minutes.',
+      'Add the garlic, onion wedges and chili and fry for 1 minute.',
+      'Season with soy sauce and sugar, toss well, and turn off the heat.',
+      'Fold in the cashews right at the end so they stay crunchy, and serve with rice.',
+    ],
+    prepTimeMinutes: 10,
+    cookTimeMinutes: 10,
+    baseServings: 2,
+  },
+]

@@ -4,11 +4,28 @@
  * These recipes are deterministic application content, NEVER AI-generated.
  * Every ingredient references the trusted catalogue by canonical name,
  * so allergens, nutrition and cost are derived from reference data.
+ *
+ * The library holds 100 hand-authored recipes: 12 originals in this file
+ * plus 88 additions grouped by cuisine in `shared/fallback-library/`.
+ * Cuisine, diet and allergen coverage is enforced by
+ * `src/test/shared-fallback-recipes.test.ts`.
  */
 
 import { checkAllergens } from './allergen-check'
 import { CUISINE_LABELS } from './registries'
 import type { AllergenId, CuisineId, DietaryPreferenceId } from './types'
+import { CHINESE_FALLBACK_RECIPES } from './fallback-library/chinese'
+import { INDIAN_FALLBACK_RECIPES } from './fallback-library/indian'
+import { INDONESIAN_FALLBACK_RECIPES } from './fallback-library/indonesian'
+import { ITALIAN_FALLBACK_RECIPES } from './fallback-library/italian'
+import { JAPANESE_FALLBACK_RECIPES } from './fallback-library/japanese'
+import { KOREAN_FALLBACK_RECIPES } from './fallback-library/korean'
+import { MALAY_FALLBACK_RECIPES } from './fallback-library/malay'
+import { MALAYSIAN_FALLBACK_RECIPES } from './fallback-library/malaysian'
+import { MEXICAN_FALLBACK_RECIPES } from './fallback-library/mexican'
+import { MIDDLE_EASTERN_FALLBACK_RECIPES } from './fallback-library/middle-eastern'
+import { THAI_FALLBACK_RECIPES } from './fallback-library/thai'
+import { WESTERN_FALLBACK_RECIPES } from './fallback-library/western'
 
 export interface FallbackIngredient {
   name: string
@@ -305,13 +322,13 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
       { name: 'spinach', quantity: 100, unit: 'g' },
       { name: 'tomato', quantity: 1, unit: 'piece' },
       { name: 'garlic', quantity: 1, unit: 'clove' },
-      { name: 'fish sauce', quantity: 0.5, unit: 'tbsp' },
+      { name: 'soy sauce', quantity: 0.5, unit: 'tbsp' },
       { name: 'cooking oil', quantity: 0.5, unit: 'tbsp' },
     ],
     steps: [
       'Fry the sliced garlic in the oil until fragrant.',
       'Add the tomato wedges and 500 ml of water, and bring to a boil.',
-      'Add the noodle seasoning and fish sauce, then the noodles.',
+      'Add the noodle seasoning and soy sauce, then the noodles.',
       'Cook the noodles for 2 minutes, stirring to separate them.',
       'Swirl in the egg and let it set for 30 seconds before stirring.',
       'Add the spinach, turn off the heat, and let it wilt in the hot soup. Serve at once.',
@@ -371,6 +388,18 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
     cookTimeMinutes: 0,
     baseServings: 1,
   },
+  ...MALAY_FALLBACK_RECIPES,
+  ...CHINESE_FALLBACK_RECIPES,
+  ...INDIAN_FALLBACK_RECIPES,
+  ...MALAYSIAN_FALLBACK_RECIPES,
+  ...THAI_FALLBACK_RECIPES,
+  ...INDONESIAN_FALLBACK_RECIPES,
+  ...ITALIAN_FALLBACK_RECIPES,
+  ...MEXICAN_FALLBACK_RECIPES,
+  ...JAPANESE_FALLBACK_RECIPES,
+  ...KOREAN_FALLBACK_RECIPES,
+  ...WESTERN_FALLBACK_RECIPES,
+  ...MIDDLE_EASTERN_FALLBACK_RECIPES,
 ]
 
 /**
@@ -387,10 +416,11 @@ export function selectFallbackRecipe(
   cuisine: CuisineId,
   maxCookingMinutes: number,
   seed: number,
+  pool: FallbackRecipe[] = FALLBACK_RECIPES,
 ): { recipe: FallbackRecipe | null; warnings: string[] } {
   const warnings: string[] = []
 
-  const hardFiltered = FALLBACK_RECIPES.filter((recipe) => {
+  const hardFiltered = pool.filter((recipe) => {
     // Allergen check via the same deterministic engine used for Gemini output.
     const allergenCheck = checkAllergens(recipe.ingredients, allergies)
     if (allergenCheck.conflicts.length > 0) {

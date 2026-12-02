@@ -4,14 +4,70 @@ import {
   FALLBACK_RECIPES,
   scaleFallbackIngredients,
   selectFallbackRecipe,
+  type FallbackRecipe,
 } from '@shared/fallback-recipes'
-import { findIngredientMeta } from '@shared/ingredient-data'
-import { DIETARY_PREFERENCE_IDS, CUISINE_IDS } from '@shared/registries'
+import { findIngredientMeta, INGREDIENTS } from '@shared/ingredient-data'
+import { ALLERGEN_IDS, DIETARY_PREFERENCE_IDS, CUISINE_IDS } from '@shared/registries'
 import { convertToGrams } from '@shared/unit-conversion'
 
+/**
+ * Catalogue ingredients that disqualify a recipe from the vegetarian label
+ * (eggs and dairy are allowed) and from the vegan label (added below).
+ * The lists mirror the trusted catalogue's ingredient categories.
+ */
+const MEAT_FISH_INGREDIENTS = new Set([
+  'chicken breast',
+  'chicken thigh',
+  'minced chicken',
+  'beef',
+  'mackerel',
+  'canned sardines',
+  'canned tuna',
+  'prawns',
+  'squid',
+  'dried anchovies',
+  'shrimp paste',
+  'fish sauce',
+  'oyster sauce',
+  'sambal paste',
+])
+
+const VEGAN_DISQUALIFIERS = new Set([
+  ...MEAT_FISH_INGREDIENTS,
+  'egg',
+  'milk',
+  'butter',
+  'cheddar cheese',
+  'yogurt',
+  'egg noodles',
+  'frozen roti canai',
+])
+
+/** Shellfish-carrying condiments conservatively kept out of halal-labelled recipes. */
+const HALAL_DISQUALIFIERS = new Set(['oyster sauce', 'shrimp paste', 'sambal paste'])
+
+function recipeIngredientNames(recipe: FallbackRecipe): string[] {
+  return recipe.ingredients.map((ingredient) => ingredient.name)
+}
+
+function ingredientsCarryingAllergen(
+  recipe: FallbackRecipe,
+  allergen: string,
+): string[] {
+  return recipe.ingredients
+    .map((ingredient) => ingredient.name)
+    .filter((name) => findIngredientMeta(name)?.allergens.includes(allergen as never))
+}
+
 describe('fallback recipe library consistency', () => {
-  it('has at least 10 recipes', () => {
-    expect(FALLBACK_RECIPES.length).toBeGreaterThanOrEqual(10)
+  it('is a 100-recipe library (12 originals + 88 hand-authored additions)', () => {
+    expect(FALLBACK_RECIPES.length).toBeGreaterThanOrEqual(90)
+    expect(FALLBACK_RECIPES.length).toBeLessThanOrEqual(110)
+  })
+
+  it('has unique recipe ids', () => {
+    const ids = FALLBACK_RECIPES.map((recipe) => recipe.id)
+    expect(new Set(ids).size).toBe(ids.length)
   })
 
   it('uses only ingredients that exist in the trusted catalogue', () => {
@@ -31,11 +87,19 @@ describe('fallback recipe library consistency', () => {
     }
   })
 
+  it('has at least four ingredients, a title and a description', () => {
+    for (const recipe of FALLBACK_RECIPES) {
+      expect(recipe.ingredients.length, recipe.id).toBeGreaterThanOrEqual(4)
+      expect(recipe.title.length, recipe.id).toBeGreaterThan(5)
+      expect(recipe.description.length, recipe.id).toBeGreaterThan(20)
+    }
+  })
+
   it('uses only registered cuisines and diet tags', () => {
     for (const recipe of FALLBACK_RECIPES) {
-      expect(CUISINE_IDS).toContain(recipe.cuisine)
+      expect(CUISINE_IDS, recipe.id).toContain(recipe.cuisine)
       for (const tag of recipe.dietTags) {
-        expect(DIETARY_PREFERENCE_IDS).toContain(tag)
+        expect(DIETARY_PREFERENCE_IDS, recipe.id).toContain(tag)
       }
     }
   })
@@ -48,6 +112,103 @@ describe('fallback recipe library consistency', () => {
       )
       expect(totalGrams, recipe.id).toBeGreaterThan(0)
     }
+  })
+
+  it('keeps every recipe between 5 and 120 minutes total', () => {
+    // The lower bound protects the "no recipe fits the time limit" warning
+    // behaviour exercised below; 120 is the longest offered time option.
+    for (const recipe of FALLBACK_RECIPES) {
+      const total = recipe.prepTimeMinutes + recipe.cookTimeMinutes
+      expect(total, recipe.id).toBeGreaterThanOrEqual(5)
+      expect(total, recipe.id).toBeLessThanOrEqual(120)
+    }
+  })
+
+  it('labels vegetarian and vegan recipes consistently with their ingredients', () => {
+    for (const recipe of FALLBACK_RECIPES) {
+      const names = recipeIngredientNames(recipe)
+
+      if (recipe.dietTags.includes('vegetarian')) {
+        for (const name of names) {
+          expect(MEAT_FISH_INGREDIENTS.has(name), `${recipe.id}: ${name} is not vegetarian`).toBe(false)
+        }
+      }
+
+      if (recipe.dietTags.includes('vegan')) {
+        expect(recipe.dietTags, `${recipe.id}: vegan implies vegetarian`).toContain('vegetarian')
+        for (const name of names) {
+          expect(VEGAN_DISQUALIFIERS.has(name), `${recipe.id}: ${name} is not vegan`).toBe(false)
+        }
+      }
+    }
+  })
+
+  it('keeps shellfish condiments out of halal-labelled recipes', () => {
+    for (const recipe of FALLBACK_RECIPES) {
+      if (recipe.dietTags.includes('halal')) {
+        for (const name of recipeIngredientNames(recipe)) {
+          expect(HALAL_DISQUALIFIERS.has(name), `${recipe.id}: ${name} is not halal-safe`).toBe(false)
+        }
+      }
+    }
+  })
+})
+
+describe('fallback recipe library coverage', () => {
+  it('covers every offered cuisine with at least five recipes', () => {
+    const offeredCuisines = CUISINE_IDS.filter((cuisine) => cuisine !== 'any')
+    for (const cuisine of offeredCuisines) {
+      const count = FALLBACK_RECIPES.filter((recipe) => recipe.cuisine === cuisine).length
+      expect(count, `cuisine ${cuisine}`).toBeGreaterThanOrEqual(5)
+    }
+  })
+
+  it('offers enough vegetarian, vegan, halal and high-protein options', () => {
+    const count = (tag: string) =>
+      FALLBACK_RECIPES.filter((recipe) => recipe.dietTags.includes(tag as never)).length
+
+    expect(count('vegetarian')).toBeGreaterThanOrEqual(30)
+    expect(count('vegan')).toBeGreaterThanOrEqual(20)
+    expect(count('halal')).toBeGreaterThanOrEqual(20)
+    expect(count('high_protein')).toBeGreaterThanOrEqual(15)
+  })
+
+  it('keeps at least ten recipes available for every single allergen', () => {
+    for (const allergen of ALLERGEN_IDS) {
+      const safe = FALLBACK_RECIPES.filter(
+        (recipe) => ingredientsCarryingAllergen(recipe, allergen).length === 0,
+      )
+      expect(safe.length, `allergen ${allergen}`).toBeGreaterThanOrEqual(10)
+    }
+  })
+
+  it('keeps vegan options available even under common double allergies', () => {
+    const combos: Array<[string, string]> = [
+      ['soy', 'wheat'],
+      ['egg', 'milk'],
+      ['peanut', 'tree_nut'],
+      ['fish', 'shellfish'],
+    ]
+    for (const [first, second] of combos) {
+      const safe = FALLBACK_RECIPES.filter((recipe) => {
+        if (!recipe.dietTags.includes('vegan')) {
+          return false
+        }
+        return (
+          ingredientsCarryingAllergen(recipe, first).length === 0 &&
+          ingredientsCarryingAllergen(recipe, second).length === 0
+        )
+      })
+      expect(safe.length, `vegan + ${first} + ${second}`).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it('uses the trusted catalogue broadly (most ingredients referenced)', () => {
+    const used = new Set(FALLBACK_RECIPES.flatMap(recipeIngredientNames))
+    const unused = INGREDIENTS.filter((meta) => !used.has(meta.id))
+    // Only a small residue of catalogue items (protein cuts, exotic herbs)
+    // may stay unused by the hand-authored library.
+    expect(unused.length).toBeLessThanOrEqual(12)
   })
 })
 
@@ -79,15 +240,37 @@ describe('selectFallbackRecipe', () => {
     expect(recipe?.cuisine).toBe('indian')
   })
 
-  it('warns when the cuisine could not be matched', () => {
-    const { recipe, warnings } = selectFallbackRecipe([], [], 'mexican', 240, 0)
+  it('matches every offered cuisine without a warning', () => {
+    const offeredCuisines = CUISINE_IDS.filter((cuisine) => cuisine !== 'any')
+    for (const cuisine of offeredCuisines) {
+      const { recipe, warnings } = selectFallbackRecipe([], [], cuisine, 240, 0)
+      expect(recipe, `cuisine ${cuisine}`).not.toBeNull()
+      expect(recipe?.cuisine).toBe(cuisine)
+      expect(warnings.join(' '), `cuisine ${cuisine}`).not.toContain('cuisine')
+    }
+  })
+
+  it('warns when the cuisine could not be matched in the pool', () => {
+    // With the full library every cuisine is covered, so the soft-relax
+    // warning is exercised against a deliberately narrow pool.
+    const mexican = FALLBACK_RECIPES.find((r) => r.id === 'fallback-tomato-egg')
+    const chinese = FALLBACK_RECIPES.find((r) => r.id === 'fallback-garlic-egg-fried-rice')
+    if (!mexican || !chinese) {
+      throw new Error('fixture recipes missing')
+    }
+
+    const { recipe, warnings } = selectFallbackRecipe([], [], 'mexican', 240, 0, [
+      mexican,
+      chinese,
+    ])
+
     expect(recipe).not.toBeNull()
     expect(recipe?.cuisine).not.toBe('mexican')
     expect(warnings.join(' ')).toContain('cuisine')
   })
 
   it('warns when no recipe fits the time limit', () => {
-    // The quickest library recipe totals 5 minutes, so 4 can never fit.
+    // The quickest library recipes total 5 minutes, so 4 can never fit.
     const { warnings } = selectFallbackRecipe([], [], 'any', 4, 0)
     expect(warnings.join(' ')).toContain('longer than the cooking time')
   })

@@ -54,7 +54,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Deterministic allergen checking with aliases and unknown-ingredient warnings | Implemented |
 | Nutrition computed from reference data per 100 g | Implemented |
 | Cost computed from catalogue estimates (available ingredients priced 0) | Implemented |
-| 12-recipe labelled fallback library with deterministic seed rotation | Implemented |
+| 100-recipe labelled fallback library with deterministic seed rotation | Implemented |
 | `GET /api/health` Cloudflare Pages Function | Implemented |
 | `POST /api/recipes/generate` Cloudflare Pages Function | Implemented |
 | Server-side Zod request validation | Implemented |
@@ -68,7 +68,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Save / remove / regenerate recipes (guest + Firestore) | Implemented |
 | Add recipe to meal planner (next free dinner slot) | Implemented |
 | Cook With Me step checklist, timer and persistent sessions | Implemented |
-| Shared-logic, service and component tests | 119 tests passing at Phase 3 completion (262 total today: 170 after Phase 4, 29 added by the Groq rung, 63 added by Phase 5) |
+| Shared-logic, service and component tests | 119 tests passing at Phase 3 completion (280 total today: 170 after Phase 4, 29 added by the Groq rung, 63 added by Phase 5, 18 added by the fallback-library expansion) |
 | Real Gemini call verified in production | Verified (2026-12-02, manual test on production URL) |
 | Signed-in persistence to Firestore verified | Verified (2026-12-02, save + reload on production URL) |
 
@@ -93,7 +93,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Grocery list built from the current week's plan | Implemented |
 | Actual purchase recording, purchased marking and purchase history | Implemented |
 | Cost per serving, weekly estimate and per-day nutrition estimates | Implemented |
-| Phase 4 unit tests (budget, grocery, meal-plan generation, planner persistence) | 170 Phase 4 tests plus 29 Groq-rung tests — 262 total passing across 24 suites after Phase 5 |
+| Phase 4 unit tests (budget, grocery, meal-plan generation, planner persistence) | 170 Phase 4 tests plus 29 Groq-rung tests — 280 total passing across 24 suites after the fallback-library expansion |
 
 ### Phase 5 — Nutrition Tracker and Progress Dashboard (Complete)
 
@@ -122,7 +122,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Dashboard: quick navigation shortcuts | Implemented |
 | Dashboard derived entirely from existing records (no duplicate storage) | Implemented |
 | Honest empty states everywhere; no sample data outside labelled demos | Implemented |
-| Phase 5 unit and component tests | 63 new tests (262 total across 24 suites) |
+| Phase 5 unit and component tests | 63 new tests (280 total across 24 suites after the fallback-library expansion) |
 
 ### Phase 5+ — Remaining
 
@@ -193,6 +193,7 @@ SmartBite/
 │   ├── allergen-check.ts          # Deterministic allergen safety
 │   ├── nutrition.ts / cost.ts     # App-owned nutrition and cost computation
 │   ├── fallback-recipes.ts        # Labelled fallback library + selection
+│   ├── fallback-library/          # 88 hand-authored recipes across 12 cuisines
 │   ├── request-schema.ts          # Server-side Zod validation
 │   ├── budget.ts                  # Budget normalisation, status and warnings
 │   ├── grocery.ts                 # Catalogue, consolidation, alternatives
@@ -229,7 +230,7 @@ SmartBite/
 │   │                              # meal-plan-api, budget-service, grocery-store,
 │   │                              # nutrition-service, cooking-session,
 │   │                              # firestore, guest-storage, auth
-│   ├── test/                      # Vitest suites (262 tests)
+│   ├── test/                      # Vitest suites (280 tests)
 │   ├── lib/                       # cn helper and brand constants
 │   └── types/                     # recipe, firestore, guest types
 ├── .env.example / .dev.vars.example
@@ -335,7 +336,7 @@ Executed on 2026-12-02 in this repository.
 |---|---|---|
 | `npm run typecheck` | Verified | No TypeScript errors across `src/`, `shared/` and `functions/` |
 | `npm run lint` | Verified | 0 ESLint errors (3 non-blocking warnings) |
-| `npm run test` | Verified | 262 Vitest tests passing across 24 suites (170 Phase 4 + 29 Groq rung + 63 Phase 5) |
+| `npm run test` | Verified | 280 Vitest tests passing across 24 suites (170 Phase 4 + 29 Groq rung + 63 Phase 5 + 18 fallback-library expansion) |
 | `npm run build` | Verified | Vite build completed; `dist/index.html` created |
 | `dist/_redirects` | Verified | Contains `/* /index.html 200` |
 | Request validation | Verified | Zod schemas reject invalid dates, durations, budgets, servings, registries |
@@ -364,6 +365,10 @@ Executed on 2026-12-02 in this repository.
 All Phase 4 local verification is complete, and the build was committed (commit `1e232db`), pushed to `main` and verified on the production deployment on 2026-12-02: all routes serve the Phase 4 asset, `/api/health` returns `ok`, `POST /api/meal-plans/generate` returns a validated labelled fallback plan with correct cost/nutrition/warnings, and 400/405/415 error paths behave per contract. The Phase 4 `groceryPrices` Firestore rule was published and signed-in price-override persistence was verified in production on 2026-12-02. During the initial Phase 4 production check the Gemini API was quota-limited, so both generation endpoints served the designed fallback path. A recheck after the Groq rung deployment (2026-12-02) confirmed the full chain live: nine consecutive `POST /api/meal-plans/generate` requests were served by Gemini (`source: "gemini"`), Groq (`source: "groq"`) and the labelled library fallback (`source: "fallback"`) — an AI rung failure (shape rejection, timeout or provider error) still lands on the labelled fallback by design — and `/api/recipes/generate` returned a real Gemini recipe. Guest-to-account migration with real data remains untested in production (Phase 2 feature, not yet exercised).
 
 Phase 5 local verification is complete (all 262 tests, typecheck, lint and build pass). Phase 5 reuses the already-published `foodLogs` and `nutritionGoals` Firestore rules, so no rule changes or new secrets were needed. The Phase 5 build was pushed to `main` (commit `5d0c330`) and verified on the production deployment on 2026-12-02: the deployed bundle contains the Phase 5 code, `/api/health` returns `ok`, and guest-mode browser flows were exercised live — saving a nutrition goal (1942 kcal / 97 g / 243 g / 65 g with profile and `mifflin-st-jeor` method stored), manual food logging (Egg 100 g → 143 kcal), recipe logging (492 kcal, scaled to 984 kcal for 2 servings via the planner), duplicate meal-log rejection, "I ate this meal" confirmation with the logged badge and persistence after reload, and the dashboard aggregating the real budget, spending, calorie and meal-completion records with both Recharts charts rendering and no console errors.
+
+### Fallback library expansion (2026-12-02)
+
+The built-in fallback library was expanded from 12 to 100 hand-authored recipes (88 additions in `shared/fallback-library/`, one file per cuisine) so the offline path covers all 12 offered cuisines, broader diet coverage (vegetarian, vegan, halal, high-protein) and single- and double-allergen avoidance. Every recipe references the trusted catalogue by canonical ingredient name, so nutrition, cost and allergen derivation are unchanged. Label consistency (vegetarian/vegan tags vs ingredients, halal recipes avoid shellfish condiments), cuisine/diet/allergen coverage, unique ids and catalogue breadth are enforced by 18 new deterministic Vitest cases in `src/test/shared-fallback-recipes.test.ts`; the new consistency check also caught and fixed a pre-existing mislabel (`fallback-maggi-sayur` was tagged vegetarian but contained fish sauce — now soy sauce). `selectFallbackRecipe` gained an optional `pool` parameter used only by tests to exercise soft-relaxation warnings deterministically; runtime behaviour is unchanged. All 280 tests, typecheck, lint and build pass.
 
 ---
 

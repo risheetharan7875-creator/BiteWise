@@ -25,7 +25,7 @@ Scope indicates where a control belongs:
 | Both | Requires code and dashboard configuration. |
 | Process | Manual review, operational procedure or documented decision. |
 
-Security controls for Phases 1–5 are implemented in code and verified. Verification evidence: the Vitest suite (262 passing tests across 24 suites covering authentication, guest storage, request validation, allergen safety, nutrition/cost computation, budget arithmetic, grocery consolidation, meal-plan generation, the Groq second rung, nutrition targets and food logs, duplicate meal-log prevention, dashboard aggregation, fallback behaviour, token verification and response validation) plus a completed production end-to-end review on 2026-12-02 (sign-in, Gemini generation, fallback path, Firestore persistence with published rules). Phase 5 required no new Firestore rules: the `foodLogs` and `nutritionGoals` subcollections were already covered by the published rules, and all nutrition values are computed in application code from the trusted per-100 g reference catalogue — Gemini is never asked for nutritional values.
+Security controls for Phases 1–5 are implemented in code and verified. Verification evidence: the Vitest suite (280 passing tests across 24 suites covering authentication, guest storage, request validation, allergen safety, nutrition/cost computation, budget arithmetic, grocery consolidation, meal-plan generation, the Groq second rung, nutrition targets and food logs, duplicate meal-log prevention, dashboard aggregation, fallback behaviour, fallback-library consistency and coverage, token verification and response validation) plus a completed production end-to-end review on 2026-12-02 (sign-in, Gemini generation, fallback path, Firestore persistence with published rules). Phase 5 required no new Firestore rules: the `foodLogs` and `nutritionGoals` subcollections were already covered by the published rules, and all nutrition values are computed in application code from the trusted per-100 g reference catalogue — Gemini is never asked for nutritional values.
 
 ---
 
@@ -58,7 +58,7 @@ BiteWise must protect user data, secrets and API access while remaining a free-t
 | Gemini secret configuration | Dashboard | Verified (real Gemini responses in production, 2026-12-02) |
 | Firebase ID token verification | Code | Verified (Vitest crypto tests + production signed-in generation, 2026-12-02) |
 | CORS, request-size and rate-limit controls | Code | Implemented (best-effort, `shared/http.ts`) |
-| Security tests | Code | Verified (262 Vitest tests across 24 suites) |
+| Security tests | Code | Verified (280 Vitest tests across 24 suites) |
 | Production deployment security review | Both | Verified (end-to-end checklist, 2026-12-02) |
 
 ---
