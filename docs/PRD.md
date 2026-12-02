@@ -1,9 +1,9 @@
 # BiteWise Product Requirements Document
 
-Status: **Written**. Phases 1–4 capabilities (frontend foundation, authentication/guest mode, AI recipe generation, Smart Budget Planner, Weekly Meal Planner and Cook With Me) are **Implemented**; Nutrition Tracker, Student Survival Mode and dashboard aggregation remain **Planned**.  
+Status: **Written**. Phases 1–5 capabilities (frontend foundation, authentication/guest mode, AI recipe generation, Smart Budget Planner, Weekly Meal Planner, Cook With Me, Nutrition Tracker and Progress Dashboard) are **Implemented**; Student Survival Mode remains **Planned**.  
 Last reviewed: 2026-12-02  
 Source of truth: BiteWise Master Prompt.  
-Implementation evidence: React + Vite + TypeScript application with 199 passing Vitest tests, Firebase Authentication, guest/Firestore persistence, Cloudflare Pages Functions for recipe and meal-plan generation, and a deployed production build at `https://bitewise-7v0.pages.dev`.
+Implementation evidence: React + Vite + TypeScript application with 262 passing Vitest tests, Firebase Authentication, guest/Firestore persistence, Cloudflare Pages Functions for recipe and meal-plan generation, a nutrition tracker with confirmed food logs, and a deployed production build at `https://bitewise-7v0.pages.dev`.
 
 | Document control | Value |
 |---|---|
@@ -14,7 +14,7 @@ Implementation evidence: React + Vite + TypeScript application with 199 passing 
 | Cost constraint | Free-tier technologies only |
 | Primary market | Malaysia first, with international usability in mind |
 | Default currency | Malaysian Ringgit, MYR/RM |
-| Current status | Phases 1–4 implemented and deployed; Nutrition Tracker, Student Survival Mode and dashboard aggregation planned |
+| Current status | Phases 1–5 implemented and deployed; Student Survival Mode planned |
 
 ---
 
@@ -245,8 +245,8 @@ These global functional requirements apply across the product.
 | FR-07 | Known allergens must be filtered deterministically. | Implemented |
 | FR-08 | Planned meals must not create food logs automatically. | Implemented |
 | FR-09 | Major flows must have loading, error, empty and success states. | Implemented (core flows; remaining placeholder pages are honest empty states) |
-| FR-10 | User actions must update connected modules without duplicate records. | Implemented for recipe → planner and planner → grocery/budget |
-| FR-11 | The dashboard must aggregate from existing module data. | Planned |
+| FR-10 | User actions must update connected modules without duplicate records. | Implemented for recipe → planner, planner → grocery/budget and meal confirmation → food log (with duplicate rejection) |
+| FR-11 | The dashboard must aggregate from existing module data. | Implemented |
 | FR-12 | The app must label fallback recipes, estimated prices and nutrition estimates clearly. | Implemented |
 
 ## 13. All seven confirmed features
@@ -259,7 +259,7 @@ These four features are the highest MVP priority.
 |---|---|---|---|
 | F1 | AI Recipe Generator | Core | Implemented |
 | F2 | Smart Budget Planner | Core | Implemented |
-| F3 | Nutrition Tracker | Core | Planned |
+| F3 | Nutrition Tracker | Core | Implemented |
 | F4 | Weekly Meal Planner | Core | Implemented |
 
 ### 13.2 Supporting features
@@ -270,7 +270,7 @@ These features complete the experience and must be represented in the final prod
 |---|---|---|---|
 | F5 | Student Survival Mode | Supporting | Planned |
 | F6 | Cook With Me | Supporting | Implemented |
-| F7 | Complete Progress Dashboard | Supporting | Planned |
+| F7 | Complete Progress Dashboard | Supporting | Implemented |
 
 ### 13.3 Cross-cutting capabilities
 
@@ -876,7 +876,7 @@ These integrations are mandatory for BiteWise to behave as one system.
 | INT-05 | Recipe Generator → Nutrition Tracker | Recipe nutrition can be logged only after explicit eaten confirmation. | Planned |
 | INT-06 | Meal Planner → Nutrition Tracker | Planned meals never auto-log as eaten food. | Planned |
 | INT-07 | Recipe Generator → Cook With Me | User can launch guided cooking from a recipe. | Planned |
-| INT-08 | All Modules → Dashboard | Dashboard aggregates existing records without duplicate storage. | Planned |
+| INT-08 | All Modules → Dashboard | Dashboard aggregates existing records without duplicate storage. | Implemented |
 
 Rules:
 

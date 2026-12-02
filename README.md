@@ -4,7 +4,7 @@
 
 BiteWise is a budget-aware meal planning and nutrition web application designed to turn ingredients people already have into affordable meals, plan a seven-day week, build grocery lists, record actual spending and monitor nutrition estimates in one connected place.
 
-> **Current status:** Phase 4 is implemented. The Smart Budget Planner and Weekly Meal Planner work end-to-end: `POST /api/meal-plans/generate` as a Cloudflare Pages Function with optional Firebase authentication, Gemini integration with a budget-aware labelled fallback, app-owned nutrition/cost/allergen computation, seven-day planner with add/remove/replace/serving controls, consolidated grocery lists with unit-safe merging, editable price estimates and actual purchase tracking. Guest data uses localStorage and registered users use Firestore. The app is deployed to Cloudflare Pages at `https://bitewise-7v0.pages.dev`. Phases 1 (frontend foundation), 2 (Firebase auth + guest mode) and 3 (AI recipe generator) are complete. Nutrition tracking, Student Survival Mode and dashboard aggregation remain for later phases.
+> **Current status:** Phase 5 is implemented. The Nutrition Tracker and Progress Dashboard work end-to-end alongside the Phase 1–4 features: user nutrition profiles with Mifflin-St Jeor estimated calorie and macro targets, manual food logging from the trusted per-100 g reference catalogue with a portion calculator, logging from saved recipes, and an explicit "I ate this meal" confirmation in the planner — a planned meal is never logged automatically and the same date + slot + recipe cannot be logged twice. The dashboard aggregates budget, spending, meal completion and nutrition records with Recharts charts and honest empty states; no data is stored just for the dashboard. Guest data uses localStorage and registered users use Firestore (no new Firestore rules were required — `foodLogs` and `nutritionGoals` were already published). The app is deployed to Cloudflare Pages at `https://bitewise-7v0.pages.dev`. Phases 1 (frontend foundation), 2 (Firebase auth + guest mode), 3 (AI recipe generator) and 4 (Smart Budget Planner + Weekly Meal Planner) are complete. Student Survival Mode remains for a later phase.
 
 ---
 
@@ -68,7 +68,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Save / remove / regenerate recipes (guest + Firestore) | Implemented |
 | Add recipe to meal planner (next free dinner slot) | Implemented |
 | Cook With Me step checklist, timer and persistent sessions | Implemented |
-| Shared-logic, service and component tests | 119 tests passing at Phase 3 completion (199 total today: 170 after Phase 4, 29 added by the Groq rung) |
+| Shared-logic, service and component tests | 119 tests passing at Phase 3 completion (262 total today: 170 after Phase 4, 29 added by the Groq rung, 63 added by Phase 5) |
 | Real Gemini call verified in production | Verified (2026-12-02, manual test on production URL) |
 | Signed-in persistence to Firestore verified | Verified (2026-12-02, save + reload on production URL) |
 
@@ -93,16 +93,45 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Grocery list built from the current week's plan | Implemented |
 | Actual purchase recording, purchased marking and purchase history | Implemented |
 | Cost per serving, weekly estimate and per-day nutrition estimates | Implemented |
-| Phase 4 unit tests (budget, grocery, meal-plan generation, planner persistence) | 170 Phase 4 tests plus 29 Groq-rung tests — 199 total passing across 17 suites |
+| Phase 4 unit tests (budget, grocery, meal-plan generation, planner persistence) | 170 Phase 4 tests plus 29 Groq-rung tests — 262 total passing across 24 suites after Phase 5 |
+
+### Phase 5 — Nutrition Tracker and Progress Dashboard (Complete)
+
+| Area | Status |
+|---|---|
+| Nutrition profile (sex, age, height, weight, activity level, goal) | Implemented |
+| Estimated calorie target (Mifflin-St Jeor, labelled estimate, never AI) | Implemented |
+| Estimated protein / carbohydrate / fat targets with goal-based splits | Implemented |
+| Safety floors (1,200/1,500 kcal) and ceiling (4,000 kcal) on targets | Implemented |
+| Manual food logging from the trusted per-100 g catalogue (USDA FDC / MyFCD-adapted) | Implemented |
+| Meal category selection (breakfast, lunch, dinner, snack) | Implemented |
+| Portion calculator with live preview (g, kg, ml, piece, cup, tbsp, tsp) | Implemented |
+| Portion conversion and per-100 g → portion nutrition arithmetic | Implemented |
+| Add food from saved recipes with per-serving scaling | Implemented |
+| Food log calculations: daily calorie and macronutrient summaries | Implemented |
+| Daily progress indicators (calories ±10% band, macro progress bars) | Implemented |
+| Nutrition history (last 14 days, grouped by day, deletable) | Implemented |
+| "I ate this meal" explicit confirmation in the weekly planner | Implemented |
+| Planned meals are never logged automatically | Implemented |
+| Duplicate meal logging prevention (same date + slot + recipe) | Implemented |
+| Dashboard: welcome, budget, remaining grocery budget, warnings | Implemented |
+| Dashboard: daily calorie summary, macro progress, goal progress | Implemented |
+| Dashboard: weekly meal completion (past days only) | Implemented |
+| Dashboard: grocery purchase overview | Implemented |
+| Dashboard: weekly spending BarChart and calorie trend LineChart (Recharts) | Implemented |
+| Dashboard: quick navigation shortcuts | Implemented |
+| Dashboard derived entirely from existing records (no duplicate storage) | Implemented |
+| Honest empty states everywhere; no sample data outside labelled demos | Implemented |
+| Phase 5 unit and component tests | 63 new tests (262 total across 24 suites) |
 
 ### Phase 5+ — Remaining
 
 | Area | Status |
 |---|---|
 | Publish updated Firestore Security Rules (adds `groceryPrices`) | Done — published and production-verified (2026-12-02) |
-| Nutrition tracker (food logs, goals, Recharts dashboard) | Planned |
+| Nutrition tracker (food logs, goals, Recharts dashboard) | Done — implemented in Phase 5 |
+| Dashboard aggregation | Done — implemented in Phase 5 |
 | Student Survival Mode | Planned |
-| Dashboard aggregation | Planned |
 | Playwright browser tests | Planned |
 
 ---
@@ -135,10 +164,10 @@ All routes render from a single SPA. The built `dist/_redirects` file provides t
 | `/` | Welcome page | Foundation implemented |
 | `/login` | Login page (email/password + Google) | Implemented |
 | `/signup` | Signup page | Implemented |
-| `/dashboard` | Progress dashboard placeholder | Foundation implemented |
+| `/dashboard` | Progress dashboard (budget, spending, nutrition, charts) | **Implemented** |
 | `/recipes` | AI Recipe Generator | **Implemented** |
 | `/budget` | Smart Budget Planner | **Implemented** |
-| `/nutrition` | Nutrition Tracker placeholder | Foundation implemented |
+| `/nutrition` | Nutrition Tracker | **Implemented** |
 | `/meal-planner` | Weekly Meal Planner | **Implemented** |
 | `/student-mode` | Student Survival Mode placeholder | Foundation implemented |
 | `/cook` | Cook With Me recipe picker | **Implemented** |
@@ -167,6 +196,9 @@ SmartBite/
 │   ├── request-schema.ts          # Server-side Zod validation
 │   ├── budget.ts                  # Budget normalisation, status and warnings
 │   ├── grocery.ts                 # Catalogue, consolidation, alternatives
+│   ├── nutrition-targets.ts       # Mifflin-St Jeor targets (pure Phase 5)
+│   ├── food-log.ts                # Portion calc, summaries, duplicate guard (pure Phase 5)
+│   ├── dashboard.ts               # Aggregation helpers (pure Phase 5)
 │   ├── gemini.ts                  # Gemini REST call (server-only import)
 │   ├── groq.ts                    # Groq second rung, OpenAI-compatible (server-only import)
 │   ├── recipe-generation.ts       # Recipe orchestrator (server-only import)
@@ -189,12 +221,15 @@ SmartBite/
 │   │   ├── auth/                  # Login, signup
 │   │   ├── recipes/               # Generator form, result, saved list, page
 │   │   ├── budget/                # Budget, grocery list, purchases
+│   │   ├── nutrition/             # Targets, manual/recipe logging, history
+│   │   ├── dashboard/             # Aggregated progress dashboard with charts
 │   │   ├── meal-planner/          # Seven-day grid and plan generator
 │   │   └── cooking/               # Cook index, session, timer
 │   ├── services/                  # recipe-api, recipe-store, meal-planner,
 │   │                              # meal-plan-api, budget-service, grocery-store,
-│   │                              # cooking-session, firestore, guest-storage, auth
-│   ├── test/                      # Vitest suites (199 tests)
+│   │                              # nutrition-service, cooking-session,
+│   │                              # firestore, guest-storage, auth
+│   ├── test/                      # Vitest suites (262 tests)
 │   ├── lib/                       # cn helper and brand constants
 │   └── types/                     # recipe, firestore, guest types
 ├── .env.example / .dev.vars.example
@@ -210,7 +245,7 @@ SmartBite/
 └── wrangler.toml                  # Cloudflare Pages build output config
 ```
 
-Import rule: the frontend may import only `shared/types.ts`, `shared/registries.ts`, `shared/ingredient-data.ts`, `shared/allergen-check.ts` and the pure Phase 4 modules `shared/budget.ts` and `shared/grocery.ts`. Server-only modules (`gemini.ts`, `groq.ts`, `recipe-generation.ts`, `meal-plan-generation.ts`) are never imported by frontend code. Files in `shared/` never import React, Cloudflare or Firebase.
+Import rule: the frontend may import only `shared/types.ts`, `shared/registries.ts`, `shared/ingredient-data.ts`, `shared/allergen-check.ts`, the pure Phase 4 modules `shared/budget.ts` and `shared/grocery.ts`, and the pure Phase 5 modules `shared/nutrition-targets.ts`, `shared/food-log.ts` and `shared/dashboard.ts`. Server-only modules (`gemini.ts`, `groq.ts`, `recipe-generation.ts`, `meal-plan-generation.ts`) are never imported by frontend code. Files in `shared/` never import React, Cloudflare or Firebase.
 
 ---
 
@@ -300,7 +335,7 @@ Executed on 2026-12-02 in this repository.
 |---|---|---|
 | `npm run typecheck` | Verified | No TypeScript errors across `src/`, `shared/` and `functions/` |
 | `npm run lint` | Verified | 0 ESLint errors (3 non-blocking warnings) |
-| `npm run test` | Verified | 199 Vitest tests passing across 17 suites (170 prior + 29 for the Groq rung) |
+| `npm run test` | Verified | 262 Vitest tests passing across 24 suites (170 Phase 4 + 29 Groq rung + 63 Phase 5) |
 | `npm run build` | Verified | Vite build completed; `dist/index.html` created |
 | `dist/_redirects` | Verified | Contains `/* /index.html 200` |
 | Request validation | Verified | Zod schemas reject invalid dates, durations, budgets, servings, registries |
@@ -317,8 +352,18 @@ Executed on 2026-12-02 in this repository.
 | Token verification | Verified | Locally-signed JWT crypto tests plus production checks |
 | Production end-to-end | Verified | 2026-12-02: sign-in, Gemini recipe generation, fallback, save, reload and Firestore rules confirmed |
 | AI chain in production | Verified | 2026-12-02: 9 live meal-plan generations returned `gemini` (3), `groq` (4) and labelled `fallback` (2); recipe generation returned real Gemini responses |
+| Nutrition target calculations | Verified | Mifflin-St Jeor BMR/TDEE, goal multipliers, macro splits, sex-specific floors and ceiling, profile clamping |
+| Portion calculator | Verified | g, kg, ml, piece, cup, tbsp, tsp conversion via the trusted catalogue; estimated-portion flagging |
+| Food logging | Verified | Manual catalogue logging, recipe logging with per-serving scaling, daily summaries, 14-day history |
+| Meal confirmation rule | Verified | Planner meals are only logged via the explicit "I ate this" action; manual logs never count as meal confirmations |
+| Duplicate logging prevention | Verified | Same date + slot + recipe returns `duplicate` and writes nothing; other slots/days are allowed |
+| Dashboard aggregation | Verified | Budget/remaining tiles, weekly spending series, calorie trend with target line, meal completion (past days only) |
+| Charts | Verified | Recharts BarChart and LineChart render from real records; empty states replace charts when no records exist |
+| Nutrition persistence | Verified | Guest localStorage and Firestore paths for nutrition goals and food logs; reload-safe |
 
 All Phase 4 local verification is complete, and the build was committed (commit `1e232db`), pushed to `main` and verified on the production deployment on 2026-12-02: all routes serve the Phase 4 asset, `/api/health` returns `ok`, `POST /api/meal-plans/generate` returns a validated labelled fallback plan with correct cost/nutrition/warnings, and 400/405/415 error paths behave per contract. The Phase 4 `groceryPrices` Firestore rule was published and signed-in price-override persistence was verified in production on 2026-12-02. During the initial Phase 4 production check the Gemini API was quota-limited, so both generation endpoints served the designed fallback path. A recheck after the Groq rung deployment (2026-12-02) confirmed the full chain live: nine consecutive `POST /api/meal-plans/generate` requests were served by Gemini (`source: "gemini"`), Groq (`source: "groq"`) and the labelled library fallback (`source: "fallback"`) — an AI rung failure (shape rejection, timeout or provider error) still lands on the labelled fallback by design — and `/api/recipes/generate` returned a real Gemini recipe. Guest-to-account migration with real data remains untested in production (Phase 2 feature, not yet exercised).
+
+Phase 5 local verification is complete (all 262 tests, typecheck, lint and build pass). Phase 5 reuses the already-published `foodLogs` and `nutritionGoals` Firestore rules, so no rule changes or new secrets were needed; production verification of the Phase 5 deployment follows the next push to `main`.
 
 ---
 

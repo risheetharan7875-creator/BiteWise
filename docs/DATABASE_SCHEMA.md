@@ -1,6 +1,6 @@
 # BiteWise Database Schema
 
-Status: **Written**. The recipe, budget, expense, meal-plan, grocery-price and cooking-session document shapes are **Implemented** in application code (`src/types/firestore.ts`, `src/types/guest.ts`) and exercised by Vitest. The Firestore database itself is created; Security Rules are published, including the Phase 4 `groceryPrices` rule, and signed-in price-override persistence was verified in production on 2026-12-02.  
+Status: **Written**. The recipe, budget, expense, meal-plan, grocery-price, cooking-session, food-log and nutrition-goal document shapes are **Implemented** in application code (`src/types/firestore.ts`, `src/types/guest.ts`) and exercised by Vitest. The Firestore database itself is created; Security Rules are published, including the Phase 4 `groceryPrices` rule, and signed-in price-override persistence was verified in production on 2026-12-02. Phase 5 added no new collections or rules: food logs and nutrition goals use the already-published `foodLogs` and `nutritionGoals` subcollection rules.  
 Last reviewed: 2026-12-02  
 Database: Cloud Firestore on the Firebase Spark plan.  
 Source of truth: BiteWise Master Prompt, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/API_SPEC.md` and `docs/SECURITY_CHECKLIST.md`.
@@ -33,7 +33,7 @@ users/{uid}
   expenses/{expenseId}
   mealPlans/{planId}
   foodLogs/{logId}
-  nutritionGoals/current
+  nutritionGoals/primary-goal
   cookingSessions/{sessionId}
   groceryPrices/{ingredientId}
 
@@ -76,7 +76,7 @@ The dashboard reads from these same records. It must not create duplicate author
 | `users/{uid}/expenses/{expenseId}` | Many | Actual grocery purchases |
 | `users/{uid}/mealPlans/{planId}` | Many | Weekly meal plan with inline day/slot meals |
 | `users/{uid}/foodLogs/{logId}` | Many | Foods the user explicitly confirmed eating |
-| `users/{uid}/nutritionGoals/current` | One per user | Current nutrition targets |
+| `users/{uid}/nutritionGoals/primary-goal` | One per user | Current nutrition targets and profile |
 | `users/{uid}/cookingSessions/{sessionId}` | Many | Cook With Me session state |
 | `users/{uid}/groceryPrices/{ingredientId}` | Many | User-edited price estimates per catalogue ingredient |
 
@@ -233,7 +233,7 @@ Global validation requirements:
 | Meals | UUID v4 or deterministic migration ID |
 | Food logs | UUID v4 or deterministic migration ID |
 | Cooking sessions | UUID v4 or deterministic migration ID |
-| Nutrition goals | Fixed ID `current` |
+| Nutrition goals | Fixed ID `primary-goal` |
 | Profile | Fixed ID `details` |
 | Catalogues | Stable catalogue key |
 
@@ -564,46 +564,43 @@ A slot references a saved recipe by ID; recipe contents remain authoritative in 
 
 ## 20. Food log schema
 
-Path: `users/{uid}/foodLogs/{logId}`
+Path: `users/{uid}/foodLogs/{foodLogId}`
+
+Every food log is created only by an explicit user confirmation — a planned meal is never logged automatically, and the same `date` + `mealSlot` + `recipeId` combination cannot be logged twice (the duplicate write is rejected). Guests keep the same shape in the `foodLogs` array of the localStorage record.
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `logId` | string | Yes | Must equal document ID |
-| `foodName` | string | Yes | Eaten food or recipe name |
-| `sourceType` | string | Yes | `manual` or `recipe` |
-| `recipeId` | string | No | Required when `sourceType` is `recipe` |
-| `mealType` | string | No | Meal category |
-| `quantity` | number | Yes | Consumed quantity |
-| `unit` | string | Yes | Controlled unit |
-| `portionMultiplier` | number | No | Default 1 |
-| `nutrition` | map | Yes | Calculated values |
-| `consumedAt` | timestamp | Yes | When eaten |
-| `confirmation` | string | Yes | Must be `user_confirmed_eaten` |
+| `id` | string | Yes | Must equal document ID |
+| `ownerId` | string | Yes | Must equal `{uid}` |
+| `date` | string | Yes | ISO date (UTC) the food was eaten |
+| `mealSlot` | string | Yes | `breakfast`, `lunch`, `dinner` or `snack` |
+| `description` | string | Yes | Food/portion or recipe title with portions |
+| `calories` | number | Yes | kcal for the logged portion |
+| `protein` | number | Yes | g for the logged portion |
+| `carbs` | number | Yes | g for the logged portion |
+| `fat` | number | Yes | g for the logged portion |
+| `source` | string | Yes | `manual` (catalogue food) or `recipe` (saved recipe) |
+| `recipeId` | string | No | Required when `source` is `recipe`; `null` for manual logs |
 | `createdAt` | timestamp | Yes | Server timestamp |
 | `updatedAt` | timestamp | Yes | Server timestamp |
+
+Nutrition values are computed in application code from the trusted per-100 g reference catalogue (manual logs, via the portion calculator) or from stored per-serving recipe values scaled by the portions eaten (recipe logs). The AI service is never asked for nutritional values.
 
 Example document — illustrative:
 
 ```json
 {
-  "logId": "log_a184",
-  "foodName": "Weeknight Egg Fried Rice",
-  "sourceType": "recipe",
+  "id": "log_a184",
+  "ownerId": "user-123",
+  "date": "2026-12-02",
+  "mealSlot": "dinner",
+  "description": "Weeknight Egg Fried Rice (2 servings)",
+  "calories": 570,
+  "protein": 24,
+  "carbs": 84,
+  "fat": 16,
+  "source": "recipe",
   "recipeId": "recipe_7f3c",
-  "mealType": "lunch",
-  "quantity": 1,
-  "unit": "serving",
-  "portionMultiplier": 1,
-  "nutrition": {
-    "calories": 285,
-    "protein": 12,
-    "carbohydrates": 42,
-    "fat": 8,
-    "basis": "reference-data",
-    "dataSources": ["<reference-source>"]
-  },
-  "consumedAt": "<timestamp>",
-  "confirmation": "user_confirmed_eaten",
   "createdAt": "<timestamp>",
   "updatedAt": "<timestamp>"
 }
@@ -613,31 +610,48 @@ Example document — illustrative:
 
 ## 21. Nutrition goal schema
 
-Path: `users/{uid}/nutritionGoals/current`
+Path: `users/{uid}/nutritionGoals/{goalId}`
+
+A single document with the fixed ID `primary-goal` is kept per user (guests keep one object with the same ID in the `nutritionGoals` array of the localStorage record). Saving a new profile replaces this document instead of adding another one.
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `goalType` | string | Yes | `balanced_eating`, `muscle_gain`, `weight_management`, `custom` |
-| `dailyCalorieTarget` | number | Yes | kcal |
-| `dailyProteinTarget` | number | Yes | g |
-| `dailyCarbohydrateTarget` | number | Yes | g |
-| `dailyFatTarget` | number | Yes | g |
-| `notes` | string | No | User note |
+| `id` | string | Yes | Fixed `primary-goal`; must equal document ID |
+| `ownerId` | string | Yes | Must equal `{uid}` |
+| `dailyCalories` | number | Yes | kcal per day (estimated target) |
+| `dailyProtein` | number | Yes | g per day |
+| `dailyCarbs` | number | Yes | g per day |
+| `dailyFat` | number | Yes | g per day |
+| `startDate` | string | Yes | ISO date the goal takes effect |
+| `endDate` | string | No | ISO date or `null` while the goal is open |
+| `profile` | object | No | Phase 5 profile the targets were derived from: `sex`, `age`, `heightCm`, `weightKg`, `activityLevel`, `goal` |
+| `method` | string | No | Phase 5 calculation method; only `mifflin-st-jeor` |
 | `createdAt` | timestamp | Yes | Server timestamp |
 | `updatedAt` | timestamp | Yes | Server timestamp |
 
-Only one `current` document exists per user.
+Targets are always computed in application code (Mifflin-St Jeor plus activity factor and goal multiplier, clamped to safety floors/ceiling) — never by the AI service.
 
 Example document — illustrative:
 
 ```json
 {
-  "goalType": "balanced_eating",
-  "dailyCalorieTarget": 2000,
-  "dailyProteinTarget": 90,
-  "dailyCarbohydrateTarget": 250,
-  "dailyFatTarget": 65,
-  "notes": "Estimate for demonstration only",
+  "id": "primary-goal",
+  "ownerId": "user-123",
+  "dailyCalories": 1942,
+  "dailyProtein": 97,
+  "dailyCarbs": 243,
+  "dailyFat": 65,
+  "startDate": "2026-12-02",
+  "endDate": null,
+  "profile": {
+    "sex": "male",
+    "age": 30,
+    "heightCm": 170,
+    "weightKg": 70,
+    "activityLevel": "sedentary",
+    "goal": "maintain"
+  },
+  "method": "mifflin-st-jeor",
   "createdAt": "<timestamp>",
   "updatedAt": "<timestamp>"
 }
@@ -870,9 +884,11 @@ Implemented and forward-looking queries:
 | Load recent cooking sessions | `users/{uid}/cookingSessions` | Order by `updatedAt` descending | Implemented |
 | Load favourite recipes | `users/{uid}/recipes` | `isFavourite == true`, order by `updatedAt` descending | Planned |
 | Load active budget | `users/{uid}/budgets` | `isActive == true`, limit 1 | Planned |
-| Load daily food logs | `users/{uid}/foodLogs` | Range on `consumedAt` for selected day | Planned |
-| Load nutrition history | `users/{uid}/foodLogs` | Order by `consumedAt` descending | Planned |
-| Load nutrition goal | `users/{uid}/nutritionGoals` | Document `current` | Planned |
+| Load daily food logs | `users/{uid}/foodLogs` | Range on `date` (ISO day, newest first) | Implemented |
+| Load nutrition history | `users/{uid}/foodLogs` | Range on `date`, newest first | Implemented |
+| Load nutrition goal | `users/{uid}/nutritionGoals` | Document `primary-goal`, newest first, limit 1 | Implemented |
+| Delete food log | `users/{uid}/foodLogs/{foodLogId}` | Document delete | Implemented |
+| Save nutrition goal | `users/{uid}/nutritionGoals/primary-goal` | Merge write (replaces the single goal) | Implemented |
 | Search foods | `foodCatalog` | Prefix search on `nameLower`; no full-text search assumed | Planned |
 | Search groceries | `groceryCatalog` | Filter by `country`, `currency` and category; prefix search on `nameLower` | Planned |
 
@@ -947,7 +963,7 @@ If implemented later, it must:
 1. Require explicit user confirmation and identity reauthentication.
 2. Delete all documents under `users/{uid}`.
 3. Delete every subcollection (recipes, budgets, expenses, mealPlans, groceryPrices, foodLogs, nutritionGoals, cookingSessions).
-4. Delete the `nutritionGoals/current` and `profile/details` singleton documents.
+4. Delete the `nutritionGoals/primary-goal` and `profile/details` singleton documents.
 5. Handle batch limits by chunking writes.
 6. Verify all deletions.
 7. Delete the Firebase Auth user only through an authorised, secure flow.
@@ -1061,7 +1077,7 @@ Migration requires explicit user permission.
 | `mealPlans` | `users/{uid}/mealPlans/{planId}` | `guest_<guestPlanId>` | Skip if exists |
 | `groceryPriceOverrides` | `users/{uid}/groceryPrices/{ingredientId}` | Preserve `ingredientId` | Skip if exists |
 | `foodLogs` | `users/{uid}/foodLogs/{logId}` | `guest_<guestLogId>` | Skip if exists |
-| `nutritionGoals` | `users/{uid}/nutritionGoals/current` | Fixed `current` | Do not overwrite existing goals |
+| `nutritionGoals` | `users/{uid}/nutritionGoals/primary-goal` | Fixed `primary-goal` | Replaces the single goal document |
 | `cookingSessions` | `users/{uid}/cookingSessions/{sessionId}` | `guest_<guestSessionId>` | Skip if exists |
 
 Migration process:

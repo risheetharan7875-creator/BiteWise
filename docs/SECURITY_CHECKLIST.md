@@ -1,6 +1,6 @@
 # BiteWise Security Checklist
 
-Status: **Written**. Phase 4 security controls for the meal-plan generation API, budget/grocery logic and planner persistence are **Implemented**; controls with direct Vitest coverage in the repository are marked **Verified**. Firestore rules are published, including the Phase 4 `groceryPrices` rule, and signed-in price-override persistence is verified in production.  
+Status: **Written**. Phase 1–5 security controls (meal-plan generation API, budget/grocery logic, planner persistence, nutrition targets/food logs and dashboard aggregation) are **Implemented**; controls with direct Vitest coverage in the repository are marked **Verified**. Firestore rules are published, including the Phase 4 `groceryPrices` rule; Phase 5 required no new rules.  
 Last reviewed: 2026-12-02  
 Source of truth: BiteWise Master Prompt, `docs/ARCHITECTURE.md`, `docs/AI_AGENT_RULES.md` and the current repository state.
 
@@ -25,7 +25,7 @@ Scope indicates where a control belongs:
 | Both | Requires code and dashboard configuration. |
 | Process | Manual review, operational procedure or documented decision. |
 
-Security controls for Phases 1–4 are implemented in code and verified. Verification evidence: the Vitest suite (199 passing tests across 17 suites covering authentication, guest storage, request validation, allergen safety, nutrition/cost computation, budget arithmetic, grocery consolidation, meal-plan generation, the Groq second rung, fallback behaviour, token verification and response validation) plus a completed production end-to-end review on 2026-12-02 (sign-in, Gemini generation, fallback path, Firestore persistence with published rules).
+Security controls for Phases 1–5 are implemented in code and verified. Verification evidence: the Vitest suite (262 passing tests across 24 suites covering authentication, guest storage, request validation, allergen safety, nutrition/cost computation, budget arithmetic, grocery consolidation, meal-plan generation, the Groq second rung, nutrition targets and food logs, duplicate meal-log prevention, dashboard aggregation, fallback behaviour, token verification and response validation) plus a completed production end-to-end review on 2026-12-02 (sign-in, Gemini generation, fallback path, Firestore persistence with published rules). Phase 5 required no new Firestore rules: the `foodLogs` and `nutritionGoals` subcollections were already covered by the published rules, and all nutrition values are computed in application code from the trusted per-100 g reference catalogue — Gemini is never asked for nutritional values.
 
 ---
 
@@ -58,7 +58,7 @@ BiteWise must protect user data, secrets and API access while remaining a free-t
 | Gemini secret configuration | Dashboard | Verified (real Gemini responses in production, 2026-12-02) |
 | Firebase ID token verification | Code | Verified (Vitest crypto tests + production signed-in generation, 2026-12-02) |
 | CORS, request-size and rate-limit controls | Code | Implemented (best-effort, `shared/http.ts`) |
-| Security tests | Code | Verified (199 Vitest tests across 17 suites) |
+| Security tests | Code | Verified (262 Vitest tests across 24 suites) |
 | Production deployment security review | Both | Verified (end-to-end checklist, 2026-12-02) |
 
 ---
@@ -285,7 +285,7 @@ These tests must be executed with the Firebase emulator or a dedicated test proj
 | FS-T03a | User B reads `users/{uidA}/groceryPrices/{ingredientId}`. | Denied with permission-denied. | Not started |
 | FS-T04 | Unauthenticated client reads `users/{uidA}/profile/details`. | Denied with permission-denied. | Not started |
 | FS-T05 | User B creates a document under `users/{uidA}/expenses`. | Denied with permission-denied. | Not started |
-| FS-T06 | User B updates another user's `nutritionGoals/current`. | Denied with permission-denied. | Not started |
+| FS-T06 | User B updates another user's `nutritionGoals/primary-goal`. | Denied with permission-denied. | Not started |
 | FS-T07 | User B deletes another user's `foodLogs/{logId}`. | Denied with permission-denied. | Not started |
 | FS-T08 | User B submits a batch containing one own-path write and one other-UID write. | Entire batch denied; no unauthorised write persists. | Not started |
 | FS-T09 | Any signed-in or unauthenticated client writes to `foodCatalog/{foodId}`. | Denied with permission-denied. | Not started |

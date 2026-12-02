@@ -3,6 +3,8 @@
  * Never store passwords or API secrets here.
  */
 
+import type { NutritionProfileInput } from '@shared/nutrition-targets'
+
 export const GUEST_STORAGE_KEY = 'bitewise_guest_v1'
 /** v2 adds Phase 4 grocery price overrides. v1 data is migrated on read. */
 export const GUEST_STORAGE_VERSION = 2
@@ -124,6 +126,9 @@ export interface GuestNutritionGoal {
   endDate: string | null
   createdAt: string
   updatedAt: string
+  /** Phase 5 fields (optional so older records stay valid). */
+  profile?: NutritionProfileInput
+  method?: 'mifflin-st-jeor'
 }
 
 export interface GuestCookingSession {

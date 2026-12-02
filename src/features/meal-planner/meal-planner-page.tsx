@@ -1,5 +1,6 @@
 import {
   CalendarDays,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   LoaderCircle,
@@ -8,9 +9,11 @@ import {
   RefreshCw,
   Sparkles,
   Trash2,
+  Utensils,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
+import { isPlannedMealEaten } from '@shared/food-log'
 import { MEAL_SLOT_LABELS, MEAL_SLOTS } from '@shared/registries'
 import type { MealSlot } from '@shared/types'
 
@@ -33,7 +36,8 @@ import {
   type MealPlanGenerationInput,
 } from '@/services/meal-plan-api'
 import { loadRecipes } from '@/services/recipe-store'
-import type { MealPlanDocument } from '@/types/firestore'
+import { loadFoodLogs, logRecipeMeal } from '@/services/nutrition-service'
+import type { FoodLogDocument, MealPlanDocument } from '@/types/firestore'
 import type { RecipeRecord } from '@/types/recipe'
 
 import { MealPlanGeneratorForm } from './meal-plan-generator-form'
@@ -100,6 +104,7 @@ export default function MealPlannerPage() {
   const [weekStart, setWeekStart] = useState(() => getWeekStart(new Date()))
   const [plan, setPlan] = useState<MealPlanDocument | null>(null)
   const [recipes, setRecipes] = useState<RecipeRecord[]>([])
+  const [foodLogs, setFoodLogs] = useState<FoodLogDocument[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -107,17 +112,20 @@ export default function MealPlannerPage() {
   const [generating, setGenerating] = useState(false)
   const [seed, setSeed] = useState(0)
   const [lastSource, setLastSource] = useState<'gemini' | 'groq' | 'fallback' | null>(null)
+  const [busyKey, setBusyKey] = useState<string | null>(null)
 
   const refresh = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      const [storedPlan, storedRecipes] = await Promise.all([
+      const [storedPlan, storedRecipes, weekLogs] = await Promise.all([
         loadMealPlan(store, weekStart),
         loadRecipes(store),
+        loadFoodLogs(store, weekStart, addDays(weekStart, 6)),
       ])
       setPlan(storedPlan ?? createEmptyWeekPlan(weekStart, `plan-${weekStart}`))
       setRecipes(storedRecipes)
+      setFoodLogs(weekLogs)
     } catch {
       setError('The meal planner could not be loaded. Please refresh and try again.')
     } finally {
@@ -188,6 +196,54 @@ export default function MealPlannerPage() {
     void persist(next)
   }
 
+  /**
+   * Explicit "I ate this meal" confirmation. A planned meal is never logged
+   * automatically, and the same date + slot + recipe cannot be logged twice.
+   */
+  const confirmEaten = async (cell: ActiveCell, recipe: RecipeRecord, servings: number) => {
+    const key = `eat:${cell.date}:${cell.slot}`
+    setBusyKey(key)
+    setError(null)
+    setNotice(null)
+    try {
+      const result = await logRecipeMeal(store, {
+        date: cell.date,
+        mealSlot: cell.slot,
+        recipe: {
+          recipeId: recipe.id,
+          recipeTitle: recipe.title,
+          servingsPerRecipe: recipe.servings,
+          perServing: {
+            calories: recipe.calories,
+            protein: recipe.protein,
+            carbs: recipe.carbs,
+            fat: recipe.fat,
+          },
+        },
+        portions: servings,
+      })
+      if (result.status === 'duplicate') {
+        setNotice(
+          `${recipe.title} is already logged for that ${MEAL_SLOT_LABELS[cell.slot].toLowerCase()} — it was not added twice.`,
+        )
+        return
+      }
+      if (result.log) {
+        setFoodLogs((previous) => [result.log as FoodLogDocument, ...previous])
+      }
+      if (!user) {
+        refreshGuestData()
+      }
+      setNotice(
+        `${recipe.title} logged as eaten — about ${result.log?.calories ?? 0} kcal added to your food log.`,
+      )
+    } catch {
+      setError('The meal could not be logged. Please try again.')
+    } finally {
+      setBusyKey(null)
+    }
+  }
+
   const generate = async (
     input: Omit<MealPlanGenerationInput, 'startDate' | 'days'>,
   ) => {
@@ -247,7 +303,7 @@ export default function MealPlannerPage() {
     <section className="space-y-6">
       <PageHeader
         title="Weekly meal planner"
-        description="Plan seven days of breakfast, lunch, dinner and snacks. Costs are BiteWise estimates, not live supermarket prices."
+        description="Plan seven days of breakfast, lunch, dinner and snacks. Costs are BiteWise estimates, not live supermarket prices. Planning a meal never logs it as eaten — confirm with “I ate this”."
         badgeLabel="Live"
       />
 
@@ -329,6 +385,14 @@ export default function MealPlannerPage() {
                 const recipe = meal?.recipeId ? recipeById.get(meal.recipeId) : null
                 const isPickerOpen =
                   activeCell?.date === day.date && activeCell.slot === slotOption.id
+                const isEaten =
+                  recipe && meal?.recipeId
+                    ? isPlannedMealEaten(foodLogs, {
+                        date: day.date,
+                        slot: slotOption.id,
+                        recipeId: meal.recipeId,
+                      })
+                    : false
 
                 return (
                   <div
@@ -371,6 +435,30 @@ export default function MealPlannerPage() {
                           </Button>
                         </div>
                         <div className="flex flex-wrap gap-1">
+                          {isEaten ? (
+                            <Badge variant="success">
+                              <CheckCircle2 aria-hidden="true" />
+                              Logged as eaten
+                            </Badge>
+                          ) : (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="h-7 px-2 text-caption"
+                              disabled={busyKey === `eat:${day.date}:${slotOption.id}`}
+                              onClick={() =>
+                                void confirmEaten(
+                                  { date: day.date, slot: slotOption.id },
+                                  recipe,
+                                  meal?.servings ?? 1,
+                                )
+                              }
+                            >
+                              <Utensils aria-hidden="true" />
+                              I ate this
+                            </Button>
+                          )}
                           <Button
                             type="button"
                             size="sm"

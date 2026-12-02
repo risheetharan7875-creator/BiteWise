@@ -1,9 +1,9 @@
 # BiteWise System Architecture
 
-Status: **Written**. Phase 1 frontend foundation, Phase 2 authentication/guest mode, Phase 3 AI recipe generator and Phase 4 Smart Budget Planner + Weekly Meal Planner are **Implemented**. The backend (`GET /api/health`, `POST /api/recipes/generate`, `POST /api/meal-plans/generate`), the shared pure-logic layer and the Gemini integration are live on Cloudflare Pages. Firestore Security Rules are published, including the Phase 4 `groceryPrices` rule (signed-in price-override persistence verified in production, 2026-12-02). Remaining Functions endpoints (substitutions, cooking steps, catalogue search) remain **Planned**.  
+Status: **Written**. Phase 1 frontend foundation, Phase 2 authentication/guest mode, Phase 3 AI recipe generator, Phase 4 Smart Budget Planner + Weekly Meal Planner and Phase 5 Nutrition Tracker + Progress Dashboard are **Implemented**. The backend (`GET /api/health`, `POST /api/recipes/generate`, `POST /api/meal-plans/generate`), the shared pure-logic layer and the Gemini integration are live on Cloudflare Pages. Firestore Security Rules are published, including the Phase 4 `groceryPrices` rule (signed-in price-override persistence verified in production, 2026-12-02); Phase 5 added no new rules. Remaining Functions endpoints (substitutions, cooking steps, catalogue search) remain **Planned**.  
 Last reviewed: 2026-12-02  
 Source of truth: BiteWise Master Prompt.  
-Repository state: a React + Vite + TypeScript application with editorial landing page, Firebase Authentication, guest mode, Firestore service layer, Cloudflare Pages Functions for recipe and meal-plan generation, Gemini + labelled fallbacks, recipe management, a seven-day meal planner, a budget planner with grocery lists and purchase tracking, and Cook With Me sessions, with 199 passing Vitest tests, deployed to Cloudflare Pages at `https://bitewise-7v0.pages.dev`. Nutrition tracking, Student Survival Mode and dashboard aggregation are not yet implemented.
+Repository state: a React + Vite + TypeScript application with editorial landing page, Firebase Authentication, guest mode, Firestore service layer, Cloudflare Pages Functions for recipe and meal-plan generation, Gemini + labelled fallbacks, recipe management, a seven-day meal planner, a budget planner with grocery lists and purchase tracking, Cook With Me sessions, a nutrition tracker with confirmed food logs and estimated Mifflin-St Jeor targets, and a progress dashboard with Recharts charts, with 262 passing Vitest tests, deployed to Cloudflare Pages at `https://bitewise-7v0.pages.dev`. Student Survival Mode is not yet implemented.
 
 ## 1. System overview
 
@@ -183,7 +183,7 @@ The following frontend foundation files are implemented and verified locally:
 | Types and helpers | `src/types/navigation.ts`, `src/hooks/use-page-meta.ts`, `src/lib/*` |
 | Cloudflare compatibility | `public/_redirects`, `wrangler.toml`, root-level `functions/api/.gitkeep` |
 
-React Hook Form, Zod and Recharts are installed but intentionally unused until their feature phases. Lucide React is used for navigation and placeholder icons. All placeholder pages state that no feature data is loaded or saved.
+React Hook Form and Zod are used for generation and planner forms. Recharts renders the dashboard spending and calorie-trend charts with literal colours (SVG presentation attributes do not support CSS variables). Lucide React is used for navigation and feature icons. The remaining placeholder page (Student Survival Mode) states that no feature data is loaded or saved.
 
 ## 6. Backend architecture
 
@@ -267,7 +267,7 @@ users/{uid}
   mealPlans/{planId}
     meals/{mealId}
   foodLogs/{logId}
-  nutritionGoals/current
+  nutritionGoals/primary-goal
   cookingSessions/{sessionId}
 ```
 
@@ -327,13 +327,16 @@ Implemented as the root-level `shared/` directory instead of `functions/lib`, so
 - `request-schema.ts` — server-side Zod request validation for recipes and meal plans.
 - `budget.ts` — budget period normalisation, status, summary and cost-per-serving.
 - `grocery.ts` — Malaysian grocery catalogue, gram-based consolidation, price overrides and cheaper alternatives.
+- `nutrition-targets.ts` — Mifflin-St Jeor BMR/TDEE, goal multipliers, macro splits, safety floors/ceiling (pure Phase 5).
+- `food-log.ts` — portion calculator, recipe portion scaling, daily summaries, zero-filled history, duplicate meal-log guard (pure Phase 5).
+- `dashboard.ts` — weekly spending, meal completion and calorie-trend aggregation (pure Phase 5).
 - `gemini.ts` — Gemini REST calls, structured-output schemas, 12 s timeout.
 - `recipe-generation.ts` — the recipe orchestrator: Gemini → safety review → assemble → fallback.
 - `meal-plan-generation.ts` — the meal-plan orchestrator: Gemini → safety review → budget-aware fallback.
 - `http.ts` — JSON/error responses, origin check, bearer extraction, best-effort rate limiting.
 - `firebase-jwt.ts` — Web Crypto RS256 Firebase ID token verification.
 
-Import restrictions (enforced by convention and review): the frontend may import only `types.ts`, `registries.ts`, `ingredient-data.ts`, `allergen-check.ts` and the pure Phase 4 modules `budget.ts` and `grocery.ts` from `shared/` — never `gemini.ts`, `recipe-generation.ts` or `meal-plan-generation.ts`, so no Gemini code or prompt text enters the browser bundle. Files in `shared/` must not import React, Cloudflare or Firebase.
+Import restrictions (enforced by convention and review): the frontend may import only `types.ts`, `registries.ts`, `ingredient-data.ts`, `allergen-check.ts`, the pure Phase 4 modules `budget.ts` and `grocery.ts`, and the pure Phase 5 modules `nutrition-targets.ts`, `food-log.ts` and `dashboard.ts` from `shared/` — never `gemini.ts`, `recipe-generation.ts` or `meal-plan-generation.ts`, so no Gemini code or prompt text enters the browser bundle. Files in `shared/` must not import React, Cloudflare or Firebase.
 
 ### 9.3 Why Cloudflare Pages Functions were selected
 
@@ -565,19 +568,20 @@ All routes must work when directly refreshed. Cloudflare Pages SPA fallback hand
 
 ## 18. Service-layer architecture
 
-Planned services:
+Implemented services (`src/services/`):
 
 | Service | Responsibility |
 |---|---|
 | `firebase.ts` | Firebase app initialisation and exported SDK instances |
-| `authService.ts` | Signup, login, Google sign-in, reset, logout, token access |
-| `firestoreService.ts` | Generic UID-owned Firestore CRUD operations |
-| `guestStorage.ts` | Safe versioned localStorage read/write/validation |
-| `migrationService.ts` | Guest data validation, transfer and verification |
-| `apiService.ts` | Cloudflare API calls and response handling |
-| `nutritionService.ts` | Reference-data nutrition calculations |
-| `budgetService.ts` | Budget arithmetic and warnings |
-| `groceryService.ts` | Grocery aggregation, estimates and quantity combination |
+| `auth-context.tsx` | Auth state, guest session, guest-data refresh and migration |
+| `firestore-service.ts` | UID-owned Firestore CRUD for all record types, including food logs and nutrition goals |
+| `guest-storage.ts` | Safe versioned localStorage read/write/validation (schema v2) |
+| `recipe-api.ts` / `meal-plan-api.ts` | Cloudflare API calls and response handling |
+| `recipe-store.ts` | Saved recipe persistence (guest + Firestore) |
+| `meal-planner-service.ts` | Week plans, meal updates, serving changes |
+| `budget-service.ts` | Budget, expense and purchase persistence |
+| `nutrition-service.ts` | Nutrition goals and food logs: target calculation entry points, manual/recipe logging with duplicate prevention, history ranges |
+| `cooking-session.ts` | Cook With Me session persistence |
 
 Service rules:
 

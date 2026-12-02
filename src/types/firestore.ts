@@ -1,3 +1,5 @@
+import type { NutritionProfileInput } from '@shared/nutrition-targets'
+
 /** Common metadata for all Firestore documents owned by a user. */
 export interface BaseDocument {
   id: string
@@ -117,6 +119,9 @@ export interface NutritionGoalDocument extends BaseDocument {
   dailyFat: number
   startDate: string
   endDate: string | null
+  /** Phase 5 fields (optional so older records stay valid). */
+  profile?: NutritionProfileInput
+  method?: 'mifflin-st-jeor'
 }
 
 /** Cooking session document stored at users/{uid}/cookingSessions/{sessionId}. */

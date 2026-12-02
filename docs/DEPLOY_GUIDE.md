@@ -1,6 +1,6 @@
 # BiteWise Development and Deployment Guide
 
-Status: **Written**. Deployment is **Implemented** for Phases 1–4. The app runs on Cloudflare Pages at `https://bitewise-7v0.pages.dev`, with Firebase project `bitewise-b88f5`, encrypted `GEMINI_API_KEY` (primary AI) and `GROQ_API_KEY` (secondary AI rung) configured, `GEMINI_MODEL_NAME` set to `gemini-3.5-flash-lite`.  
+Status: **Written**. Deployment is **Implemented** for Phases 1–5. The app runs on Cloudflare Pages at `https://bitewise-7v0.pages.dev`, with Firebase project `bitewise-b88f5`, encrypted `GEMINI_API_KEY` (primary AI) and `GROQ_API_KEY` (secondary AI rung) configured, `GEMINI_MODEL_NAME` set to `gemini-3.5-flash-lite`. Phase 5 added no new secrets, environment variables or Firestore rules.  
 Last reviewed: 2026-12-02  
 Source of truth: BiteWise Master Prompt, `docs/ARCHITECTURE.md`, `docs/API_SPEC.md`, `docs/SECURITY_CHECKLIST.md` and `docs/TEST_PLAN.md`.
 
@@ -206,7 +206,7 @@ users/{uid}/budgets/{budgetId}
 users/{uid}/expenses/{expenseId}
 users/{uid}/mealPlans/{planId}
 users/{uid}/foodLogs/{logId}
-users/{uid}/nutritionGoals/current
+users/{uid}/nutritionGoals/primary-goal
 users/{uid}/cookingSessions/{sessionId}
 users/{uid}/groceryPrices/{ingredientId}
 foodCatalog/{foodId}

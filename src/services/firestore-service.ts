@@ -241,6 +241,16 @@ export async function saveUserFoodLog(
   await setDoc(ref, foodLog, { merge: true })
 }
 
+/** Delete a food log document. */
+export async function deleteUserFoodLog(
+  uid: string,
+  foodLogId: string,
+): Promise<void> {
+  const db = getFirebaseDb()
+  const ref = doc(db, userSubcollectionPath(uid, 'foodLogs'), foodLogId)
+  await deleteDoc(ref)
+}
+
 /** List nutrition goals for a user. */
 export async function listUserNutritionGoals(
   uid: string,

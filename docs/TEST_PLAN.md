@@ -1,6 +1,6 @@
 # BiteWise Test Plan
 
-Status: **Written**. Testing is **Implemented** for the automated suite. As of 2026-12-02, `npm run test` executes 199 Vitest tests across 17 suites and all pass; `npm run typecheck`, `npm run lint` and `npm run build` also pass. Browser E2E and Firebase emulator tests remain planned.  
+Status: **Written**. Testing is **Implemented** for the automated suite. As of 2026-12-02, `npm run test` executes 262 Vitest tests across 24 suites and all pass; `npm run typecheck`, `npm run lint` and `npm run build` also pass. Browser E2E and Firebase emulator tests remain planned.  
 Last reviewed: 2026-12-02  
 Source of truth: [PRD.md](./PRD.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [API_SPEC.md](./API_SPEC.md), [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md), [SECURITY_CHECKLIST.md](./SECURITY_CHECKLIST.md) and [AI_AGENT_RULES.md](./AI_AGENT_RULES.md).
 
@@ -19,6 +19,22 @@ Every case below remains a requirement or test specification. Words such as “e
 | Meal-plan endpoint | Request validation, Gemini success, fallback triggers, safety review, budget-aware fallback, response shape |
 | Planner persistence | Empty week creation, add/replace/remove meals, serving changes, guest reload, sign-out isolation |
 | Guest migration | v1 → v2 normalisation retains existing records and adds `groceryPriceOverrides` |
+
+### Automated Phase 5 coverage
+
+| Area | Coverage |
+|---|---|
+| Nutrition targets | Mifflin-St Jeor BMR, TDEE activity factors, maintain/lose/gain multipliers, macro splits, sex-specific floors and ceiling, profile clamping, split-sum invariant |
+| Portion calculator | Gram portions, piece conversion via catalogue piece weight, kg/ml conversion, cup fallback flagging, unknown-food rejection |
+| Recipe portions | Per-serving scaling including fractional portions, invalid portions defaulting to one serving |
+| Food log computation | Daily summaries, zero-filled 7/14-day history, same-day combining, ISO date arithmetic across month/year boundaries |
+| Duplicate prevention | Same date + slot + recipe matched, different slot/date/recipe allowed, manual logs never counted as meal confirmations |
+| Nutrition progress | Calorie percent, ±10% within/under/over band, zero-target safety |
+| Dashboard aggregation | Weekly spending sums with window bounds and invalid amounts, meal completion excluding future days, calorie trend with target line |
+| Nutrition service persistence | Goal save/replace with computed targets, manual log creation, unknown-food rejection, meal confirmation, duplicate rejection, range loading newest-first, log deletion, guest localStorage round-trips |
+| Nutrition page behaviour | Empty states, portion preview, manual log submit, goal save, today summary with progress bars, duplicate recipe message |
+| Dashboard page behaviour | Empty states without charts, budget/spending/calorie/completion tiles from real records, over-budget warning, chart rendering, quick shortcuts |
+| Planner meal confirmation | "I ate this" only logs on click with correct payload, logged badge hides the button, manual logs do not count as confirmations |
 
 ---
 
