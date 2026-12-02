@@ -492,10 +492,21 @@ export async function generateMealPlanWithGemini(
     return { ok: false, failureReason: 'http-429' }
   }
   if (response.status >= 500) {
-    return { ok: false, failureReason: 'http-5xx' }
+    return {
+      ok: false,
+      failureReason: 'http-5xx',
+      debug: `http:${response.status} body:${await response
+        .text()
+        .then((t) => t.slice(0, 200))
+        .catch(() => '-')}`,
+    }
   }
   if (!response.ok) {
-    return { ok: false, failureReason: 'invalid-json' }
+    return {
+      ok: false,
+      failureReason: 'invalid-json',
+      debug: `http:${response.status}`,
+    }
   }
 
   let payload: unknown

@@ -85,6 +85,10 @@ const MEAL_PLAN_SYSTEM_PROMPT = [
   '"dayIndex" is ZERO-BASED: the first day is 0 and the last day is days-1.',
   '"instructions" in every recipe MUST be a JSON ARRAY of separate step strings,',
   'for example ["Chop the onion.", "Fry the egg."] — never one long string.',
+  'The top-level reply MUST be a single JSON OBJECT with exactly the keys',
+  '"planName", "recipes" and "days" — not an array.',
+  'Every recipe MUST include ALL fields: recipeName, description, cuisine,',
+  'dietTags, ingredients, instructions, preparationTime, cookingTime, servings.',
   'Quantities must be realistic. Units must be simple (g, ml, piece, cup, tbsp, tsp).',
 ].join(' ')
 
@@ -201,7 +205,7 @@ export async function generateMealPlanWithGroq(
           { role: 'system', content: MEAL_PLAN_SYSTEM_PROMPT },
           {
             role: 'user',
-            content: `${buildMealPlanPrompt(request)} Reply with only the JSON object.`,
+            content: `${buildMealPlanPrompt(request)} Keep the recipe pool to at most 6 distinct recipes; every recipe MUST include ALL fields (recipeName, description, cuisine, dietTags, ingredients, instructions, preparationTime, cookingTime, servings). Reply with only the JSON object.`,
           },
         ],
         temperature: 0.6,
