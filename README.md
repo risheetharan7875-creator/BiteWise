@@ -602,6 +602,12 @@ A full live-site sweep followed on the same deployment, signed in as the Firebas
 
 Not exercised in this sweep (to avoid writing data or ending the signed-in session): the three AI generation endpoints (`/api/recipes/generate`, `/api/meal-plans/generate`, student week) — all previously production-verified — and the sign-out / sign-in round trip (Firebase auth production-verified 2026-12-02).
 
+### Live badge removal (2026-12-03)
+
+The "Live" status badge next to every feature page heading was removed at the user's request (commit `3f2e6d7`, bundle `index-DBco3qR5.js`, matching the local build hash). Fourteen `badgeLabel="Live"` props were dropped across the eight feature pages (`/dashboard`, `/recipes`, `/recipes/:id/edit`, `/budget`, `/nutrition`, `/meal-planner`, `/student-mode`, `/cook`); the `PageHeader` badge prop itself is kept because the (currently unused) placeholder components still use it. No tests referenced the badge (556 tests / 52 suites; typecheck, lint and build pass).
+
+Production verification: done (2026-12-03). A live scan of all seven feature pages confirmed no "Live" text or header badge remains anywhere (dashboard and nutrition have zero badges; the badges still present on recipes, budget, meal planner, student mode and cook are content badges — "38 saved", allergen counts, library badges). Page headings and descriptions are unchanged and zero console errors on every page visited; no data was written.
+
 ---
 
 ## Remaining configuration requirements
