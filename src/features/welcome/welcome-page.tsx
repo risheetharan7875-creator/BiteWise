@@ -41,7 +41,7 @@ const WORKFLOW_STEPS = [
 ] as const
 
 export default function WelcomePage() {
-  const { enterGuestMode } = useAuth()
+  const { enterGuestMode, user, isGuest } = useAuth()
   const navigate = useNavigate()
 
   return (
@@ -88,24 +88,44 @@ export default function WelcomePage() {
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button
-                onClick={() => {
-                  enterGuestMode()
-                  navigate(ROUTES.dashboard)
-                }}
-                size="lg"
-                className="h-[3.25rem] rounded-full bg-forest px-8 text-white shadow-raised hover:bg-primary-800"
-              >
-                Continue as guest
-                <ArrowRight aria-hidden="true" />
-              </Button>
-              <Button
-                asChild
-                size="lg"
-                className="h-[3.25rem] rounded-full border-forest/20 bg-white/70 px-8 text-forest hover:bg-white"
-              >
-                <Link to={ROUTES.signup}>Create account</Link>
-              </Button>
+              {/* CTAs match the session: a fresh visitor can start as a
+                  guest or create an account; an active guest is offered
+                  the sign-in (which also migrates their guest data);
+                  a signed-in account sees neither — the header's
+                  workspace menu takes them straight to any page. */}
+              {user ? null : isGuest ? (
+                <Button
+                  asChild
+                  size="lg"
+                  className="h-[3.25rem] rounded-full bg-forest px-8 text-white shadow-raised hover:bg-primary-800"
+                >
+                  <Link to={ROUTES.login}>
+                    Sign in
+                    <ArrowRight aria-hidden="true" />
+                  </Link>
+                </Button>
+              ) : (
+                <Button
+                  onClick={() => {
+                    enterGuestMode()
+                    navigate(ROUTES.dashboard)
+                  }}
+                  size="lg"
+                  className="h-[3.25rem] rounded-full bg-forest px-8 text-white shadow-raised hover:bg-primary-800"
+                >
+                  Continue as guest
+                  <ArrowRight aria-hidden="true" />
+                </Button>
+              )}
+              {user ? null : (
+                <Button
+                  asChild
+                  size="lg"
+                  className="h-[3.25rem] rounded-full border-forest/20 bg-white/70 px-8 text-forest hover:bg-white"
+                >
+                  <Link to={ROUTES.signup}>Create account</Link>
+                </Button>
+              )}
               <Button
                 asChild
                 variant="ghost"

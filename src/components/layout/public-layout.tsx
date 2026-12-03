@@ -1,6 +1,8 @@
-import { LogIn, LogOut } from 'lucide-react'
+import { LogOut, Menu, UserCircle } from 'lucide-react'
+import { useState } from 'react'
 import { Link, Outlet, useNavigate } from 'react-router-dom'
 
+import { PRIMARY_NAV_ITEMS } from '@/app/navigation'
 import { ROUTES } from '@/app/routes'
 import { useAuth } from '@/auth/auth-context'
 import { Button } from '@/components/ui/button'
@@ -10,6 +12,11 @@ import { BrandMark } from './brand-mark'
 export function PublicLayout() {
   const { user, isGuest, logout } = useAuth()
   const navigate = useNavigate()
+  const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false)
+
+  const isAuthenticated = user !== null || isGuest
+  const displayName = user?.displayName ?? user?.email ?? 'Guest user'
+  const sessionLabel = user ? 'Account session' : 'Guest session'
 
   const handleLogout = async () => {
     await logout()
@@ -32,48 +39,100 @@ export function PublicLayout() {
             {BRAND_TAGLINE}
           </p>
 
-          <nav aria-label="Account navigation" className="ml-auto flex items-center gap-1 sm:gap-2">
-            {user ? (
+          <nav
+            aria-label="Account navigation"
+            className="ml-auto flex items-center gap-1 sm:gap-2"
+          >
+            {isAuthenticated ? (
               <>
-                <Button
-                  asChild
-                  variant="ghost"
-                  size="sm"
-                  className="rounded-full px-4 text-forest hover:bg-forest/5 sm:px-5"
-                >
-                  <Link to={ROUTES.dashboard}>Dashboard</Link>
-                </Button>
-                <Button
-                  onClick={handleLogout}
-                  variant="outline"
-                  size="sm"
-                  className="h-9 rounded-full border-forest/20 px-4 text-forest hover:bg-forest/5 sm:px-5"
-                >
-                  <LogOut className="size-4" aria-hidden="true" />
-                  Sign out
-                </Button>
-              </>
-            ) : isGuest ? (
-              <>
-                <Button
-                  asChild
-                  variant="ghost"
-                  size="sm"
-                  className="rounded-full px-4 text-forest hover:bg-forest/5 sm:px-5"
-                >
-                  <Link to={ROUTES.dashboard}>Dashboard</Link>
-                </Button>
-                <Button
-                  asChild
-                  variant="outline"
-                  size="sm"
-                  className="h-9 rounded-full border-forest/20 px-4 text-forest hover:bg-forest/5 sm:px-5"
-                >
-                  <Link to={ROUTES.login}>
-                    <LogIn className="size-4" aria-hidden="true" />
-                    Sign in
-                  </Link>
-                </Button>
+                {/* Who is browsing — mirrors the sidebar's session section
+                    so returning users know which account they are on. */}
+                <div className="flex min-w-0 items-center gap-2 rounded-full border border-forest/10 bg-white/70 py-1 pl-1 pr-3 sm:pr-4">
+                  <UserCircle
+                    className="size-7 shrink-0 text-forest/70"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0 text-left">
+                    <p className="max-w-[9rem] truncate text-body-sm font-medium leading-tight text-forest">
+                      {displayName}
+                    </p>
+                    <p className="hidden text-caption leading-tight text-charcoal/55 sm:block">
+                      {sessionLabel}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Direct access to every workspace page — no forced
+                    detour through the dashboard. */}
+                <div className="relative">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9 rounded-full text-forest hover:bg-forest/5"
+                    aria-label={
+                      workspaceMenuOpen
+                        ? 'Close workspace menu'
+                        : 'Open workspace menu'
+                    }
+                    aria-expanded={workspaceMenuOpen}
+                    aria-controls="workspace-menu"
+                    onClick={() => setWorkspaceMenuOpen((open) => !open)}
+                  >
+                    <Menu className="size-5" aria-hidden="true" />
+                  </Button>
+
+                  {workspaceMenuOpen ? (
+                    <>
+                      <button
+                        type="button"
+                        aria-hidden="true"
+                        tabIndex={-1}
+                        className="fixed inset-0 z-30 cursor-default"
+                        onClick={() => setWorkspaceMenuOpen(false)}
+                      />
+                      <div
+                        id="workspace-menu"
+                        className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-forest/10 bg-white p-2 shadow-card"
+                      >
+                        <p className="px-3 pb-1 pt-2 text-caption uppercase tracking-wide text-charcoal/45">
+                          Workspace
+                        </p>
+                        <ul className="flex flex-col gap-0.5">
+                          {PRIMARY_NAV_ITEMS.map((item) => {
+                            const Icon = item.icon
+                            return (
+                              <li key={item.to}>
+                                <Link
+                                  to={item.to}
+                                  onClick={() => setWorkspaceMenuOpen(false)}
+                                  className="flex items-center gap-3 rounded-md px-3 py-2 text-body-sm font-medium text-ink transition-colors hover:bg-primary-50"
+                                >
+                                  <Icon
+                                    className="size-[18px] shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  <span>{item.label}</span>
+                                </Link>
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      </div>
+                    </>
+                  ) : null}
+                </div>
+
+                {user ? (
+                  <Button
+                    onClick={handleLogout}
+                    variant="outline"
+                    size="sm"
+                    className="h-9 rounded-full border-forest/20 px-4 text-forest hover:bg-forest/5 sm:px-5"
+                  >
+                    <LogOut className="size-4" aria-hidden="true" />
+                    Sign out
+                  </Button>
+                ) : null}
               </>
             ) : (
               <>

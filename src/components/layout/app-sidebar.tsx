@@ -4,7 +4,6 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { PRIMARY_NAV_ITEMS } from '@/app/navigation'
 import { ROUTES } from '@/app/routes'
 import { useAuth } from '@/auth/auth-context'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
@@ -15,7 +14,7 @@ interface AppSidebarProps {
 }
 
 export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
-  const { user, isGuest, logout } = useAuth()
+  const { user, logout } = useAuth()
   const navigate = useNavigate()
 
   const displayName = user?.displayName ?? user?.email ?? 'Guest user'
@@ -118,9 +117,8 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
           </Button>
         )}
 
-        <Badge variant={isGuest ? 'secondary' : 'outline'}>
-          {isGuest ? 'Guest mode' : 'Signed in'}
-        </Badge>
+        {/* The session type appears once, as the "Guest session" /
+            "Account session" caption above — no extra badge pill. */}
       </div>
     </nav>
   )
