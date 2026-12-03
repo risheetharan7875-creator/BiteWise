@@ -436,7 +436,7 @@ Every password box on the auth forms — the sign-in page's password field and t
 
 ### Continue-as-guest on the signup page (2026-12-03)
 
-The create-account page gained the same **Continue as guest** button as the login page (below the "Already have an account? Sign in" link): pressing it calls `enterGuestMode()` and navigates straight to the dashboard — no detour back to the welcome page — for visitors who land on `/signup` and then decide to browse without an account. The button is disabled while a sign-up submission is in flight, exactly like the login page's guest button. 1 new Vitest case (enters guest mode, lands on the dashboard, no welcome-page detour). Production verification: pending the next deployment.
+The create-account page gained the same **Continue as guest** button as the login page (below the "Already have an account? Sign in" link): pressing it calls `enterGuestMode()` and navigates straight to the dashboard — no detour back to the welcome page — for visitors who land on `/signup` and then decide to browse without an account. The button is disabled while a sign-up submission is in flight, exactly like the login page's guest button. 1 new Vitest case (enters guest mode, lands on the dashboard, no welcome-page detour). Production verification: done (2026-12-03) after the deployment of commit `19fd5b9` (bundle `index-D8JNmcdb.js`). With a cleared session on `/signup`, the Continue as guest button appeared below the sign-in link; one press entered the app directly on `/dashboard` (app shell with the sidebar showing "Guest session", `bitewise_guest_v1` set in localStorage) — no welcome-page detour. Zero console errors.
 
 ---
 
