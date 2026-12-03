@@ -19,11 +19,12 @@ import { MEAL_SLOT_LABELS, MEAL_SLOTS } from '@shared/registries'
 import type { MealSlot } from '@shared/types'
 
 import { ROUTES } from '@/app/routes'
-import { PageHeader } from '@/components/common/page-header'
+import { AppHeroHeader } from '@/components/common/app-hero-header'
+import { FoodImage } from '@/components/common/food-image'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useAuth } from '@/auth/auth-context'
+import { cn } from '@/lib/utils'
 import {
   createEmptyWeekPlan,
   getWeekStart,
@@ -57,6 +58,29 @@ function formatDay(isoDate: string): string {
     month: 'short',
     timeZone: 'UTC',
   })
+}
+
+function formatWeekday(isoDate: string): string {
+  return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString('en-MY', {
+    weekday: 'long',
+    timeZone: 'UTC',
+  })
+}
+
+function formatDayNumber(isoDate: string): string {
+  return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString('en-MY', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  })
+}
+
+/** Today's date as a local-time ISO day, for the "today" day pill. */
+function localIsoDate(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
 }
 
 interface PlanTotals {
@@ -286,26 +310,81 @@ export default function MealPlannerPage() {
   if (loading) {
     return (
       <section>
-        <PageHeader
+        <AppHeroHeader
+          eyebrow="Weekly meal planner"
           title="Weekly meal planner"
           description="Plan seven days of breakfast, lunch, dinner and snack slots."
         />
-        <Card>
-          <CardContent className="flex items-center gap-3 py-10 text-body-sm text-muted-foreground">
-            <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />
-            Loading this week's plan…
-          </CardContent>
-        </Card>
+        <div className="flex items-center gap-3 rounded-xl border border-border-soft bg-surface p-6 text-body-sm text-muted-foreground shadow-card">
+          <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />
+          Loading this week's plan…
+        </div>
       </section>
     )
   }
 
   return (
     <section className="space-y-6">
-      <PageHeader
+      <AppHeroHeader
+        eyebrow="Weekly meal planner"
         title="Weekly meal planner"
         description="Plan seven days of breakfast, lunch, dinner and snacks. Costs are BiteWise estimates, not live supermarket prices. Planning a meal never logs it as eaten. Confirm with “I ate this”."
-      />
+      >
+        <div className="flex flex-col items-start gap-2 sm:items-end">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border-soft bg-surface px-3 py-1 text-caption font-semibold text-ink shadow-card">
+              <CalendarDays className="size-3.5 text-chilli-600" aria-hidden="true" />
+              Week of {formatDay(weekStart)} to {formatDay(addDays(weekStart, 6))}
+            </span>
+            {totals ? (
+              <span className="inline-flex items-center rounded-full bg-turmeric-100 px-3 py-1 text-caption font-semibold text-turmeric-600">
+                {`Estimated cost RM ${totals.cost.toFixed(2)} for the week.`}
+              </span>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="rounded-full"
+              onClick={() => setWeekStart((value) => addDays(value, -7))}
+            >
+              <ChevronLeft aria-hidden="true" />
+              Previous week
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="rounded-full"
+              onClick={() => setWeekStart(getWeekStart(new Date()))}
+            >
+              This week
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="rounded-full"
+              onClick={() => setWeekStart((value) => addDays(value, 7))}
+            >
+              Next week
+              <ChevronRight aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="rounded-full"
+              onClick={() => void refresh()}
+            >
+              <RefreshCw aria-hidden="true" />
+              Refresh
+            </Button>
+          </div>
+        </div>
+      </AppHeroHeader>
 
       {error ? (
         <div role="alert" className="rounded-lg border border-danger/30 bg-danger-bg p-4 text-body-sm text-danger">
@@ -318,51 +397,6 @@ export default function MealPlannerPage() {
         </div>
       ) : null}
 
-      <Card>
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
-          <div>
-            <CardTitle>
-              Week of {formatDay(weekStart)} – {formatDay(addDays(weekStart, 6))}
-            </CardTitle>
-            <p className="text-body-sm text-muted-foreground">
-              {totals ? `Estimated cost RM ${totals.cost.toFixed(2)} for the week.` : null}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setWeekStart((value) => addDays(value, -7))}
-            >
-              <ChevronLeft aria-hidden="true" />
-              Previous week
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setWeekStart(getWeekStart(new Date()))}
-            >
-              This week
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setWeekStart((value) => addDays(value, 7))}
-            >
-              Next week
-              <ChevronRight aria-hidden="true" />
-            </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => void refresh()}>
-              <RefreshCw aria-hidden="true" />
-              Refresh
-            </Button>
-          </div>
-        </CardHeader>
-      </Card>
-
       {totals ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <SummaryTile label="Estimated cost" value={`RM ${totals.cost.toFixed(2)}`} />
@@ -373,207 +407,234 @@ export default function MealPlannerPage() {
         </div>
       ) : null}
 
-      <div className="overflow-x-auto pb-2">
-        <div className="grid min-w-[880px] grid-cols-7 gap-2">
-          {plan?.days.map((day) => (
-            <div key={day.date} className="space-y-2">
-              <div className="rounded-md bg-primary-800 px-2 py-1.5 text-center text-caption font-semibold text-white">
-                {formatDay(day.date)}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+        {plan?.days.map((day) => {
+          const isToday = day.date === localIsoDate(new Date())
+          return (
+            <div
+              key={day.date}
+              className="flex flex-col gap-3 rounded-xl border border-border-soft bg-surface p-3 shadow-card"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className={cn(
+                    'rounded-full px-2.5 py-0.5 text-caption font-semibold',
+                    isToday
+                      ? 'bg-chilli-600 text-white'
+                      : 'bg-primary-50 text-primary-900',
+                  )}
+                >
+                  {formatWeekday(day.date)}
+                </span>
+                <span className="text-caption font-semibold text-ink">
+                  {formatDayNumber(day.date)}
+                </span>
               </div>
-              {MEAL_SLOTS.map((slotOption) => {
-                const meal = day.meals.find((candidate) => candidate.slot === slotOption.id)
-                const recipe = meal?.recipeId ? recipeById.get(meal.recipeId) : null
-                const isPickerOpen =
-                  activeCell?.date === day.date && activeCell.slot === slotOption.id
-                const isEaten =
-                  recipe && meal?.recipeId
-                    ? isPlannedMealEaten(foodLogs, {
-                        date: day.date,
-                        slot: slotOption.id,
-                        recipeId: meal.recipeId,
-                      })
-                    : false
 
-                return (
-                  <div
-                    key={slotOption.id}
-                    className="rounded-md border border-border-soft bg-surface p-2"
-                  >
-                    <p className="text-caption font-medium uppercase tracking-wide text-subtle">
-                      {slotOption.label}
-                    </p>
+              <div className="flex flex-col gap-2.5">
+                {MEAL_SLOTS.map((slotOption) => {
+                  const meal = day.meals.find((candidate) => candidate.slot === slotOption.id)
+                  const recipe = meal?.recipeId ? recipeById.get(meal.recipeId) : null
+                  const isPickerOpen =
+                    activeCell?.date === day.date && activeCell.slot === slotOption.id
+                  const isEaten =
+                    recipe && meal?.recipeId
+                      ? isPlannedMealEaten(foodLogs, {
+                          date: day.date,
+                          slot: slotOption.id,
+                          recipeId: meal.recipeId,
+                        })
+                      : false
 
-                    {recipe ? (
-                      <div className="mt-1 space-y-1">
-                        <p className="text-body-sm font-medium text-ink">{recipe.title}</p>
-                        <p className="text-caption text-muted-foreground">
-                          RM {recipe.costPerServing.toFixed(2)}/serving · {recipe.calories} kcal
-                        </p>
-                        {recipe.substitutions && recipe.substitutions.length > 0 ? (
-                          <p className="text-caption text-muted-foreground">
-                            Cooked with your substitution
-                            {recipe.substitutions.length > 1 ? 's' : ''}:{' '}
-                            {recipe.substitutions
-                              .map(
-                                (substitution) =>
-                                  `${substitution.from} → ${substitution.to}`,
-                              )
-                              .join(', ')}
-                          </p>
-                        ) : null}
-                        <div className="flex items-center gap-1">
+                  return (
+                    <div key={slotOption.id} className="space-y-1.5">
+                      <p className="text-caption font-semibold uppercase tracking-wide text-subtle">
+                        {slotOption.label}
+                      </p>
+
+                      {recipe ? (
+                        <div className="overflow-hidden rounded-lg border border-border-soft bg-surface">
+                          <FoodImage
+                            recipeName={recipe.title}
+                            alt={recipe.title}
+                            className="h-20 w-full object-cover sm:h-24"
+                          />
+                          <div className="space-y-2 p-2">
+                            <p className="text-body-sm font-semibold leading-snug text-ink">
+                              {recipe.title}
+                            </p>
+                            <p className="text-caption text-muted-foreground">
+                              RM {recipe.costPerServing.toFixed(2)}/serving · {recipe.calories} kcal
+                            </p>
+                            {recipe.substitutions && recipe.substitutions.length > 0 ? (
+                              <p className="text-caption text-muted-foreground">
+                                Cooked with your substitution
+                                {recipe.substitutions.length > 1 ? 's' : ''}:{' '}
+                                {recipe.substitutions
+                                  .map(
+                                    (substitution) =>
+                                      `${substitution.from} → ${substitution.to}`,
+                                  )
+                                  .join(', ')}
+                              </p>
+                            ) : null}
+                            <div className="flex items-center gap-0.5 rounded-full border border-border-soft bg-surface p-0.5">
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="ghost"
+                                className="size-8 rounded-full"
+                                aria-label={`Decrease servings for ${recipe.title}`}
+                                onClick={() => changeServings({ date: day.date, slot: slotOption.id }, -1)}
+                              >
+                                <Minus aria-hidden="true" />
+                              </Button>
+                              <span className="flex-1 text-center text-caption font-semibold text-ink">
+                                {meal?.servings ?? 1} serv.
+                              </span>
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="ghost"
+                                className="size-8 rounded-full"
+                                aria-label={`Increase servings for ${recipe.title}`}
+                                onClick={() => changeServings({ date: day.date, slot: slotOption.id }, 1)}
+                              >
+                                <Plus aria-hidden="true" />
+                              </Button>
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              {meal ? (
+                                /* Jump straight into Cook With Me for this
+                                    meal. No manual lookup on the /cook
+                                    index. */
+                                <Button
+                                  asChild
+                                  size="sm"
+                                  variant="outline"
+                                  className="rounded-full"
+                                >
+                                  <Link to={`${ROUTES.cookIndex}/${meal.recipeId}`}>
+                                    <ChefHat aria-hidden="true" />
+                                    Cook
+                                  </Link>
+                                </Button>
+                              ) : null}
+                              {isEaten ? (
+                                <Badge variant="success" className="px-3 py-1">
+                                  <CheckCircle2 aria-hidden="true" />
+                                  Logged as eaten
+                                </Badge>
+                              ) : (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  className="rounded-full border-chilli-200 bg-chilli-50 text-chilli-700 hover:bg-chilli-100"
+                                  disabled={busyKey === `eat:${day.date}:${slotOption.id}`}
+                                  onClick={() =>
+                                    void confirmEaten(
+                                      { date: day.date, slot: slotOption.id },
+                                      recipe,
+                                      meal?.servings ?? 1,
+                                    )
+                                  }
+                                >
+                                  <Utensils aria-hidden="true" />
+                                  I ate this
+                                </Button>
+                              )}
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="rounded-full"
+                                onClick={() =>
+                                  setActiveCell({ date: day.date, slot: slotOption.id })
+                                }
+                              >
+                                Replace
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                className="rounded-full text-danger hover:bg-danger-bg"
+                                onClick={() => removeMeal({ date: day.date, slot: slotOption.id })}
+                              >
+                                <Trash2 aria-hidden="true" />
+                                Remove
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="rounded-lg border border-dashed border-border-strong bg-canvas/60 p-1.5">
                           <Button
                             type="button"
-                            size="icon"
+                            size="sm"
                             variant="ghost"
-                            className="size-7"
-                            aria-label={`Decrease servings for ${recipe.title}`}
-                            onClick={() => changeServings({ date: day.date, slot: slotOption.id }, -1)}
-                          >
-                            <Minus aria-hidden="true" />
-                          </Button>
-                          <span className="min-w-10 text-center text-caption text-ink">
-                            {meal?.servings ?? 1} serv.
-                          </span>
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="ghost"
-                            className="size-7"
-                            aria-label={`Increase servings for ${recipe.title}`}
-                            onClick={() => changeServings({ date: day.date, slot: slotOption.id }, 1)}
+                            className="w-full rounded-full text-muted-foreground hover:text-ink"
+                            onClick={() => setActiveCell({ date: day.date, slot: slotOption.id })}
                           >
                             <Plus aria-hidden="true" />
+                            Add meal
                           </Button>
                         </div>
-                        <div className="flex flex-wrap gap-1">
-                          {meal ? (
-                            /* Jump straight into Cook With Me for this
-                                meal. No manual lookup on the /cook
-                                index. */
-                            <Button
-                              asChild
-                              size="sm"
-                              variant="outline"
-                              className="h-7 px-2 text-caption"
-                            >
-                              <Link to={`${ROUTES.cookIndex}/${meal.recipeId}`}>
-                                <ChefHat aria-hidden="true" />
-                                Cook
-                              </Link>
-                            </Button>
-                          ) : null}
-                          {isEaten ? (
-                            <Badge variant="success">
-                              <CheckCircle2 aria-hidden="true" />
-                              Logged as eaten
-                            </Badge>
+                      )}
+
+                      {isPickerOpen ? (
+                        <div className="space-y-1.5 rounded-lg border border-border-soft bg-surface p-2 shadow-card">
+                          {recipes.length === 0 ? (
+                            <p className="text-caption text-muted-foreground">
+                              Save a recipe first, then add it here.
+                            </p>
                           ) : (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              className="h-7 px-2 text-caption"
-                              disabled={busyKey === `eat:${day.date}:${slotOption.id}`}
-                              onClick={() =>
-                                void confirmEaten(
-                                  { date: day.date, slot: slotOption.id },
-                                  recipe,
-                                  meal?.servings ?? 1,
+                            <select
+                              aria-label={`Choose a recipe for ${slotOption.label} on ${formatDay(day.date)}`}
+                              className="h-9 w-full rounded-lg border border-input bg-white px-2 text-caption text-ink"
+                              defaultValue=""
+                              onChange={(event) => {
+                                const selected = recipes.find(
+                                  (candidate) => candidate.id === event.target.value,
                                 )
-                              }
+                                if (selected) {
+                                  assignRecipe({ date: day.date, slot: slotOption.id }, selected)
+                                }
+                              }}
                             >
-                              <Utensils aria-hidden="true" />
-                              I ate this
-                            </Button>
+                              <option value="" disabled>
+                                Choose recipe…
+                              </option>
+                              {recipes.map((candidate) => (
+                                <option key={candidate.id} value={candidate.id}>
+                                  {candidate.title}
+                                </option>
+                              ))}
+                            </select>
                           )}
                           <Button
                             type="button"
                             size="sm"
-                            variant="outline"
-                            className="h-7 px-2 text-caption"
-                            onClick={() =>
-                              setActiveCell({ date: day.date, slot: slotOption.id })
-                            }
-                          >
-                            Replace
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
                             variant="ghost"
-                            className="h-7 px-2 text-caption text-danger"
-                            onClick={() => removeMeal({ date: day.date, slot: slotOption.id })}
+                            className="w-full rounded-full text-muted-foreground"
+                            onClick={() => setActiveCell(null)}
                           >
-                            <Trash2 aria-hidden="true" />
-                            Remove
+                            Cancel
                           </Button>
                         </div>
-                      </div>
-                    ) : (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="mt-1 h-7 w-full px-2 text-caption"
-                        onClick={() => setActiveCell({ date: day.date, slot: slotOption.id })}
-                      >
-                        <Plus aria-hidden="true" />
-                        Add meal
-                      </Button>
-                    )}
-
-                    {isPickerOpen ? (
-                      <div className="mt-2 space-y-1">
-                        {recipes.length === 0 ? (
-                          <p className="text-caption text-muted-foreground">
-                            Save a recipe first, then add it here.
-                          </p>
-                        ) : (
-                          <select
-                            aria-label={`Choose a recipe for ${slotOption.label} on ${formatDay(day.date)}`}
-                            className="h-8 w-full rounded-md border border-input bg-white px-2 text-caption text-ink"
-                            defaultValue=""
-                            onChange={(event) => {
-                              const selected = recipes.find(
-                                (candidate) => candidate.id === event.target.value,
-                              )
-                              if (selected) {
-                                assignRecipe({ date: day.date, slot: slotOption.id }, selected)
-                              }
-                            }}
-                          >
-                            <option value="" disabled>
-                              Choose recipe…
-                            </option>
-                            {recipes.map((candidate) => (
-                              <option key={candidate.id} value={candidate.id}>
-                                {candidate.title}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          className="h-6 px-2 text-caption"
-                          onClick={() => setActiveCell(null)}
-                        >
-                          Cancel
-                        </Button>
-                      </div>
-                    ) : null}
-                  </div>
-                )
-              })}
+                      ) : null}
+                    </div>
+                  )
+                })}
+              </div>
             </div>
-          ))}
-        </div>
+          )
+        })}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline">
+        <Badge variant="outline" className="px-3 py-1">
           <CalendarDays aria-hidden="true" />
           {recipes.length} saved recipe(s) available
         </Badge>
@@ -590,11 +651,9 @@ export default function MealPlannerPage() {
 
 function SummaryTile({ label, value }: { label: string; value: string }) {
   return (
-    <Card>
-      <CardContent className="p-4">
-        <p className="text-caption text-subtle">{label}</p>
-        <p className="mt-1 text-number-md text-ink">{value}</p>
-      </CardContent>
-    </Card>
+    <div className="rounded-xl border border-border-soft bg-surface p-4 shadow-card">
+      <p className="text-caption font-semibold uppercase tracking-wide text-subtle">{label}</p>
+      <p className="mt-1 text-number-md text-ink">{value}</p>
+    </div>
   )
 }

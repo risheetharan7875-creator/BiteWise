@@ -55,6 +55,27 @@ const config: Config = {
           DEFAULT: 'hsl(var(--card) / <alpha-value>)',
           foreground: 'hsl(var(--card-foreground) / <alpha-value>)',
         },
+        // Bold Malaysian food-tech accents for the internal app pages
+        // (2026-12 UI refresh). The public landing/login/signup pages keep
+        // the original editorial palette; these tokens are additive and
+        // never override the tokens above.
+        chilli: {
+          50: '#FDECEC',
+          100: '#FBD8D5',
+          200: '#F5B3AE',
+          500: '#E5383B',
+          600: '#D02F2C',
+          700: '#B4231C',
+        },
+        turmeric: {
+          100: '#FFF3D6',
+          200: '#FFE29A',
+          300: '#FFD166',
+          400: '#F5B301',
+          500: '#E89A0C',
+          600: '#B45309',
+        },
+        mango: '#FFA94D',
         ivory: '#FBF7EF',
         charcoal: '#1E2722',
         forest: '#173F2E',

@@ -1,17 +1,30 @@
 import {
   Flame,
+  Leaf,
   LoaderCircle,
   Plus,
   Target,
   Trash2,
   UtensilsCrossed,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 
 import { INGREDIENTS, type IngredientCategory } from '@shared/ingredient-data'
 import { MEAL_SLOT_LABELS } from '@shared/registries'
 import {
   addDaysIso,
+  buildDailyNutritionHistory,
   computeManualPortion,
   computeRecipePortion,
   nutritionProgress,
@@ -31,11 +44,13 @@ import {
   type NutritionSex,
 } from '@shared/nutrition-targets'
 
-import { PageHeader } from '@/components/common/page-header'
+import { AppHeroHeader } from '@/components/common/app-hero-header'
+import { FoodImage } from '@/components/common/food-image'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/auth/auth-context'
+import { CalorieRing } from './calorie-ring'
 import { loadRecipes } from '@/services/recipe-store'
 import {
   deleteFoodLog,
@@ -51,6 +66,12 @@ import type { MealSlot } from '@shared/types'
 import type { RecipeRecord } from '@/types/recipe'
 
 const HISTORY_DAYS = 14
+
+/** Brand palette for the history chart (2026-12 bold redesign). */
+const CHART_BAR = '#D02F2C'
+const CHART_TODAY = '#E89A0C'
+const CHART_TARGET = '#173F2E'
+const CHART_GRID = '#DDE5DC'
 
 const CATEGORY_LABELS: Record<IngredientCategory, string> = {
   protein: 'Proteins',
@@ -231,6 +252,11 @@ export default function NutritionPage() {
     return Array.from(groups.entries()).sort((a, b) => (a[0] < b[0] ? 1 : -1))
   }, [logs])
 
+  const historyTrend = useMemo(
+    () => buildDailyNutritionHistory(logs, HISTORY_DAYS, todayIso()),
+    [logs],
+  )
+
   const saveProfile = async () => {
     const age = Number(profileForm.age)
     const heightCm = Number(profileForm.heightCm)
@@ -376,7 +402,8 @@ export default function NutritionPage() {
   if (loading) {
     return (
       <section>
-        <PageHeader
+        <AppHeroHeader
+          eyebrow="Nutrition tracker"
           title="Nutrition tracker"
           description="Log what you actually ate and track calories and macros against estimated targets."
         />
@@ -395,7 +422,8 @@ export default function NutritionPage() {
 
   return (
     <section className="space-y-6">
-      <PageHeader
+      <AppHeroHeader
+        eyebrow="Nutrition tracker"
         title="Nutrition tracker"
         description="Log what you actually ate and track calories and macros. Values are estimates from BiteWise reference data. Planned meals are only logged when you confirm them."
       />
@@ -411,18 +439,89 @@ export default function NutritionPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        {/* ---------- Targets & profile ---------- */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+      {/* ---------- Today: daily progress hero ---------- */}
+      <Card className="rounded-2xl">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2.5">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-chilli-50 text-chilli-600">
+              <Flame className="size-4" aria-hidden="true" />
+            </span>
+            Today
+          </CardTitle>
+          <CardDescription>{formatDay(todayIso())}. From confirmed logs only.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-col items-center gap-6 sm:flex-row sm:gap-8">
+            <CalorieRing
+              percent={progress?.caloriesPercent ?? 0}
+              value={
+                progress && targets
+                  ? `${todayTotals.calories} / ${targets.calories}`
+                  : `${todayTotals.calories}`
+              }
+            />
+            <div className="w-full flex-1 space-y-4">
+              {progress && targets ? (
+                <>
+                  <div className="space-y-3">
+                    <MacroBar
+                      label="Protein"
+                      value={todayTotals.protein}
+                      target={targets.proteinGrams}
+                      percent={progress.proteinPercent}
+                      fillClass="bg-chilli-600"
+                    />
+                    <MacroBar
+                      label="Carbs"
+                      value={todayTotals.carbs}
+                      target={targets.carbGrams}
+                      percent={progress.carbsPercent}
+                      fillClass="bg-turmeric-500"
+                    />
+                    <MacroBar
+                      label="Fat"
+                      value={todayTotals.fat}
+                      target={targets.fatGrams}
+                      percent={progress.fatPercent}
+                      fillClass="bg-forest"
+                    />
+                  </div>
+                  <p className="text-caption text-muted-foreground">
+                    {progress.caloriesStatus === 'under'
+                      ? 'You are below your estimated calorie target so far today.'
+                      : progress.caloriesStatus === 'within'
+                        ? 'You are within your estimated calorie target today.'
+                        : 'You are above your estimated calorie target today.'}
+                  </p>
+                </>
+              ) : todayTotals.entryCount > 0 ? (
+                <p className="py-2 text-center text-body-sm text-muted-foreground sm:text-left">
+                  {todayTotals.calories} kcal logged today. Set a daily target below to see
+                  progress.
+                </p>
+              ) : (
+                <p className="py-2 text-center text-body-sm text-muted-foreground sm:text-left">
+                  Nothing logged today yet. Log a food or confirm a meal below.
+                </p>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* ---------- Targets & profile ---------- */}
+      <Card className="rounded-xl">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2.5">
+            <IconBadge>
               <Target className="size-4" aria-hidden="true" />
-              Daily targets
-            </CardTitle>
-            <CardDescription>
-              Estimated with the Mifflin-St Jeor formula from your profile.
-            </CardDescription>
-          </CardHeader>
+            </IconBadge>
+            Daily targets
+          </CardTitle>
+          <CardDescription>
+            Estimated with the Mifflin-St Jeor formula from your profile.
+          </CardDescription>
+        </CardHeader>
           <CardContent className="space-y-4">
             {targets ? (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -546,67 +645,14 @@ export default function NutritionPage() {
           </CardContent>
         </Card>
 
-        {/* ---------- Today summary ---------- */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Flame className="size-4" aria-hidden="true" />
-              Today
-            </CardTitle>
-            <CardDescription>{formatDay(todayIso())}. From confirmed logs only.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {progress && targets ? (
-              <>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <SummaryTile
-                    label="Calories"
-                    value={`${todayTotals.calories} / ${targets.calories}`}
-                  />
-                  <SummaryTile
-                    label="Protein"
-                    value={`${todayTotals.protein} / ${targets.proteinGrams} g`}
-                  />
-                  <SummaryTile label="Carbs" value={`${todayTotals.carbs} / ${targets.carbGrams} g`} />
-                  <SummaryTile label="Fat" value={`${todayTotals.fat} / ${targets.fatGrams} g`} />
-                </div>
-                <div className="space-y-3">
-                  <ProgressBar
-                    label="Calories"
-                    percent={progress.caloriesPercent}
-                    status={progress.caloriesStatus === 'over' ? 'over' : 'ok'}
-                  />
-                  <ProgressBar label="Protein" percent={progress.proteinPercent} />
-                  <ProgressBar label="Carbs" percent={progress.carbsPercent} />
-                  <ProgressBar label="Fat" percent={progress.fatPercent} />
-                </div>
-                <p className="text-caption text-muted-foreground">
-                  {progress.caloriesStatus === 'under'
-                    ? 'You are below your estimated calorie target so far today.'
-                    : progress.caloriesStatus === 'within'
-                      ? 'You are within your estimated calorie target today.'
-                      : 'You are above your estimated calorie target today.'}
-                </p>
-              </>
-            ) : todayTotals.entryCount > 0 ? (
-              <p className="py-2 text-center text-body-sm text-muted-foreground">
-                {todayTotals.calories} kcal logged today. Set a daily target above to see progress.
-              </p>
-            ) : (
-              <p className="py-2 text-center text-body-sm text-muted-foreground">
-                Nothing logged today yet. Log a food or confirm a meal below.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
       <div className="grid gap-4 lg:grid-cols-2">
         {/* ---------- Manual food logging ---------- */}
-        <Card>
+        <Card className="rounded-xl">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Plus className="size-4" aria-hidden="true" />
+            <CardTitle className="flex items-center gap-2.5">
+              <IconBadge>
+                <Leaf className="size-4" aria-hidden="true" />
+              </IconBadge>
               Log a food
             </CardTitle>
             <CardDescription>
@@ -703,7 +749,7 @@ export default function NutritionPage() {
             </div>
 
             {portionPreview?.found ? (
-              <div className="rounded-lg border border-border-soft bg-surface p-3">
+              <div className="rounded-xl border border-border-soft bg-canvas p-3">
                 <p className="text-body-sm font-medium text-ink">
                   {portionPreview.displayName} · {portionPreview.calories} kcal
                 </p>
@@ -721,6 +767,7 @@ export default function NutritionPage() {
 
             <Button
               type="button"
+              variant="chilli"
               onClick={() => void addManualFood()}
               disabled={busyKey === 'manual'}
             >
@@ -736,10 +783,12 @@ export default function NutritionPage() {
         </Card>
 
         {/* ---------- Log from saved recipes ---------- */}
-        <Card>
+        <Card className="rounded-xl">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <UtensilsCrossed className="size-4" aria-hidden="true" />
+            <CardTitle className="flex items-center gap-2.5">
+              <IconBadge>
+                <Leaf className="size-4" aria-hidden="true" />
+              </IconBadge>
               Log a saved recipe
             </CardTitle>
             <CardDescription>
@@ -814,19 +863,27 @@ export default function NutritionPage() {
                 </div>
 
                 {recipePreview && selectedRecipe ? (
-                  <div className="rounded-lg border border-border-soft bg-surface p-3">
-                    <p className="text-body-sm font-medium text-ink">
-                      {selectedRecipe.title} · {recipePreview.calories} kcal
-                    </p>
-                    <p className="text-caption text-muted-foreground">
-                      protein {recipePreview.protein} g · carbs {recipePreview.carbs} g · fat{' '}
-                      {recipePreview.fat} g
-                    </p>
+                  <div className="flex items-center gap-3 rounded-xl border border-border-soft bg-canvas p-3">
+                    <FoodImage
+                      recipeName={selectedRecipe.title}
+                      alt={`${selectedRecipe.title}, a reference photograph of the dish`}
+                      className="size-16 shrink-0 rounded-lg"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-body-sm font-medium text-ink">
+                        {selectedRecipe.title} · {recipePreview.calories} kcal
+                      </p>
+                      <p className="text-caption text-muted-foreground">
+                        protein {recipePreview.protein} g · carbs {recipePreview.carbs} g · fat{' '}
+                        {recipePreview.fat} g
+                      </p>
+                    </div>
                   </div>
                 ) : null}
 
                 <Button
                   type="button"
+                  variant="chilli"
                   onClick={() => void addRecipeMeal()}
                   disabled={busyKey === 'recipe'}
                 >
@@ -848,9 +905,14 @@ export default function NutritionPage() {
       </div>
 
       {/* ---------- History ---------- */}
-      <Card>
+      <Card className="rounded-xl">
         <CardHeader>
-          <CardTitle>Nutrition history</CardTitle>
+          <CardTitle className="flex items-center gap-2.5">
+            <IconBadge>
+              <Leaf className="size-4" aria-hidden="true" />
+            </IconBadge>
+            Nutrition history
+          </CardTitle>
           <CardDescription>
             Confirmed food logs from the last {HISTORY_DAYS} days.
           </CardDescription>
@@ -861,7 +923,49 @@ export default function NutritionPage() {
               No food logs yet. Nothing is ever logged automatically, so add your first entry above.
             </p>
           ) : (
-            <ul className="divide-y divide-border-soft">
+            <>
+              <p className="text-caption font-semibold uppercase tracking-wide text-subtle">
+                Calories logged per day
+              </p>
+              <div
+                className="mt-2 h-56 w-full"
+                role="img"
+                aria-label={`Bar chart of calories logged per day for the last ${HISTORY_DAYS} days`}
+              >
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={historyTrend} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+                    <CartesianGrid stroke={CHART_GRID} strokeDasharray="3 3" vertical={false} />
+                    <XAxis
+                      dataKey="date"
+                      tickFormatter={(value: string) => formatDay(value).split(' ')[0]}
+                      tick={{ fontSize: 12 }}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <YAxis tick={{ fontSize: 12 }} tickLine={false} axisLine={false} width={44} />
+                    <Tooltip
+                      labelFormatter={(label) => formatDay(String(label))}
+                      formatter={(value) => [`${value} kcal`, 'Logged']}
+                    />
+                    {targets ? (
+                      <ReferenceLine
+                        y={targets.calories}
+                        stroke={CHART_TARGET}
+                        strokeDasharray="6 4"
+                      />
+                    ) : null}
+                    <Bar dataKey="calories" name="Logged" fill={CHART_BAR} radius={[4, 4, 0, 0]}>
+                      {historyTrend.map((day, index) => (
+                        <Cell
+                          key={day.date}
+                          fill={index === historyTrend.length - 1 ? CHART_TODAY : CHART_BAR}
+                        />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <ul className="divide-y divide-border-soft">
               {historyByDate.map(([date, dayLogs]) => {
                 const dayTotals = summariseFoodLogs(dayLogs)
                 return (
@@ -904,7 +1008,8 @@ export default function NutritionPage() {
                   </li>
                 )
               })}
-            </ul>
+              </ul>
+            </>
           )}
         </CardContent>
       </Card>
@@ -937,28 +1042,43 @@ function PreviewTargets({ form }: { form: ProfileForm }) {
 
 function SummaryTile({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-border-soft bg-surface p-3">
+    <div className="rounded-xl border border-border-soft bg-canvas p-3">
       <p className="text-caption text-subtle">{label}</p>
       <p className="mt-1 text-number-md text-ink">{value}</p>
     </div>
   )
 }
 
-function ProgressBar({
+/** Icon in a soft badge, used beside every section heading. */
+function IconBadge({ children }: { children: ReactNode }) {
+  return (
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-100 text-primary-900">
+      {children}
+    </span>
+  )
+}
+
+function MacroBar({
   label,
+  value,
+  target,
   percent,
-  status = 'ok',
+  fillClass,
 }: {
   label: string
+  value: number
+  target: number
   percent: number
-  status?: 'ok' | 'over'
+  fillClass: string
 }) {
   const clamped = Math.min(100, Math.max(0, percent))
   return (
     <div>
-      <div className="flex items-baseline justify-between">
+      <div className="flex items-baseline justify-between gap-2">
         <p className="text-caption font-medium text-ink">{label}</p>
-        <p className="text-caption text-muted-foreground">{percent.toFixed(0)}% of target</p>
+        <p className="text-caption text-muted-foreground">
+          {value} / {target} g · {percent.toFixed(0)}% of target
+        </p>
       </div>
       <div
         role="progressbar"
@@ -966,12 +1086,9 @@ function ProgressBar({
         aria-valuenow={Math.round(percent)}
         aria-valuemin={0}
         aria-valuemax={100}
-        className="mt-1 h-2 rounded-full bg-surface"
+        className="mt-1 h-2.5 rounded-full bg-primary-100"
       >
-        <div
-          className={`h-2 rounded-full ${status === 'over' ? 'bg-warning' : 'bg-primary'}`}
-          style={{ width: `${clamped}%` }}
-        />
+        <div className={`h-2.5 rounded-full ${fillClass}`} style={{ width: `${clamped}%` }} />
       </div>
     </div>
   )

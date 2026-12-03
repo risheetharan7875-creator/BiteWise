@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { FoodImage } from '@/components/common/food-image'
 import type { RecipeRecord } from '@/types/recipe'
 
 interface SavedRecipesListProps {
@@ -51,7 +52,7 @@ export function SavedRecipesList({
 
   if (recipes.length === 0) {
     return (
-      <Card>
+      <Card className="rounded-2xl">
         <CardContent className="py-8 text-center">
           <p className="text-body-sm text-muted-foreground">
             No saved recipes yet. Generate a recipe above and save it. It stays
@@ -92,7 +93,7 @@ export function SavedRecipesList({
       ) : null}
 
       {visibleRecipes.length === 0 ? (
-        <Card>
+        <Card className="rounded-2xl">
           <CardContent className="py-6 text-center">
             <p className="text-body-sm text-muted-foreground">
               No saved recipe matches "{search.trim()}". Try a shorter word or
@@ -101,75 +102,80 @@ export function SavedRecipesList({
           </CardContent>
         </Card>
       ) : (
-        visibleRecipes.map((recipe) => {
-        const isExpanded = expandedId === recipe.id
-        return (
-          <Card key={recipe.id}>
-            <CardContent className="space-y-3 py-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h3 className="text-h4 font-semibold text-ink">{recipe.title}</h3>
-                  <p className="mt-1 text-body-sm text-muted-foreground">
-                    {recipe.cuisine ? `${recipe.cuisine} · ` : ''}{recipe.prepTimeMinutes + recipe.cookTimeMinutes} min ·{' '}
-                    {recipe.servings} servings · RM {recipe.costPerServing.toFixed(2)}/serving ·{' '}
-                    {recipe.calories} kcal/serving
-                  </p>
-                </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {visibleRecipes.map((recipe) => {
+            const isExpanded = expandedId === recipe.id
+            return (
+              <Card key={recipe.id} className="overflow-hidden rounded-2xl">
+                <CardContent className="space-y-3 py-4">
+                  <FoodImage
+                    recipeName={recipe.title}
+                    alt={`A reference photograph representing ${recipe.title}`}
+                    className="h-32 w-full rounded-lg object-cover"
+                  />
+                  <div className="min-w-0">
+                    <h3 className="text-h4 font-semibold text-ink">{recipe.title}</h3>
+                    <p className="mt-1 text-body-sm text-muted-foreground">
+                      {recipe.cuisine ? `${recipe.cuisine} · ` : ''}{recipe.prepTimeMinutes + recipe.cookTimeMinutes} min ·{' '}
+                      {recipe.servings} servings · RM {recipe.costPerServing.toFixed(2)}/serving ·{' '}
+                      {recipe.calories} kcal/serving
+                    </p>
+                  </div>
 
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setExpandedId(isExpanded ? null : recipe.id)}
-                    aria-expanded={isExpanded}
-                  >
-                    {isExpanded ? (
-                      <>
-                        <ChevronUp aria-hidden="true" />
-                        Hide
-                      </>
-                    ) : (
-                      <>
-                        <ChevronDown aria-hidden="true" />
-                        View
-                      </>
-                    )}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onEdit(recipe.id)}
-                    aria-label={`Edit ingredients for ${recipe.title}`}
-                  >
-                    <Pencil aria-hidden="true" />
-                    Edit
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onStartCooking(recipe.id)}
-                  >
-                    <ChefHat aria-hidden="true" />
-                    Cook
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-danger hover:bg-danger-bg"
-                    onClick={() => onRemove(recipe.id)}
-                    aria-label={`Remove ${recipe.title}`}
-                  >
-                    <Trash2 aria-hidden="true" />
-                    Remove
-                  </Button>
-                </div>
-              </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setExpandedId(isExpanded ? null : recipe.id)}
+                      aria-expanded={isExpanded}
+                    >
+                      {isExpanded ? (
+                        <>
+                          <ChevronUp aria-hidden="true" />
+                          Hide
+                        </>
+                      ) : (
+                        <>
+                          <ChevronDown aria-hidden="true" />
+                          View
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => onEdit(recipe.id)}
+                      aria-label={`Edit ingredients for ${recipe.title}`}
+                    >
+                      <Pencil aria-hidden="true" />
+                      Edit
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => onStartCooking(recipe.id)}
+                    >
+                      <ChefHat aria-hidden="true" />
+                      Cook
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-danger hover:bg-danger-bg"
+                      onClick={() => onRemove(recipe.id)}
+                      aria-label={`Remove ${recipe.title}`}
+                    >
+                      <Trash2 aria-hidden="true" />
+                      Remove
+                    </Button>
+                  </div>
 
-              {isExpanded ? <RecipeDetail recipe={recipe} /> : null}
-            </CardContent>
-          </Card>
-        )
-        })
+                  {isExpanded ? <RecipeDetail recipe={recipe} /> : null}
+                </CardContent>
+              </Card>
+            )
+          })}
+        </div>
       )}
     </div>
   )
@@ -177,7 +183,7 @@ export function SavedRecipesList({
 
 function RecipeDetail({ recipe }: { recipe: RecipeRecord }) {
   return (
-    <div className="space-y-4 rounded-md border border-border-soft bg-canvas p-4">
+    <div className="space-y-4 rounded-xl border border-border-soft bg-canvas p-4">
       <p className="text-body-sm text-ink">{recipe.description}</p>
 
       <div>

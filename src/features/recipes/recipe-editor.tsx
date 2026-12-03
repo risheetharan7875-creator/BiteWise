@@ -238,7 +238,7 @@ export function RecipeEditor({ recipeId }: RecipeEditorProps) {
 
   if (loading) {
     return (
-      <Card>
+      <Card className="rounded-xl">
         <CardContent className="flex items-center gap-3 py-8">
           <LoaderCircle className="animate-spin text-primary-600" aria-hidden="true" />
           <p className="text-body-sm text-muted-foreground">Loading recipe…</p>
@@ -249,7 +249,7 @@ export function RecipeEditor({ recipeId }: RecipeEditorProps) {
 
   if (loadError || !recipe) {
     return (
-      <Card>
+      <Card className="rounded-xl">
         <CardContent className="space-y-3 py-8 text-center">
           <p className="text-body-sm text-muted-foreground">
             {loadError ?? 'This recipe could not be loaded.'}
@@ -539,9 +539,10 @@ export function RecipeEditor({ recipeId }: RecipeEditorProps) {
         </p>
       ) : null}
 
-      <Card>
+      <Card className="rounded-xl">
         <CardHeader>
           <CardTitle className="flex flex-wrap items-center gap-2">
+            <span aria-hidden="true" className="h-5 w-1.5 rounded-full bg-turmeric-600" />
             {recipe.title}
             <Badge variant="outline">{recipe.servings} servings</Badge>
             <Badge variant="outline">
@@ -563,9 +564,12 @@ export function RecipeEditor({ recipeId }: RecipeEditorProps) {
       </Card>
 
       {recipe.substitutions && recipe.substitutions.length > 0 ? (
-        <Card>
+        <Card className="rounded-xl">
           <CardHeader>
-            <CardTitle>Your substitutions</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <span aria-hidden="true" className="h-5 w-1.5 rounded-full bg-turmeric-600" />
+              Your substitutions
+            </CardTitle>
             <p className="text-body-sm text-muted-foreground">
               Replacements you picked. BiteWise does not claim the original and
               the replacement are equivalent. Cost, nutrition and allergens
@@ -592,9 +596,12 @@ export function RecipeEditor({ recipeId }: RecipeEditorProps) {
         </Card>
       ) : null}
 
-      <Card>
+      <Card className="rounded-xl">
         <CardHeader>
-          <CardTitle>Ingredients</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <span aria-hidden="true" className="h-5 w-1.5 rounded-full bg-turmeric-600" />
+            Ingredients
+          </CardTitle>
           <p className="text-body-sm text-muted-foreground">
             Ingredients outside the trusted catalogue cannot be priced or
             nutrition-tracked. Replace one with a catalogue ingredient of your

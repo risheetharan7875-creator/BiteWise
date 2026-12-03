@@ -1,11 +1,11 @@
-import { LogIn, LogOut, UserCircle } from 'lucide-react'
+import { Leaf, LogIn, LogOut, UserCircle } from 'lucide-react'
 import { NavLink, useNavigate } from 'react-router-dom'
 
 import { PRIMARY_NAV_ITEMS } from '@/app/navigation'
 import { ROUTES } from '@/app/routes'
 import { useAuth } from '@/auth/auth-context'
+import { BRAND_NAME, BRAND_TAGLINE } from '@/lib/brand'
 import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
 
 interface AppSidebarProps {
@@ -13,6 +13,13 @@ interface AppSidebarProps {
   onNavigate?: () => void
 }
 
+/**
+ * Deep forest-green sidebar shared by every internal app page.
+ *
+ * Brand block with a warm turmeric leaf badge, white navigation labels and
+ * a vibrant red active indicator (the reference design's signature), plus
+ * the user account section pinned at the bottom.
+ */
 export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
@@ -39,15 +46,33 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
     <nav
       aria-label="Main navigation"
       className={cn(
-        'flex w-full flex-col gap-4 px-3 py-5 lg:w-64 lg:shrink-0 lg:border-r lg:border-border-soft lg:bg-surface/60 lg:px-4',
+        'flex w-full flex-col bg-forest text-white lg:w-64 lg:shrink-0 lg:px-4',
         className,
       )}
     >
-      <div className="px-2">
-        <p className="text-caption uppercase tracking-wide text-subtle">Workspace</p>
+      {/* Brand block: warm leaf badge over the deep green, with the
+          tagline beneath. Yellow decorative shape behind the badge. */}
+      <div className="relative px-4 pb-4 pt-5">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-6 -top-8 size-28 rounded-full bg-turmeric-300/15"
+        />
+        <p className="flex items-center gap-2.5">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-turmeric-300 text-forest shadow-card">
+            <Leaf className="size-5" aria-hidden="true" />
+          </span>
+          <span className="font-display text-xl font-semibold tracking-tight text-white">
+            {BRAND_NAME}
+          </span>
+        </p>
+        <p className="mt-1.5 pl-[3.25rem] text-caption text-primary-100/70">{BRAND_TAGLINE}</p>
       </div>
 
-      <ul className="flex flex-col gap-1">
+      <p className="px-5 pt-2 text-caption font-semibold uppercase tracking-wide text-primary-100/50">
+        Workspace
+      </p>
+
+      <ul className="mt-2 flex flex-1 flex-col gap-1 px-3 py-2">
         {PRIMARY_NAV_ITEMS.map((item) => {
           const Icon = item.icon
 
@@ -61,8 +86,8 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
                   cn(
                     'flex items-center gap-3 rounded-md px-3 py-2 text-body-sm font-medium transition-colors',
                     isActive
-                      ? 'bg-primary-100 text-primary-900'
-                      : 'text-ink hover:bg-primary-50',
+                      ? 'bg-chilli-600 text-white shadow-card'
+                      : 'text-primary-100/90 hover:bg-white/10 hover:text-white',
                   )
                 }
               >
@@ -72,7 +97,7 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
                     <span>{item.label}</span>
                     {isActive ? (
                       <span
-                        className="ml-auto size-1.5 rounded-full bg-primary-700"
+                        className="ml-auto size-1.5 rounded-full bg-white"
                         aria-hidden="true"
                       />
                     ) : null}
@@ -84,41 +109,39 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
         })}
       </ul>
 
-      <Separator />
-
-      <div className="space-y-3 px-2">
-        <div className="flex items-center gap-2 rounded-md p-2">
-          <UserCircle className="size-8 shrink-0 text-primary-600" aria-hidden="true" />
+      {/* User account section pinned at the bottom of the green rail. */}
+      <div className="mx-3 mb-4 rounded-lg bg-white/10 p-3">
+        <div className="flex items-center gap-2.5">
+          <UserCircle className="size-8 shrink-0 text-turmeric-300" aria-hidden="true" />
           <div className="min-w-0">
-            <p className="truncate text-body-sm font-medium text-ink">{displayName}</p>
-            <p className="text-caption text-subtle">{sessionLabel}</p>
+            <p className="truncate text-body-sm font-medium text-white">{displayName}</p>
+            <p className="text-caption text-primary-100/60">{sessionLabel}</p>
           </div>
         </div>
 
-        {user ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleSignOut}
-            className="w-full justify-start gap-2 rounded-md text-ink hover:bg-primary-50"
-          >
-            <LogOut className="size-4" aria-hidden="true" />
-            Sign out
-          </Button>
-        ) : (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleSignIn}
-            className="w-full justify-start gap-2 rounded-md text-ink hover:bg-primary-50"
-          >
-            <LogIn className="size-4" aria-hidden="true" />
-            Sign in
-          </Button>
-        )}
-
-        {/* The session type appears once, as the "Guest session" /
-            "Account session" caption above. No extra badge pill. */}
+        <div className="mt-2">
+          {user ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleSignOut}
+              className="w-full justify-start gap-2 rounded-md text-primary-100/90 hover:bg-white/10 hover:text-white"
+            >
+              <LogOut className="size-4" aria-hidden="true" />
+              Sign out
+            </Button>
+          ) : (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleSignIn}
+              className="w-full justify-start gap-2 rounded-md text-primary-100/90 hover:bg-white/10 hover:text-white"
+            >
+              <LogIn className="size-4" aria-hidden="true" />
+              Sign in
+            </Button>
+          )}
+        </div>
       </div>
     </nav>
   )

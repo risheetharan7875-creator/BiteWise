@@ -1,7 +1,7 @@
 import { Pencil } from 'lucide-react'
 import { useParams } from 'react-router-dom'
 
-import { PageHeader } from '@/components/common/page-header'
+import { AppHeroHeader } from '@/components/common/app-hero-header'
 
 import { RecipeEditor } from './recipe-editor'
 
@@ -11,7 +11,8 @@ export default function RecipeEditorPage() {
 
   return (
     <section className="space-y-6">
-      <PageHeader
+      <AppHeroHeader
+        eyebrow="Recipe editor"
         title="Edit recipe"
         description="Replace an ingredient BiteWise cannot price or nutrition-track with a catalogue ingredient of your choosing. You pick the role and the replacement. Every recomputed value comes from the trusted catalogue, never AI."
       />

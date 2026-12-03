@@ -11,6 +11,7 @@ import {
   stepImpliedMinutes,
   stripStepNumbering,
 } from '@shared/guided-cooking'
+import { FoodImage } from '@/components/common/food-image'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -254,7 +255,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
 
   if (loading) {
     return (
-      <Card>
+      <Card className="rounded-2xl">
         <CardContent className="flex items-center gap-3 py-8">
           <LoaderCircle className="animate-spin text-primary-600" aria-hidden="true" />
           <p className="text-body-sm text-muted-foreground">Loading recipe…</p>
@@ -265,7 +266,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
 
   if (error && !recipe) {
     return (
-      <Card>
+      <Card className="rounded-2xl">
         <CardContent className="py-8 text-center">
           <p role="alert" className="text-body-sm text-danger">
             {error}
@@ -277,7 +278,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
 
   if (!recipe) {
     return (
-      <Card>
+      <Card className="rounded-2xl">
         <CardContent className="space-y-2 py-8 text-center">
           <p className="text-body-sm text-muted-foreground">
             This recipe could not be found in your saved recipes. It may have been
@@ -301,32 +302,43 @@ export function CookSession({ recipeId }: { recipeId: string }) {
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader className="gap-3">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <ChefHat className="size-5 text-primary-600" aria-hidden="true" />
-                {recipe.title}
-              </CardTitle>
-              <p className="mt-1 text-body-sm text-muted-foreground">
-                {recipe.servings} servings · {recipe.prepTimeMinutes} min prep ·{' '}
-                {recipe.cookTimeMinutes} min cook
-              </p>
-            </div>
-            <Badge variant={isComplete ? 'success' : 'outline'}>
-              {doneCount}/{recipe.steps.length} steps done
-            </Badge>
+      {/* Hero band: featured dish photo with the recipe facts in a white
+          panel below it. */}
+      <div className="overflow-hidden rounded-2xl border border-border-soft bg-surface shadow-card">
+        <FoodImage
+          recipeName={recipe.title}
+          alt={`Photograph of ${recipe.title}`}
+          className="h-44 w-full object-cover sm:h-56"
+          eager
+        />
+        <div className="flex flex-wrap items-start justify-between gap-3 p-5">
+          <div className="min-w-0">
+            <h2 className="flex items-center gap-2 font-display text-h2 font-bold text-forest">
+              <ChefHat className="size-6 shrink-0 text-chilli-600" aria-hidden="true" />
+              <span className="min-w-0 break-words">{recipe.title}</span>
+            </h2>
+            <p className="mt-1 text-body-sm text-muted-foreground">
+              {recipe.servings} servings · {recipe.prepTimeMinutes} min prep ·{' '}
+              {recipe.cookTimeMinutes} min cook
+            </p>
           </div>
+          <Badge variant={isComplete ? 'success' : 'outline'} className="text-body-sm">
+            {doneCount}/{recipe.steps.length} steps done
+          </Badge>
+        </div>
+      </div>
+
+      <Card className="rounded-2xl">
+        <CardHeader className="gap-3">
+          <CardTitle>Ingredients</CardTitle>
+          <p className="text-caption text-muted-foreground">
+            Tap each ingredient once you have it ready. The checklist is saved
+            with your progress.
+          </p>
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <h3 className="text-label text-ink">Ingredients</h3>
-            <p className="text-caption text-muted-foreground">
-              Tap each ingredient once you have it ready. The checklist is saved
-              with your progress.
-            </p>
-            <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+            <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
               {recipe.ingredients.map((ingredient) => {
                 const isChecked = checkedIngredients.includes(ingredient.name)
                 return (
@@ -335,7 +347,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
                       type="button"
                       onClick={() => toggleIngredient(ingredient.name)}
                       aria-pressed={isChecked}
-                      className="flex w-full items-center gap-2 rounded-md border border-transparent px-1 py-1 text-left transition-colors hover:bg-canvas"
+                      className="flex w-full items-center gap-2 rounded-lg border border-transparent px-1.5 py-1 text-left transition-colors hover:bg-canvas"
                     >
                       <span
                         className={
@@ -367,12 +379,12 @@ export function CookSession({ recipeId }: { recipeId: string }) {
           </div>
 
           {error ? (
-            <p role="alert" className="rounded-md bg-warning-bg p-2 text-caption text-warning">
+            <p role="alert" className="rounded-xl bg-warning-bg p-2 text-caption text-warning">
               {error}
             </p>
           ) : null}
           {completedBanner || isComplete ? (
-            <div className="space-y-3 rounded-md bg-success-bg p-3">
+            <div className="space-y-3 rounded-2xl border border-success/30 bg-success-bg p-4">
               <p className="text-body-sm text-success">
                 All steps completed. Enjoy your meal!
               </p>
@@ -422,7 +434,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
                     className="mt-1 w-20 rounded-md border border-border-soft bg-surface px-2 py-1.5 text-body-sm text-ink"
                   />
                 </label>
-                <Button type="submit" size="sm" disabled={logBusy}>
+                <Button type="submit" size="sm" variant="chilli" disabled={logBusy}>
                   Log this meal
                 </Button>
                 <Button asChild variant="ghost" size="sm">
@@ -440,7 +452,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <Card>
+        <Card className="rounded-2xl">
           <CardHeader className="gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -454,19 +466,29 @@ export function CookSession({ recipeId }: { recipeId: string }) {
               <div className="flex gap-1.5" role="group" aria-label="Step view">
                 <Button
                   type="button"
-                  variant={viewMode === 'guided' ? 'secondary' : 'outline'}
+                  variant="ghost"
                   size="sm"
                   aria-pressed={viewMode === 'guided'}
                   onClick={() => setViewMode('guided')}
+                  className={
+                    viewMode === 'guided'
+                      ? 'rounded-full bg-chilli-600 px-4 text-white shadow-card hover:bg-chilli-700'
+                      : 'rounded-full bg-primary-50 px-4 text-primary-900 hover:bg-primary-100'
+                  }
                 >
                   Guided
                 </Button>
                 <Button
                   type="button"
-                  variant={viewMode === 'list' ? 'secondary' : 'outline'}
+                  variant="ghost"
                   size="sm"
                   aria-pressed={viewMode === 'list'}
                   onClick={() => setViewMode('list')}
+                  className={
+                    viewMode === 'list'
+                      ? 'rounded-full bg-chilli-600 px-4 text-white shadow-card hover:bg-chilli-700'
+                      : 'rounded-full bg-primary-50 px-4 text-primary-900 hover:bg-primary-100'
+                  }
                 >
                   All steps
                 </Button>
@@ -482,10 +504,10 @@ export function CookSession({ recipeId }: { recipeId: string }) {
                 aria-valuemin={0}
                 aria-valuemax={totalSteps}
                 aria-valuenow={focusedIndex + 1}
-                className="h-2 overflow-hidden rounded-full bg-canvas"
+                className="h-2 overflow-hidden rounded-full bg-primary-100"
               >
                 <div
-                  className="h-full rounded-full bg-success transition-all"
+                  className="h-full rounded-full bg-chilli-600 transition-all"
                   style={{ width: `${((focusedIndex + 1) / totalSteps) * 100}%` }}
                 />
               </div>
@@ -494,19 +516,26 @@ export function CookSession({ recipeId }: { recipeId: string }) {
           <CardContent>
             {viewMode === 'guided' && totalSteps > 0 ? (
               <div className="space-y-4">
-                <div className="rounded-md border border-border-soft bg-surface p-4">
+                <div className="rounded-2xl border border-border-soft bg-canvas p-4 sm:p-5">
                   <p className="text-label text-muted-foreground">
                     Step {focusedIndex + 1} of {totalSteps}
                     {session?.completedSteps.includes(focusedIndex) ? ' · done' : ''}
                   </p>
-                  <p className="mt-2 text-h4 text-ink">
-                    <span className="mr-1 font-semibold">{focusedIndex + 1}.</span>
+                  <p className="mt-3 text-h4 text-ink">
+                    <span
+                      className="mr-2 inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-turmeric-300 align-middle font-display text-h3 font-bold text-ink"
+                    >
+                      {focusedIndex + 1}.
+                    </span>
                     {stripStepNumbering(focusedStep)}
                   </p>
                   {stepTips.length > 0 ? (
                     <div className="mt-3 space-y-1.5">
                       {stepTips.map((tip) => (
-                        <p key={tip} className="rounded-md bg-canvas p-2 text-caption text-muted-foreground">
+                        <p
+                          key={tip}
+                          className="rounded-xl border border-turmeric-200 bg-turmeric-100/70 p-2.5 text-caption text-turmeric-600"
+                        >
                           {tip}
                         </p>
                       ))}
@@ -520,13 +549,13 @@ export function CookSession({ recipeId }: { recipeId: string }) {
                     variant="outline"
                     onClick={() => goToStep(focusedIndex - 1)}
                     disabled={focusedIndex === 0}
-                    className="min-h-11"
+                    className="min-h-11 rounded-full"
                   >
                     Previous
                   </Button>
                   <Button
                     type="button"
-                    variant={isComplete ? 'secondary' : 'default'}
+                    variant={isComplete ? 'secondary' : 'chilli'}
                     onClick={() => markDoneAndAdvance()}
                     disabled={isComplete}
                     className="min-h-11"
@@ -545,7 +574,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
                         type="button"
                         onClick={() => void toggleStep(index)}
                         aria-pressed={isDone}
-                        className="flex w-full items-start gap-3 rounded-md border border-border-soft bg-surface p-3 text-left transition-colors hover:bg-canvas"
+                        className="flex w-full items-start gap-3 rounded-xl border border-border-soft bg-surface p-3 text-left transition-colors hover:bg-canvas"
                       >
                         <span
                           className={
@@ -578,7 +607,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
 
         <div className="space-y-4">
           <CookTimer suggestedMinutes={suggestedMinutes} />
-          <div className="rounded-md border border-border-soft bg-canvas p-4">
+          <div className="rounded-2xl border border-border-soft bg-canvas p-4 shadow-card">
             <h3 className="text-label text-ink">Measurement guide</h3>
             <p className="text-caption text-muted-foreground">
               Reference conversions from the trusted BiteWise catalogue. Estimates,
@@ -616,7 +645,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
             </ul>
           </div>
           {recipe.allergens.length > 0 ? (
-            <div className="rounded-md border border-border-soft bg-canvas p-4">
+            <div className="rounded-2xl border border-border-soft bg-canvas p-4 shadow-card">
               <h3 className="text-label text-ink">Allergens</h3>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {recipe.allergens.map((allergen) => (
@@ -627,7 +656,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
               </div>
             </div>
           ) : null}
-          <div className="rounded-md border border-border-soft bg-canvas p-4">
+          <div className="rounded-2xl border border-border-soft bg-canvas p-4 shadow-card">
             <h3 className="text-label text-ink">Per serving</h3>
             <p className="mt-1 text-body-sm text-muted-foreground">
               {recipe.calories} kcal · {recipe.protein} g protein · RM{' '}

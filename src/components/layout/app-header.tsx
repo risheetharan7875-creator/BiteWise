@@ -12,7 +12,7 @@ interface AppHeaderProps {
 
 export function AppHeader({ mobileNavOpen, onToggleMobileNav }: AppHeaderProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-border-soft bg-surface/95 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-border-soft bg-cream/95 backdrop-blur">
       <div className="mx-auto flex h-16 w-full max-w-[1400px] items-center gap-3 px-4 sm:px-6">
         <BrandMark />
 

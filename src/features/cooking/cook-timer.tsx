@@ -58,9 +58,9 @@ export function CookTimer({ suggestedMinutes }: { suggestedMinutes?: number | nu
   const finished = isRunning === false && remainingSeconds === 0
 
   return (
-    <div className="rounded-md border border-border-soft bg-canvas p-4">
+    <div className="rounded-2xl border border-border-soft bg-canvas p-4 shadow-card">
       <div className="flex items-center gap-2 text-label text-ink">
-        <TimerIcon className="size-4 text-primary-600" aria-hidden="true" />
+        <TimerIcon className="size-4 text-chilli-600" aria-hidden="true" />
         Step timer
       </div>
 
@@ -68,8 +68,8 @@ export function CookTimer({ suggestedMinutes }: { suggestedMinutes?: number | nu
         aria-live="polite"
         className={
           finished
-            ? 'mt-2 text-number-lg text-warning'
-            : 'mt-2 text-number-lg text-ink'
+            ? 'mt-3 rounded-xl bg-surface px-3 py-2 text-number-lg text-warning'
+            : 'mt-3 rounded-xl bg-surface px-3 py-2 text-number-lg text-ink'
         }
       >
         {remainingSeconds > 0 || isRunning ? display : `${preset}:00`}
@@ -82,7 +82,7 @@ export function CookTimer({ suggestedMinutes }: { suggestedMinutes?: number | nu
         {suggestedMinutes && suggestedMinutes > 0 && !PRESET_MINUTES.includes(suggestedMinutes) ? (
           <Button
             type="button"
-            variant={preset === suggestedMinutes && !isRunning ? 'secondary' : 'outline'}
+            variant={preset === suggestedMinutes && !isRunning ? 'chilli' : 'outline'}
             size="sm"
             className="h-7 rounded-full px-3"
             onClick={() => start(suggestedMinutes)}
@@ -95,7 +95,7 @@ export function CookTimer({ suggestedMinutes }: { suggestedMinutes?: number | nu
           <Button
             key={minutes}
             type="button"
-            variant={preset === minutes && !isRunning ? 'secondary' : 'outline'}
+            variant={preset === minutes && !isRunning ? 'chilli' : 'outline'}
             size="sm"
             className="h-7 rounded-full px-3"
             onClick={() => start(minutes)}

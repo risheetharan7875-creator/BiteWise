@@ -11,10 +11,12 @@ import {
 
 import type { GeneratedRecipe } from '@shared/types'
 
+import { FoodImage } from '@/components/common/food-image'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
+import { cn } from '@/lib/utils'
 
 interface RecipeResultProps {
   recipe: GeneratedRecipe
@@ -49,7 +51,13 @@ export function RecipeResult({
   const totalMinutes = recipe.preparationTime + recipe.cookingTime
 
   return (
-    <Card className="border-primary-100">
+    <Card className="overflow-hidden rounded-2xl">
+      <FoodImage
+        recipeName={recipe.recipeName}
+        alt={`A reference photograph representing ${recipe.recipeName}`}
+        className="h-44 w-full rounded-t-2xl object-cover sm:h-52"
+        eager
+      />
       <CardHeader className="gap-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
@@ -72,11 +80,37 @@ export function RecipeResult({
           ))}
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Stat icon={<Clock className="size-4" />} label={`${recipe.preparationTime} min prep`} />
-          <Stat icon={<Clock className="size-4" />} label={`${recipe.cookingTime} min cook`} />
-          <Stat icon={<Users className="size-4" />} label={`${recipe.servings} servings`} />
-          <Stat icon={<Clock className="size-4" />} label={`${totalMinutes} min total`} />
+        <div className="flex flex-wrap gap-2">
+          <Stat
+            icon={<Clock className="size-4" />}
+            label={`${recipe.preparationTime} min prep`}
+            tone="time"
+          />
+          <Stat
+            icon={<Clock className="size-4" />}
+            label={`${recipe.cookingTime} min cook`}
+            tone="time"
+          />
+          <Stat
+            icon={<Clock className="size-4" />}
+            label={`${totalMinutes} min total`}
+            tone="time"
+          />
+          <Stat
+            icon={<Users className="size-4" />}
+            label={`${recipe.servings} servings`}
+            tone="primary"
+          />
+          <Stat
+            icon={<Flame className="size-4" />}
+            label={`${recipe.nutritionPerServing.calories} kcal`}
+            tone="primary"
+          />
+          <Stat
+            icon={<Wallet className="size-4" />}
+            label={`RM ${recipe.estimatedCost.perServing.toFixed(2)} per serving`}
+            tone="chilli"
+          />
         </div>
       </CardHeader>
 
@@ -86,7 +120,7 @@ export function RecipeResult({
           <h3 id="recipe-ingredients" className="text-h4 font-semibold text-ink">
             Ingredients
           </h3>
-          <ul className="mt-2 divide-y divide-border-soft rounded-md border border-border-soft">
+          <ul className="mt-2 divide-y divide-border-soft rounded-xl border border-border-soft">
             {recipe.ingredients.map((ingredient) => (
               <li
                 key={`${ingredient.name}-${ingredient.quantity}`}
@@ -222,10 +256,10 @@ export function RecipeResult({
         ) : null}
 
         <div className="flex flex-wrap gap-2">
-          <Button onClick={onSave} disabled={isSaved || busyAction === 'save'}>
+          <Button variant="chilli" onClick={onSave} disabled={isSaved || busyAction === 'save'}>
             {isSaved ? 'Saved' : busyAction === 'save' ? 'Saving…' : 'Save recipe'}
           </Button>
-          <Button variant="outline" onClick={onRegenerate} disabled={busyAction !== null}>
+          <Button variant="ghost" onClick={onRegenerate} disabled={busyAction !== null}>
             {busyAction === 'regenerate' ? 'Generating…' : 'Regenerate'}
           </Button>
           <Button
@@ -237,7 +271,7 @@ export function RecipeResult({
             {busyAction === 'planner' ? 'Adding…' : 'Add to meal planner'}
           </Button>
           <Button
-            variant="secondary"
+            variant="outline"
             onClick={onStartCooking}
             disabled={!isSaved || busyAction === 'cook'}
             title={isSaved ? undefined : 'Save the recipe first'}
@@ -256,10 +290,25 @@ export function RecipeResult({
   )
 }
 
-function Stat({ icon, label }: { icon: React.ReactNode; label: string }) {
+function Stat({
+  icon,
+  label,
+  tone = 'time',
+}: {
+  icon: React.ReactNode
+  label: string
+  tone?: 'time' | 'primary' | 'chilli'
+}) {
   return (
-    <div className="flex items-center gap-2 rounded-md bg-canvas px-3 py-2 text-body-sm text-ink">
-      <span className="text-primary-600">{icon}</span>
+    <div
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-body-sm font-medium',
+        tone === 'time' && 'bg-turmeric-100 text-turmeric-600',
+        tone === 'primary' && 'bg-primary-50 text-primary-700',
+        tone === 'chilli' && 'bg-chilli-50 text-chilli-700',
+      )}
+    >
+      {icon}
       {label}
     </div>
   )

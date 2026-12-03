@@ -8,7 +8,18 @@
  */
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Save } from 'lucide-react'
+import {
+  Check,
+  CookingPot,
+  Flame,
+  Gauge,
+  Microwave,
+  Save,
+  Thermometer,
+  Wind,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
@@ -39,6 +50,7 @@ import { OptionChipGroup } from '@/components/common/option-chip-group'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
 
 import type { StudentProfile } from '@shared/student-mode'
 
@@ -110,6 +122,17 @@ const formSchema = z.object({
 type FormValues = z.output<typeof formSchema>
 type FormInput = z.input<typeof formSchema>
 
+/** Decorative icon per registry equipment option (visual only). */
+const EQUIPMENT_ICONS: Record<EquipmentId, LucideIcon> = {
+  'rice-cooker': CookingPot,
+  microwave: Microwave,
+  stove: Flame,
+  'electric-kettle': Zap,
+  'air-fryer': Wind,
+  'pressure-cooker': Gauge,
+  oven: Thermometer,
+}
+
 interface StudentProfileFormProps {
   initial: StudentProfile
   onSave: (profile: StudentProfile) => void
@@ -148,6 +171,17 @@ export function StudentProfileForm({
   const allergies = watch('allergies')
   const customAllergies = watch('customAllergies')
 
+  const toggleEquipment = (id: EquipmentId) => {
+    if (equipment.includes(id)) {
+      setValue(
+        'equipment',
+        equipment.filter((item) => item !== id),
+      )
+    } else {
+      setValue('equipment', [...equipment, id])
+    }
+  }
+
   const submit = handleSubmit((values) => {
     onSave({
       preset: values.preset,
@@ -163,7 +197,7 @@ export function StudentProfileForm({
   })
 
   return (
-    <Card>
+    <Card className="rounded-2xl">
       <CardHeader>
         <CardTitle>Your student profile</CardTitle>
         <p className="text-body-sm text-muted-foreground">
@@ -174,24 +208,39 @@ export function StudentProfileForm({
       </CardHeader>
       <CardContent>
         <form onSubmit={submit} className="space-y-6" noValidate>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="space-y-2">
-              <label htmlFor="student-preset" className="block text-label text-ink">
-                Weekly budget
-              </label>
-              <select
-                id="student-preset"
-                {...register('preset')}
-                className="h-10 w-full rounded-lg border border-input bg-white px-3 text-body-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
-              >
-                {STUDENT_BUDGET_PRESETS.map((option) => (
-                  <option key={option.id} value={option.id}>
+          <fieldset className="space-y-2">
+            <legend className="block text-label text-ink">Weekly budget</legend>
+            <div
+              role="radiogroup"
+              aria-label="Weekly budget"
+              className="flex flex-wrap gap-2"
+            >
+              {STUDENT_BUDGET_PRESETS.map((option) => {
+                const isSelected = preset === option.id
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    onClick={() =>
+                      setValue('preset', option.id, { shouldValidate: true })
+                    }
+                    className={cn(
+                      'rounded-full border px-4 py-2 text-body-sm font-semibold transition-colors',
+                      isSelected
+                        ? 'border-transparent bg-chilli-600 text-white shadow-card hover:bg-chilli-700'
+                        : 'border-border-soft bg-primary-50 text-primary-900 hover:bg-primary-100',
+                    )}
+                  >
                     {option.label}
-                  </option>
-                ))}
-              </select>
+                  </button>
+                )
+              })}
             </div>
+          </fieldset>
 
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {preset === 'custom' ? (
               <div className="space-y-2">
                 <label
@@ -205,7 +254,7 @@ export function StudentProfileForm({
                   type="number"
                   min={1}
                   max={1000}
-                  step="1"
+                  step={1}
                   {...register('customWeeklyBudget')}
                   aria-invalid={errors.customWeeklyBudget ? 'true' : undefined}
                 />
@@ -272,14 +321,61 @@ export function StudentProfileForm({
             </div>
           </div>
 
-          <OptionChipGroup
-            label="Equipment you own"
-            options={EQUIPMENT_OPTIONS}
-            selected={equipment}
-            onChange={(selected) => setValue('equipment', selected)}
-            error={errors.equipment?.message}
-            errorId="student-equipment-error"
-          />
+          <fieldset className="space-y-2">
+            <legend className="block text-label text-ink">
+              Equipment you own
+            </legend>
+            <div
+              role="group"
+              aria-label="Equipment you own"
+              className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4"
+            >
+              {EQUIPMENT_OPTIONS.map((option) => {
+                const isSelected = equipment.includes(option.id)
+                const Icon = EQUIPMENT_ICONS[option.id]
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    aria-invalid={errors.equipment?.message ? 'true' : undefined}
+                    aria-describedby={
+                      errors.equipment?.message ? 'student-equipment-error' : undefined
+                    }
+                    onClick={() => toggleEquipment(option.id)}
+                    className={cn(
+                      'flex min-h-16 flex-col items-start gap-1.5 rounded-xl border p-3 text-left transition-colors',
+                      isSelected
+                        ? 'border-primary-700 bg-primary-100 text-primary-900'
+                        : 'border-border-soft bg-surface text-ink hover:bg-canvas',
+                    )}
+                  >
+                    <span className="flex w-full items-center justify-between">
+                      <Icon className="size-5" aria-hidden="true" />
+                      {isSelected ? (
+                        <Check
+                          className="size-4 text-primary-700"
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                    </span>
+                    <span className="text-caption font-semibold">
+                      {option.label}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+            {errors.equipment?.message ? (
+              <p
+                id="student-equipment-error"
+                role="alert"
+                className="text-body-sm text-danger"
+              >
+                {errors.equipment.message}
+              </p>
+            ) : null}
+          </fieldset>
 
           <ChipInput
             id="student-custom-equipment"
@@ -313,7 +409,7 @@ export function StudentProfileForm({
           />
 
           <div className="flex justify-end">
-            <Button type="submit" disabled={isSaving}>
+            <Button type="submit" variant="chilli" disabled={isSaving}>
               <Save aria-hidden="true" />
               {isSaving ? 'Saving…' : 'Save student profile'}
             </Button>

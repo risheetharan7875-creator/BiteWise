@@ -1,8 +1,10 @@
 import {
   AlertTriangle,
+  ChartPie,
   CheckCircle2,
   LoaderCircle,
   Pencil,
+  ReceiptText,
   RefreshCw,
   Repeat,
   Search,
@@ -12,16 +14,19 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 
 import { calculateBudgetSummary } from '@shared/budget'
 import { findCheaperAlternatives, USER_PRICE_SOURCE } from '@shared/grocery'
 import type { AllergenId, DietaryPreferenceId } from '@shared/types'
 
-import { PageHeader } from '@/components/common/page-header'
+import { AppHeroHeader } from '@/components/common/app-hero-header'
+import { FoodImage } from '@/components/common/food-image'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
 import { useAuth } from '@/auth/auth-context'
 import {
   deleteExpense,
@@ -47,6 +52,12 @@ import type { BudgetDocument, ExpenseDocument, MealPlanDocument } from '@/types/
 
 const BUDGET_WINDOW_DAYS = 7
 
+/**
+ * Brand palette for the grocery category breakdown, matching the approved
+ * Bold Modern Malaysian Food-Tech reference design.
+ */
+const CATEGORY_COLORS = ['#D02F2C', '#173F2E', '#E89A0C', '#FFA94D', '#A9BCA6', '#FFE3C2']
+
 function addDays(isoDate: string, days: number): string {
   const date = new Date(`${isoDate}T00:00:00Z`)
   date.setUTCDate(date.getUTCDate() + days)
@@ -55,6 +66,10 @@ function addDays(isoDate: string, days: number): string {
 
 function formatMoney(value: number): string {
   return `RM ${value.toFixed(2)}`
+}
+
+function formatCategoryLabel(category: string): string {
+  return category.charAt(0).toUpperCase() + category.slice(1)
 }
 
 export default function BudgetPage() {
@@ -95,6 +110,41 @@ export default function BudgetPage() {
     }
     return grocery.lines.filter((line) => line.name.toLowerCase().includes(query))
   }, [grocery, grocerySearch])
+
+  /**
+   * Decorative food-photo strip for the summary hero: up to three recipe
+   * names from this week's plan, padded with the generic Malaysian table
+   * spread photograph when the plan has fewer meals.
+   */
+  const foodStripRecipeNames = useMemo(() => {
+    const titles: string[] = []
+    for (const day of plan?.days ?? []) {
+      for (const meal of day.meals) {
+        if (meal.recipeId) {
+          const title = recipeTitles[meal.recipeId]
+          if (title && !titles.includes(title)) {
+            titles.push(title)
+          }
+        }
+      }
+    }
+    return [...titles, null, null, null].slice(0, 3)
+  }, [plan, recipeTitles])
+
+  /** Grocery estimate grouped by shopping category, for the breakdown chart. */
+  const categoryBreakdown = useMemo(() => {
+    if (!grocery) {
+      return []
+    }
+    const totals = new Map<string, number>()
+    for (const line of grocery.lines) {
+      totals.set(line.category, (totals.get(line.category) ?? 0) + line.estimatedPrice)
+    }
+    return [...totals.entries()]
+      .map(([category, total]) => ({ label: formatCategoryLabel(category), total }))
+      .filter((entry) => entry.total > 0)
+      .sort((a, b) => b.total - a.total)
+  }, [grocery])
 
   const refresh = useCallback(async () => {
     setLoading(true)
@@ -341,7 +391,8 @@ export default function BudgetPage() {
   if (loading) {
     return (
       <section>
-        <PageHeader
+        <AppHeroHeader
+          eyebrow="Budget planner"
           title="Smart budget planner"
           description="Compare grocery estimates with actual purchases."
         />
@@ -357,7 +408,8 @@ export default function BudgetPage() {
 
   return (
     <section className="space-y-6">
-      <PageHeader
+      <AppHeroHeader
+        eyebrow="Budget planner"
         title="Smart budget planner"
         description="Set a budget, build a grocery list from your meal plan, and track actual purchases separately from estimates."
       />
@@ -375,8 +427,10 @@ export default function BudgetPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Wallet aria-hidden="true" className="size-5" />
+          <CardTitle className="flex items-center gap-3">
+            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-turmeric-100 text-turmeric-600">
+              <Wallet aria-hidden="true" className="size-5" />
+            </span>
             Budget settings
           </CardTitle>
           <p className="text-body-sm text-muted-foreground">
@@ -428,7 +482,7 @@ export default function BudgetPage() {
               />
             </div>
             <div className="flex items-end gap-2">
-              <Button type="submit" disabled={busyKey === 'budget'}>
+              <Button type="submit" variant="chilli" disabled={busyKey === 'budget'}>
                 {busyKey === 'budget' ? 'Saving…' : 'Save budget'}
               </Button>
               <Button type="button" variant="ghost" onClick={() => void refresh()}>
@@ -445,31 +499,107 @@ export default function BudgetPage() {
 
       {summary ? (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <SummaryTile
-              label={`${summary.period} budget`}
-              value={formatMoney(summary.amount)}
-              detail={`${formatMoney(summary.budgetForWindow)} for ${summary.windowDays} days`}
-            />
-            <SummaryTile
-              label="Grocery estimate"
-              value={formatMoney(summary.estimatedSpending)}
-              detail={`${summary.estimatedUsagePercent.toFixed(1)}% of the ${summary.windowDays}-day budget`}
-              tone={summary.estimatedStatus}
-            />
-            <SummaryTile
-              label="Actual purchases"
-              value={formatMoney(summary.actualSpending)}
-              detail={`${summary.actualUsagePercent.toFixed(1)}% of the ${summary.windowDays}-day budget`}
-              tone={summary.actualStatus}
-            />
-            <SummaryTile
-              label="Remaining (actual)"
-              value={formatMoney(summary.remainingActual)}
-              detail={`${formatMoney(summary.perPersonActual)} per person`}
-              tone={summary.remainingActual < 0 ? 'over' : 'within'}
-            />
-          </div>
+          <Card className="overflow-hidden rounded-2xl">
+            <CardContent className="p-5 sm:p-6">
+              <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="inline-block size-1.5 rounded-full bg-chilli-500"
+                    />
+                    <p className="text-caption font-semibold uppercase tracking-wide text-subtle">
+                      Remaining (actual)
+                    </p>
+                    <Badge
+                      variant={
+                        summary.actualStatus === 'over'
+                          ? 'danger'
+                          : summary.actualStatus === 'near_limit'
+                            ? 'warning'
+                            : 'success'
+                      }
+                    >
+                      {summary.actualStatus === 'over'
+                        ? 'Over'
+                        : summary.actualStatus === 'near_limit'
+                          ? 'Near limit'
+                          : 'Within'}
+                    </Badge>
+                  </div>
+                  <p
+                    className={cn(
+                      'mt-1 font-display text-number-lg',
+                      summary.actualStatus === 'over' || summary.remainingActual < 0
+                        ? 'text-danger'
+                        : 'text-chilli-600',
+                    )}
+                  >
+                    {formatMoney(summary.remainingActual)}
+                  </p>
+                  <p className="mt-1 text-body-sm text-muted-foreground">
+                    {formatMoney(summary.actualSpending)} spent of{' '}
+                    {formatMoney(summary.budgetForWindow)} for the last {summary.windowDays}{' '}
+                    days · {formatMoney(summary.perPersonActual)} per person
+                  </p>
+                  <div
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(
+                      Math.min(100, Math.max(0, summary.actualUsagePercent)),
+                    )}
+                    aria-label={`Actual spending against the ${summary.windowDays}-day budget`}
+                    className="mt-4 h-3 rounded-full bg-primary-100"
+                  >
+                    <div
+                      className={cn(
+                        'h-3 rounded-full',
+                        summary.actualStatus === 'over'
+                          ? 'bg-danger'
+                          : summary.actualStatus === 'near_limit'
+                            ? 'bg-warning'
+                            : 'bg-forest',
+                      )}
+                      style={{
+                        width: `${Math.min(100, Math.max(0, summary.actualUsagePercent))}%`,
+                      }}
+                    />
+                  </div>
+                  <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    <SummaryStat
+                      label={`${summary.period} budget`}
+                      value={formatMoney(summary.amount)}
+                      detail={`${formatMoney(summary.budgetForWindow)} for ${summary.windowDays} days`}
+                    />
+                    <SummaryStat
+                      label="Grocery estimate"
+                      value={formatMoney(summary.estimatedSpending)}
+                      detail={`${summary.estimatedUsagePercent.toFixed(1)}% of the ${summary.windowDays}-day budget`}
+                      tone={summary.estimatedStatus}
+                    />
+                    <SummaryStat
+                      label="Actual purchases"
+                      value={formatMoney(summary.actualSpending)}
+                      detail={`${summary.actualUsagePercent.toFixed(1)}% of the ${summary.windowDays}-day budget`}
+                      tone={summary.actualStatus}
+                    />
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 overflow-x-auto">
+                  {foodStripRecipeNames.map((recipeName, index) => (
+                    <FoodImage
+                      key={`${index}-${recipeName ?? 'table'}`}
+                      recipeName={recipeName}
+                      alt="Grocery shopping photograph"
+                      className="h-14 w-20 shrink-0 rounded-lg sm:h-16 sm:w-24"
+                      eager={index === 0}
+                    />
+                  ))}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
           {summary.warning ? (
             <div role="alert" className="flex items-start gap-3 rounded-lg border border-warning/40 bg-warning-bg p-4 text-body-sm text-warning">
@@ -494,10 +624,78 @@ export default function BudgetPage() {
         </Card>
       )}
 
+      {categoryBreakdown.length > 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-3">
+              <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-turmeric-100 text-turmeric-600">
+                <ChartPie aria-hidden="true" className="size-5" />
+              </span>
+              Grocery estimate by category
+            </CardTitle>
+            <p className="text-body-sm text-muted-foreground">
+              How this week's grocery estimate splits across shopping categories.
+            </p>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
+              <div className="h-48 w-full shrink-0 sm:w-56">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={categoryBreakdown}
+                      dataKey="total"
+                      nameKey="label"
+                      innerRadius={48}
+                      outerRadius={80}
+                      paddingAngle={2}
+                      stroke="#FFFFFF"
+                      strokeWidth={2}
+                    >
+                      {categoryBreakdown.map((entry, index) => (
+                        <Cell
+                          key={entry.label}
+                          fill={CATEGORY_COLORS[index % CATEGORY_COLORS.length]}
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      formatter={(value) => formatMoney(Number(value))}
+                      contentStyle={{
+                        borderRadius: 10,
+                        border: '1px solid #DDE5DC',
+                        fontSize: 12,
+                      }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <ul className="flex min-w-0 flex-wrap gap-2">
+                {categoryBreakdown.map((entry, index) => (
+                  <li
+                    key={entry.label}
+                    className="inline-flex items-center gap-2 rounded-full border border-border-soft bg-surface px-3 py-1 text-caption font-medium text-ink"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="size-2 rounded-full"
+                      style={{ backgroundColor: CATEGORY_COLORS[index % CATEGORY_COLORS.length] }}
+                    />
+                    {entry.label} · {formatMoney(entry.total)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ShoppingBasket aria-hidden="true" className="size-5" />
+          <CardTitle className="flex items-center gap-3">
+            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-turmeric-100 text-turmeric-600">
+              <ShoppingBasket aria-hidden="true" className="size-5" />
+            </span>
             Grocery list from this week's plan
           </CardTitle>
           <p className="text-body-sm text-muted-foreground">
@@ -543,21 +741,21 @@ export default function BudgetPage() {
                   </p>
                 ) : null}
               </div>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto rounded-lg border border-border-soft">
                 <table className="w-full min-w-[720px] border-collapse text-left text-body-sm">
                   <thead>
-                    <tr className="border-b border-border-soft text-caption uppercase tracking-wide text-subtle">
-                      <th className="py-2 pr-3 font-medium">Item</th>
-                      <th className="py-2 pr-3 font-medium">Quantity</th>
-                      <th className="py-2 pr-3 font-medium">Estimate</th>
-                      <th className="py-2 pr-3 font-medium">Price source</th>
-                      <th className="py-2 font-medium">Actions</th>
+                    <tr className="border-b border-border-soft bg-primary-50/60 text-caption uppercase tracking-wide text-subtle">
+                      <th className="px-3 py-2.5 font-medium">Item</th>
+                      <th className="px-3 py-2.5 font-medium">Quantity</th>
+                      <th className="px-3 py-2.5 font-medium">Estimate</th>
+                      <th className="px-3 py-2.5 font-medium">Price source</th>
+                      <th className="px-3 py-2.5 font-medium">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {visibleGroceryLines.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="py-6 text-center text-muted-foreground">
+                        <td colSpan={5} className="px-3 py-6 text-center text-muted-foreground">
                           No grocery item matches "{grocerySearch.trim()}". Try a shorter word.
                         </td>
                       </tr>
@@ -575,34 +773,44 @@ export default function BudgetPage() {
                         : []
 
                       return (
-                        <tr key={line.key} className="border-b border-border-soft/70 align-top">
-                          <td className="py-3 pr-3">
+                        <tr
+                          key={line.key}
+                          className="border-b border-border-soft/70 align-top transition-colors last:border-b-0 hover:bg-primary-50/50"
+                        >
+                          <td className="px-3 py-3">
                             <p className="font-medium text-ink">{line.name}</p>
                             <div className="mt-1 flex flex-wrap gap-1">
                               {line.unknown ? <Badge variant="warning">Not in catalogue</Badge> : null}
                               {line.userPriced ? <Badge variant="success">Your price</Badge> : null}
-                              {purchased ? <Badge variant="success">Purchased</Badge> : null}
+                              {purchased ? (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-success-bg px-2.5 py-0.5 text-caption font-medium text-success">
+                                  <CheckCircle2 aria-hidden="true" className="size-3" />
+                                  Purchased
+                                </span>
+                              ) : null}
                             </div>
                           </td>
-                          <td className="py-3 pr-3 text-muted-foreground">
+                          <td className="px-3 py-3 text-muted-foreground">
                             {line.quantity} {line.unit}
                           </td>
-                          <td className="py-3 pr-3">
+                          <td className="px-3 py-3">
                             {line.unknown && !line.userPriced ? (
-                              <span className="text-muted-foreground">Unpriced</span>
+                              <span className="inline-flex items-center rounded-full bg-primary-100/70 px-2.5 py-0.5 text-caption font-medium text-subtle">
+                                Unpriced
+                              </span>
                             ) : (
                               <span className="font-medium text-ink">
                                 {formatMoney(line.estimatedPrice)}
                               </span>
                             )}
                           </td>
-                          <td className="py-3 pr-3 text-caption text-muted-foreground">
+                          <td className="px-3 py-3 text-caption text-muted-foreground">
                             {line.priceSource ?? 'unpriced'}
                             {line.priceLastUpdated ? (
                               <span className="block">Updated {line.priceLastUpdated}</span>
                             ) : null}
                           </td>
-                          <td className="py-3">
+                          <td className="px-3 py-3">
                             {line.unknown ? (
                               <div className="flex flex-wrap items-center gap-1">
                                 {!purchased ? (
@@ -811,7 +1019,11 @@ export default function BudgetPage() {
                     ? `${grocery.unknownItemCount} item(s) have no price yet. Set your own estimate to include them.`
                     : 'Every grocery item is priced.'}
                 </p>
-                <p className="text-number-md text-ink">
+                <p className="flex items-center gap-1.5 text-number-md text-ink">
+                  <span
+                    aria-hidden="true"
+                    className="inline-block size-1.5 rounded-full bg-chilli-500"
+                  />
                   Total estimate: {formatMoney(grocery.totalEstimatedCost)}
                 </p>
               </div>
@@ -827,7 +1039,12 @@ export default function BudgetPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Purchase history</CardTitle>
+          <CardTitle className="flex items-center gap-3">
+            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-turmeric-100 text-turmeric-600">
+              <ReceiptText aria-hidden="true" className="size-5" />
+            </span>
+            Purchase history
+          </CardTitle>
           <p className="text-body-sm text-muted-foreground">
             These are actual amounts you entered. They are never mixed into the
             estimated grocery total.
@@ -839,10 +1056,16 @@ export default function BudgetPage() {
               No actual purchases recorded yet.
             </p>
           ) : (
-            <ul className="divide-y divide-border-soft">
-              {expenses.map((expense) => (
-                <li key={expense.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                  <div>
+            <ul className="space-y-2">
+              {expenses.map((expense, index) => (
+                <li
+                  key={expense.id}
+                  className={cn(
+                    'flex flex-wrap items-center justify-between gap-2 rounded-lg px-4 py-3',
+                    index % 2 === 1 ? 'bg-primary-50/50' : 'bg-surface',
+                  )}
+                >
+                  <div className="min-w-0">
                     <p className="text-body-sm font-medium text-ink">{expense.description}</p>
                     <p className="text-caption text-muted-foreground">
                       {expense.date} · {expense.source === 'grocery' ? 'Grocery purchase' : 'Expense'}
@@ -878,7 +1101,20 @@ export default function BudgetPage() {
 
 type StatusTone = 'within' | 'near_limit' | 'over'
 
-function SummaryTile({
+function statusBadge(tone: StatusTone): {
+  variant: 'success' | 'warning' | 'danger'
+  label: string
+} {
+  if (tone === 'over') {
+    return { variant: 'danger', label: 'Over' }
+  }
+  if (tone === 'near_limit') {
+    return { variant: 'warning', label: 'Near limit' }
+  }
+  return { variant: 'success', label: 'Within' }
+}
+
+function SummaryStat({
   label,
   value,
   detail,
@@ -889,22 +1125,15 @@ function SummaryTile({
   detail?: string
   tone?: StatusTone
 }) {
+  const badge = tone ? statusBadge(tone) : null
   return (
-    <Card>
-      <CardContent className="p-4">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-caption text-subtle">{label}</p>
-          {tone ? (
-            <Badge
-              variant={tone === 'over' ? 'danger' : tone === 'near_limit' ? 'warning' : 'success'}
-            >
-              {tone === 'over' ? 'Over' : tone === 'near_limit' ? 'Near limit' : 'Within'}
-            </Badge>
-          ) : null}
-        </div>
-        <p className="mt-1 text-number-md text-ink">{value}</p>
-        {detail ? <p className="mt-1 text-caption text-muted-foreground">{detail}</p> : null}
-      </CardContent>
-    </Card>
+    <div className="rounded-lg bg-primary-50/70 px-3 py-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-caption text-subtle">{label}</p>
+        {badge ? <Badge variant={badge.variant}>{badge.label}</Badge> : null}
+      </div>
+      <p className="mt-0.5 text-number-md text-ink">{value}</p>
+      {detail ? <p className="mt-0.5 text-caption text-muted-foreground">{detail}</p> : null}
+    </div>
   )
 }

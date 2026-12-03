@@ -6,7 +6,7 @@ import type { GeneratedRecipe, RecipeSource } from '@shared/types'
 
 import { ROUTES } from '@/app/routes'
 import { useAuth } from '@/auth/auth-context'
-import { PageHeader } from '@/components/common/page-header'
+import { AppHeroHeader } from '@/components/common/app-hero-header'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 
@@ -222,7 +222,8 @@ export default function RecipesPage() {
 
   return (
     <section className="space-y-6">
-      <PageHeader
+      <AppHeroHeader
+        eyebrow="Recipe generator"
         title="AI recipe generator"
         description="Turn what you already have into an affordable meal. Nutrition and costs are always calculated from trusted reference data, never invented."
       />
@@ -230,7 +231,7 @@ export default function RecipesPage() {
       <RecipeGeneratorForm onSubmit={handleGenerate} isGenerating={isGenerating} />
 
       {generateError ? (
-        <Card className="border-danger">
+        <Card className="rounded-2xl border-danger">
           <CardContent className="flex items-start gap-2 py-4">
             <p role="alert" className="text-body-sm text-danger">
               {generateError}
@@ -240,7 +241,7 @@ export default function RecipesPage() {
       ) : null}
 
       {isGenerating ? (
-        <Card>
+        <Card className="rounded-2xl">
           <CardContent className="flex items-center gap-3 py-8">
             <LoaderCircle className="animate-spin text-primary-600" aria-hidden="true" />
             <p className="text-body-sm text-muted-foreground">
@@ -266,6 +267,7 @@ export default function RecipesPage() {
 
       <div className="space-y-3">
         <div className="flex items-center gap-2">
+          <span aria-hidden="true" className="h-5 w-1.5 rounded-full bg-turmeric-400" />
           <h2 className="text-h3 font-semibold text-ink">Saved recipes</h2>
           <Badge variant="outline">
             <BookOpen className="size-3" aria-hidden="true" />
@@ -273,7 +275,7 @@ export default function RecipesPage() {
           </Badge>
         </div>
         {savedLoading ? (
-          <Card>
+          <Card className="rounded-2xl">
             <CardContent className="flex items-center gap-3 py-8">
               <LoaderCircle className="animate-spin text-primary-600" aria-hidden="true" />
               <p className="text-body-sm text-muted-foreground">Loading saved recipes…</p>

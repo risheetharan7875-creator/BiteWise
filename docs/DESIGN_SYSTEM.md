@@ -1,7 +1,7 @@
 # BiteWise Design System
 
-Status: **Written**. Visual tokens are **Implemented** in `tailwind.config.ts` and `src/index.css`; the app shell and landing page use them, while real feature states have not yet been built.  
-Last reviewed: 2026-12-01  
+Status: **Written**. Visual tokens are **Implemented** in `tailwind.config.ts` and `src/index.css`; the app shell and landing page use them, while real feature states have not yet been built. The internal app pages were refreshed to the bold Malaysian food-tech direction on 2026-12-03 (§5.2).  
+Last reviewed: 2026-12-03  
 Source of truth: BiteWise Master Prompt, project discussion and `docs/PRD.md`.
 
 This document defines the single visual language for every BiteWise page. Every feature must use these tokens and components. Do not randomly choose different styles for individual features.
@@ -142,6 +142,33 @@ Editorial rules:
 - Keep small terracotta text on `terracotta-deep`; reserve bright terracotta for large type and shapes.
 - Pair photography with organic shapes; do not scatter unrelated decorative images.
 - Static product previews must say they are illustrative and contain no saved records.
+
+### 5.2 Bold app palette (2026-12-03 UI refresh)
+
+The seven internal app pages (dashboard, recipe generator, budget planner, nutrition tracker, meal planner, student mode, Cook With Me) and the app shell were refreshed to the approved "Bold Modern Malaysian Food-Tech" reference: deep forest-green sidebar, vibrant red active navigation and primary actions, warm yellow/orange decorative shapes, cream backgrounds and real Malaysian food photography. The public landing, login and signup pages keep the editorial palette above, so the new tokens are strictly additive and never override the originals.
+
+| Token | Hex | Tailwind name | Use |
+|---|---|---|---|
+| `chilli.600` | `#D02F2C` | `chilli-600` | Primary action buttons (`Button variant="chilli"`), active navigation pill, macro/calorie progress fills |
+| `chilli.700` | `#B4231C` | `chilli-700` | Red hover, red eyebrow text |
+| `chilli.500` | `#E5383B` | `chilli-500` | Decorative red dots and chart accents |
+| `chilli.50/100` | `#FDECEC` / `#FBD8D5` | `chilli-50` / `chilli-100` | Red tint surfaces for badges and pills |
+| `turmeric.300` | `#FFD166` | `turmeric-300` | Warm yellow decorative shapes and the sidebar leaf badge |
+| `turmeric.400` | `#F5B301` | `turmeric-400` | Yellow accents and highlights |
+| `turmeric.500` | `#E89A0C` | `turmeric-500` | Carbohydrate bars and chart accent colour |
+| `turmeric.600` | `#B45309` | `turmeric-600` | AA-contrast amber text on light surfaces |
+| `mango` | `#FFA94D` | `mango` | Soft orange decorative blobs and category colours |
+
+Usage rules for the refreshed app pages:
+
+- The deep forest-green sidebar (`bg-forest`) carries the brand; the active page shows the red `chilli-600` pill.
+- Red is reserved for the single most important action per view and active states; it is not a background colour.
+- Yellow/orange shapes are decorative only (behind page headers via `AppHeroHeader`), never behind body text.
+- Progress semantics: protein `chilli-600`, carbohydrates `turmeric-500`, fat `forest`; budget fills reuse the existing status logic (forest / warning / danger).
+- Charts use `#D02F2C`, `#173F2E`, `#E89A0C`, `#FFA94D`, `#A9BCA6`, `#FFE3C2` on grid `#DDE5DC`.
+- Mobile keeps the same identity: a compact bottom tab bar with a red active indicator replaces the desktop rail.
+- Food photography comes from `public/images/food/` (real Wikimedia Commons photographs, credited in `CREDITS.md`), matched to recipe names by the `FoodImage` component. It is representative of the dish type and never presented as the user's own cooking, and never AI-generated.
+- No gradients; not every card a different colour; contrast and readability stay first.
 
 ---
 

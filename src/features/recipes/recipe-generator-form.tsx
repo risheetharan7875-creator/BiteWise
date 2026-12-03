@@ -124,9 +124,12 @@ export function RecipeGeneratorForm({ onSubmit, isGenerating }: RecipeGeneratorF
   })
 
   return (
-    <Card>
+    <Card className="rounded-2xl">
       <CardHeader>
-        <CardTitle>What do you have and what do you want?</CardTitle>
+        <div className="flex items-center gap-2">
+          <span aria-hidden="true" className="h-5 w-1.5 rounded-full bg-turmeric-600" />
+          <CardTitle>What do you have and what do you want?</CardTitle>
+        </div>
         <p className="text-body-sm text-muted-foreground">
           Everything here is optional except your available ingredients. The
           more you tell us, the better the suggestion.
@@ -268,6 +271,7 @@ export function RecipeGeneratorForm({ onSubmit, isGenerating }: RecipeGeneratorF
 
           <Button
             type="submit"
+            variant="chilli"
             size="lg"
             disabled={isGenerating}
             className={cn('w-full gap-2 sm:w-auto')}

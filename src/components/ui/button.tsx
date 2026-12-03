@@ -10,6 +10,9 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: 'bg-primary-800 text-white hover:bg-primary-700',
+        // Bold red action for the internal app pages (2026-12 UI refresh).
+        // Additive: public pages keep using the green default variant.
+        chilli: 'rounded-full bg-chilli-600 text-white shadow-card hover:bg-chilli-700',
         secondary: 'bg-primary-100 text-primary-900 hover:bg-primary-50',
         outline: 'border border-border-soft bg-surface text-ink hover:bg-canvas',
         ghost: 'text-ink hover:bg-primary-50',

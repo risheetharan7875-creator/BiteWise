@@ -31,7 +31,8 @@ import {
   type StudentProfile,
 } from '@shared/student-mode'
 
-import { PageHeader } from '@/components/common/page-header'
+import { AppHeroHeader } from '@/components/common/app-hero-header'
+import { FoodImage } from '@/components/common/food-image'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -54,6 +55,7 @@ import {
 } from '@/services/meal-plan-api'
 import type { ExpenseDocument, MealPlanDocument } from '@/types/firestore'
 import type { RecipeRecord } from '@/types/recipe'
+import { cn } from '@/lib/utils'
 
 import { StudentProfileForm } from './student-profile-form'
 
@@ -246,6 +248,10 @@ export default function StudentModePage() {
   const weeklyBudget = studentWeeklyBudget(activeProfile)
   const planCost = computePlanCost(plan, recipes)
   const spentThisWeek = sumWeekExpenses(expenses, weekStart, weekEnd)
+  const spentShare =
+    weeklyBudget > 0
+      ? Math.min(100, (spentThisWeek / weeklyBudget) * 100)
+      : 0
 
   const saveProfile = async (next: StudentProfile) => {
     setSaving(true)
@@ -271,7 +277,7 @@ export default function StudentModePage() {
     setNotice(null)
     setPlanWarnings([])
     try {
-      // The profile maps onto the SAME request the shared mapper builds —
+      // The profile maps onto the SAME request the shared mapper builds:
       // budget, equipment, cuisine, registry AND free-text allergies all
       // travel through one pipeline.
       const input: MealPlanGenerationInput = buildStudentMealPlanRequest(
@@ -318,11 +324,12 @@ export default function StudentModePage() {
   if (loading) {
     return (
       <section>
-        <PageHeader
+        <AppHeroHeader
+          eyebrow="Student survival mode"
           title="Student survival mode"
           description="Affordable, beginner-friendly meals that fit your equipment, budget and time."
         />
-        <Card>
+        <Card className="rounded-2xl">
           <CardContent className="flex items-center gap-3 py-10 text-body-sm text-muted-foreground">
             <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />
             Loading your student profile…
@@ -334,7 +341,8 @@ export default function StudentModePage() {
 
   return (
     <section className="space-y-6">
-      <PageHeader
+      <AppHeroHeader
+        eyebrow="Student survival mode"
         title="Student survival mode"
         description="Affordable, beginner-friendly meals that fit your equipment, budget and time. Costs are BiteWise catalogue estimates in MYR. Never live supermarket prices."
       />
@@ -342,7 +350,7 @@ export default function StudentModePage() {
       {error ? (
         <div
           role="alert"
-          className="rounded-lg border border-danger/30 bg-danger-bg p-4 text-body-sm text-danger"
+          className="rounded-xl border border-danger/30 bg-danger-bg p-4 text-body-sm text-danger"
         >
           {error}
         </div>
@@ -350,7 +358,7 @@ export default function StudentModePage() {
       {notice ? (
         <div
           role="status"
-          className="rounded-lg border border-success/30 bg-success-bg p-4 text-body-sm text-success"
+          className="rounded-xl border border-success/30 bg-success-bg p-4 text-body-sm text-success"
         >
           {notice}{' '}
           <Link
@@ -362,7 +370,7 @@ export default function StudentModePage() {
         </div>
       ) : null}
       {planWarnings.length > 0 ? (
-        <Card>
+        <Card className="rounded-2xl">
           <CardHeader>
             <CardTitle className="text-label">Plan warnings</CardTitle>
           </CardHeader>
@@ -382,12 +390,12 @@ export default function StudentModePage() {
         isSaving={saving}
       />
 
-      <Card>
+      <Card className="rounded-2xl">
         <CardHeader className="gap-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <CardTitle className="flex items-center gap-2">
-                <Sparkles className="size-5 text-primary-600" aria-hidden="true" />
+                <Sparkles className="size-5 text-chilli-600" aria-hidden="true" />
                 Your student week
               </CardTitle>
               <p className="mt-1 text-body-sm text-muted-foreground">
@@ -398,6 +406,7 @@ export default function StudentModePage() {
             </div>
             <Button
               type="button"
+              variant="chilli"
               onClick={() => void generateStudentWeek()}
               disabled={generating}
             >
@@ -412,9 +421,9 @@ export default function StudentModePage() {
         </CardHeader>
         <CardContent>
           <dl className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-md border border-border-soft bg-canvas p-4">
+            <div className="rounded-xl border border-border-soft bg-canvas p-4">
               <dt className="flex items-center gap-2 text-label text-ink">
-                <Coins className="size-4 text-primary-600" aria-hidden="true" />
+                <Coins className="size-4 text-chilli-600" aria-hidden="true" />
                 Weekly budget
               </dt>
               <dd className="mt-1 text-h2 font-bold text-ink">
@@ -426,15 +435,31 @@ export default function StudentModePage() {
                   : 'Student preset estimate'}
               </p>
             </div>
-            <div className="rounded-md border border-border-soft bg-canvas p-4">
+            <div
+              className={cn(
+                'rounded-xl border p-4',
+                plan && planCost > weeklyBudget
+                  ? 'border-warning/40 bg-warning-bg'
+                  : 'border-border-soft bg-canvas',
+              )}
+            >
               <dt className="flex items-center gap-2 text-label text-ink">
-                <Utensils className="size-4 text-primary-600" aria-hidden="true" />
+                <Utensils className="size-4 text-chilli-600" aria-hidden="true" />
                 Plan estimate this week
               </dt>
               <dd className="mt-1 text-h2 font-bold text-ink">
                 {plan ? formatMyr(planCost) : 'No plan yet'}
               </dd>
-              <p className="mt-1 text-caption text-muted-foreground">
+              <p
+                className={cn(
+                  'mt-1 text-caption',
+                  plan
+                    ? planCost <= weeklyBudget
+                      ? 'text-success'
+                      : 'text-warning'
+                    : 'text-muted-foreground',
+                )}
+              >
                 {plan
                   ? planCost <= weeklyBudget
                     ? 'Within your weekly budget (estimate)'
@@ -442,9 +467,9 @@ export default function StudentModePage() {
                   : 'No plan saved for this week yet'}
               </p>
             </div>
-            <div className="rounded-md border border-border-soft bg-canvas p-4">
+            <div className="rounded-xl border border-border-soft bg-canvas p-4">
               <dt className="flex items-center gap-2 text-label text-ink">
-                <Timer className="size-4 text-primary-600" aria-hidden="true" />
+                <Timer className="size-4 text-chilli-600" aria-hidden="true" />
                 Recorded spending this week
               </dt>
               <dd className="mt-1 text-h2 font-bold text-ink">
@@ -455,17 +480,33 @@ export default function StudentModePage() {
                   Math.max(0, weeklyBudget - spentThisWeek),
                 )} left (estimate)`}
               </p>
+              {weeklyBudget > 0 ? (
+                <div
+                  aria-hidden="true"
+                  className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-primary-100"
+                >
+                  <div
+                    className={cn(
+                      'h-full rounded-full',
+                      spentThisWeek > weeklyBudget
+                        ? 'bg-danger'
+                        : 'bg-turmeric-500',
+                    )}
+                    style={{ width: `${spentShare}%` }}
+                  />
+                </div>
+              ) : null}
             </div>
           </dl>
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="rounded-2xl">
         <CardHeader className="gap-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <CardTitle className="flex items-center gap-2">
-                <ChefHat className="size-5 text-primary-600" aria-hidden="true" />
+                <ChefHat className="size-5 text-chilli-600" aria-hidden="true" />
                 Suggested for you
               </CardTitle>
               <p className="mt-1 text-body-sm text-muted-foreground">
@@ -478,7 +519,7 @@ export default function StudentModePage() {
             </div>
             <Button
               type="button"
-              variant="outline"
+              variant="chilli"
               onClick={() => setSuggestionSeed((value) => value + 1)}
               disabled={suggestions.length === 0}
             >
@@ -489,59 +530,65 @@ export default function StudentModePage() {
         </CardHeader>
         <CardContent>
           {suggestions.length === 0 ? (
-            <p className="text-body-sm text-muted-foreground">
+            <p className="rounded-xl border border-dashed border-border-strong bg-canvas p-6 text-body-sm text-muted-foreground">
               No recipes match your profile yet. Try adding equipment,
               increasing your time limit or picking another cuisine.
             </p>
           ) : (
-            <ul className="space-y-3">
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {suggestions.map((suggestion) => (
                 <li
                   key={suggestion.key}
-                  className="rounded-md border border-border-soft bg-canvas p-4"
+                  className="flex flex-col overflow-hidden rounded-xl border border-border-soft bg-canvas transition-shadow hover:shadow-card"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1">
-                      <h3 className="text-label font-semibold text-ink">
+                  <FoodImage
+                    recipeName={suggestion.title}
+                    alt={suggestion.title}
+                    className="h-28 w-full object-cover sm:h-32"
+                  />
+                  <div className="flex flex-1 flex-col gap-2.5 p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <h3 className="min-w-0 text-label font-semibold text-ink">
                         {suggestion.title}
                       </h3>
-                      <p className="mt-1 text-body-sm text-muted-foreground">
-                        {suggestion.description}
-                      </p>
+                      {suggestion.recipeId === null ? (
+                        <Badge variant="secondary">BiteWise library</Badge>
+                      ) : null}
                     </div>
-                    <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
-                      <Badge variant="secondary">
-                        {suggestion.costPerServing !== null
-                          ? `${formatMyr(suggestion.costPerServing)} / serving`
-                          : 'Unpriced'}
-                      </Badge>
+                    <span className="w-fit rounded-full bg-turmeric-100 px-3 py-1 text-caption font-semibold text-turmeric-600">
+                      {suggestion.costPerServing !== null
+                        ? `${formatMyr(suggestion.costPerServing)} / serving`
+                        : 'Unpriced'}
+                    </span>
+                    <p className="text-body-sm text-muted-foreground">
+                      {suggestion.description}
+                    </p>
+                    <div className="mt-auto flex flex-wrap items-center gap-1.5">
                       <Badge variant="outline">
                         {suggestion.totalMinutes} min ·{' '}
                         {suggestion.servings} servings
                       </Badge>
+                      {suggestion.reasons
+                        .slice(2)
+                        .filter((reason) => reason !== 'beginner-friendly')
+                        .map((reason) => (
+                          <Badge key={reason} variant="success">
+                            {reason}
+                          </Badge>
+                        ))}
+                      {suggestion.reasons.includes('beginner-friendly') ? (
+                        <Badge variant="success">beginner-friendly</Badge>
+                      ) : null}
                     </div>
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    {suggestion.reasons
-                      .slice(2)
-                      .filter((reason) => reason !== 'beginner-friendly')
-                      .map((reason) => (
-                        <Badge key={reason} variant="success">
-                          {reason}
-                        </Badge>
-                      ))}
-                    {suggestion.reasons.includes('beginner-friendly') ? (
-                      <Badge variant="success">beginner-friendly</Badge>
+                    {suggestion.recipeId ? (
+                      <Link
+                        to={`${ROUTES.cookIndex}/${suggestion.recipeId}`}
+                        className="inline-flex text-body-sm font-medium text-primary-600 hover:underline"
+                      >
+                        Cook this recipe
+                      </Link>
                     ) : null}
                   </div>
-                  {suggestion.recipeId ? (
-                    <Link
-                      to={`${ROUTES.cookIndex}/${suggestion.recipeId}`}
-                      className="mt-3 inline-flex text-body-sm font-medium text-primary-600 hover:underline"
-                    >
-                      Cook this recipe
-                    </Link>
-                  ) : null}
                 </li>
               ))}
             </ul>

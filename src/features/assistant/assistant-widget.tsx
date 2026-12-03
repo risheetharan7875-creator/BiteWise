@@ -41,7 +41,8 @@ export function AssistantWidget() {
         aria-label="Ask BiteWise"
         aria-expanded={open}
         className={cn(
-          'fixed bottom-4 right-4 z-40 flex h-12 items-center gap-2 rounded-full border border-primary-700 bg-primary-800 pl-4 pr-5 text-label text-white shadow-dialog transition-colors hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+          // Sits above the mobile bottom tab bar; returns to the corner on lg.
+          'fixed bottom-20 right-4 z-40 flex h-12 items-center gap-2 rounded-full border border-primary-700 bg-primary-800 pl-4 pr-5 text-label text-white shadow-dialog transition-colors hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 lg:bottom-4',
           open && 'invisible',
         )}
       >
