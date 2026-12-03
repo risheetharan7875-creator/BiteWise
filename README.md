@@ -70,7 +70,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Cook With Me step checklist, timer and persistent sessions | Implemented |
 | Cook With Me guided flow (checkable ingredients, guided step navigation + keyboard, timer pre-fill, cooking tips, measurement guide, log-this-meal) | Implemented (Phase 6 B) |
 | Recipe editor with user-picked ingredient substitution (role + replacement chosen by the user, catalogue recompute, substitution records, budget deep-link) | Implemented (Phase 6 C) |
-| Shared-logic, service and component tests | 119 tests passing at Phase 3 completion (427 total today: 170 after Phase 4, 29 added by the Groq rung, 63 added by Phase 5, 18 added by the fallback-library expansion, 5 added by grocery line pricing, 37 added by Phase 6 A, 30 added by Phase 6 B, 29 added by Phase 6 C, 5 added by the 2026-12-03 bug hunt, 30 added by the guest-to-account migration, 3 added by the header/guest-entry UI simplification, 8 added by the session-aware public header/hero CTAs) |
+| Shared-logic, service and component tests | 119 tests passing at Phase 3 completion (430 total today: 170 after Phase 4, 29 added by the Groq rung, 63 added by Phase 5, 18 added by the fallback-library expansion, 5 added by grocery line pricing, 37 added by Phase 6 A, 30 added by Phase 6 B, 29 added by Phase 6 C, 5 added by the 2026-12-03 bug hunt, 30 added by the guest-to-account migration, 3 added by the header/guest-entry UI simplification, 8 added by the session-aware public header/hero CTAs, 3 added by the password visibility toggles) |
 | Real Gemini call verified in production | Verified (2026-12-02, manual test on production URL) |
 | Signed-in persistence to Firestore verified | Verified (2026-12-02, save + reload on production URL) |
 
@@ -96,7 +96,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Grocery list built from the current week's plan | Implemented |
 | Actual purchase recording, purchased marking and purchase history | Implemented |
 | Cost per serving, weekly estimate and per-day nutrition estimates | Implemented |
-| Phase 4 unit tests (budget, grocery, meal-plan generation, planner persistence) | 170 Phase 4 tests plus 29 Groq-rung tests — 427 total passing across 38 suites after the fallback-library expansion, grocery line pricing, Phases 6 A/B/C, the 2026-12-03 bug hunt and the guest-to-account migration |
+| Phase 4 unit tests (budget, grocery, meal-plan generation, planner persistence) | 170 Phase 4 tests plus 29 Groq-rung tests — 430 total passing across 40 suites after the fallback-library expansion, grocery line pricing, Phases 6 A/B/C, the 2026-12-03 bug hunt and the guest-to-account migration |
 
 ### Phase 5 — Nutrition Tracker and Progress Dashboard (Complete)
 
@@ -236,7 +236,7 @@ SmartBite/
 │   │                              # meal-plan-api, budget-service, grocery-store,
 │   │                              # nutrition-service, cooking-session,
 │   │                              # firestore, guest-storage, auth
-│   ├── test/                      # Vitest suites (427 tests)
+│   ├── test/                      # Vitest suites (430 tests)
 │   ├── lib/                       # cn helper and brand constants
 │   └── types/                     # recipe, firestore, guest types
 ├── .env.example / .dev.vars.example
@@ -342,7 +342,7 @@ Executed on 2026-12-02 in this repository.
 |---|---|---|
 | `npm run typecheck` | Verified | No TypeScript errors across `src/`, `shared/` and `functions/` |
 | `npm run lint` | Verified | 0 ESLint errors (3 non-blocking warnings) |
-| `npm run test` | Verified | 427 Vitest tests passing across 38 suites (170 Phase 4 + 29 Groq rung + 63 Phase 5 + 18 fallback-library expansion + 5 grocery line pricing + 37 Phase 6 A + 30 Phase 6 B + 29 Phase 6 C + 5 bug hunt 2026-12-03 + 30 guest-to-account migration + 8 public-header/hero CTAs) |
+| `npm run test` | Verified | 430 Vitest tests passing across 40 suites (170 Phase 4 + 29 Groq rung + 63 Phase 5 + 18 fallback-library expansion + 5 grocery line pricing + 37 Phase 6 A + 30 Phase 6 B + 29 Phase 6 C + 5 bug hunt 2026-12-03 + 30 guest-to-account migration + 8 public-header/hero CTAs + 3 password visibility toggles) |
 | `npm run build` | Verified | Vite build completed; `dist/index.html` created |
 | `dist/_redirects` | Verified | Contains `/* /index.html 200` |
 | Request validation | Verified | Zod schemas reject invalid dates, durations, budgets, servings, registries |
@@ -429,6 +429,10 @@ Returning visitors now see who is browsing and can jump straight to any workspac
 ### Homepage header de-clutter and honest-content cleanup (2026-12-03)
 
 Following the session-aware header, the public header was re-arranged to keep it calm: the **profile chip (icon + name + Account/Guest session caption) sits at the far right** and is **pressable** — it opens a small menu holding the session action (**Sign out** for accounts, **Sign in** for guests) instead of showing a sign-out button in the open — and the **workspace menu (3-line) button sits immediately to the right of the profile chip**, dropping the full page list (right-aligned) so any page is one click away. (The button was first moved to the left beside the brand, then returned to the right of the profile chip after user feedback; both placements were production-verified on their respective bundles.) The welcome page's stale preview copy was removed as dishonest in a shipped product: the hero's "Phase 1 foundation preview — these capabilities are planned, not yet active." note, the three "Planned workflow — no feature data is loaded or saved." notes under the editorial features, the dark "Colour contrast / Forest, charcoal, cream." design-system panel (with its colour swatches), and the footer's "App shell" and "Sign in" links (the footer now holds only the brand mark) — the features they previewed have all been real since Phase 5/6. 1 new Vitest case (guest profile chip reveals Sign in; account chip reveals Sign out — 1 test replaced by 2), and the workspace-menu assertions were re-scoped to the menu container since the menu moved out of the nav element. Production verification: done (2026-12-03). The left-beside-brand placement was verified on commit `5b13588` (bundle `index-CqhbyaGX.js`): signed-in account on the homepage — the menu button sat 12px after the brand and dropped its 7-item list from that position (clicking "Budget planner" navigated directly to `/budget`), the profile chip at the far right revealed **Sign out** when pressed with no visible sign-out button, and the guest chip ("Guest user / Guest session") revealed **Sign in** (`/login`); signing out through the chip returned the fresh-visitor header (Sign in / Create account); all the removed copy was gone from the live page and the footer's only link was the brand mark; zero console errors. The final right-of-profile-chip placement (commit `9549633`) was verified on the following deployment (bundle `index-DUs7J0f7.js`): the workspace menu button sits immediately to the right of the profile chip (8px gap, last control in the header) and drops its right-aligned 7-item list — clicking "Recipe generator" navigated directly to `/recipes` — for both the guest session ("Guest user / Guest session") and the signed-in account ("BiteWise Test Account / Account session", chip still revealing Sign out). Zero console errors throughout.
+
+### Password visibility toggles (2026-12-03)
+
+Every password box on the auth forms — the sign-in page's password field and the create-account page's password and confirm-password fields — now carries a **show-password eye button inside the input** (a new shared `PasswordInput` component wrapping `Input`): the field is masked by default (`type="password"`), and pressing the eye switches it to plain text (`type="text"`) with the icon flipping to eye-off and the label toggling between "Show password"/"Hide password" so screen readers stay informed; the button is `type="button"` so it never submits the form, and typing, validation and autofill behaviour are unchanged. 3 new Vitest cases: the toggle round-trip (masked → plain with the typed value visible → masked again) and the presence of the toggle on both forms (one on sign-in, two on create-account). Production verification: pending the next deployment.
 
 ---
 

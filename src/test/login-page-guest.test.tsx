@@ -52,4 +52,12 @@ describe('LoginPage Continue as guest', () => {
     // No detour to the welcome page.
     expect(screen.queryByTestId('welcome-reached')).not.toBeInTheDocument()
   })
+
+  it('offers a show-password toggle inside the password box', () => {
+    renderLogin()
+
+    expect(
+      screen.getByRole('button', { name: 'Show password' }),
+    ).toBeInTheDocument()
+  })
 })
