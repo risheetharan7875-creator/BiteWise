@@ -1193,6 +1193,6 @@ Guest storage: the optional `studentProfile` field of `bitewise_guest_v1` (schem
 Notes:
 
 - The profile is a LENS over existing data, never a second budget document: the weekly amount seeds the existing meal-plan generation request, and the budget overview reads the existing plan/expense documents.
-- `equipment` restricts suggestions deterministically. Every library recipe carries an explicit trusted equipment tag (2026-12; 13 dedicated appliance recipes — two per non-stove appliance including the oven — plus tags across the whole 132-recipe library, `[]` meaning no-cook); saved AI recipes carry self-declared registry-validated tags and a missing tag resolves to the stove baseline.
+- `equipment` restricts suggestions deterministically. Every library recipe carries an explicit trusted equipment tag (2026-12; 60 dedicated single-appliance recipes — at least ten per non-stove appliance including the oven — plus tags across the whole 501-recipe library, `[]` meaning no-cook); saved AI recipes carry self-declared registry-validated tags and a missing tag resolves to the stove baseline.
 - Reads sanitise every field (`isEquipmentId`, allergen allowlist, numeric guards) so a corrupted or older payload can never produce invalid filters.
 

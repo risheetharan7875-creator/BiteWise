@@ -5,12 +5,14 @@
  * Every ingredient references the trusted catalogue by canonical name,
  * so allergens, nutrition and cost are derived from reference data.
  *
- * The library holds 132 hand-authored recipes: 12 originals in this file,
- * 107 cuisine additions and 13 equipment-specific student recipes in
- * `shared/fallback-library/`. Every recipe declares its equipment tags
- * explicitly (2026-12): `[]` means a genuinely no-cook recipe, and a
- * missing tag on an AI-generated recipe resolves to the stove baseline.
- * Cuisine, diet and allergen coverage is enforced by
+ * The library holds 501 hand-authored recipes: 12 originals in this file,
+ * 107 cuisine additions, 13 equipment-specific student recipes and 369
+ * thematic additions (everyday rice, noodles, skillet proteins, vegetarian
+ * mains, eggs, soups, fish, chicken, beef, street food, salads, desserts,
+ * pantry staples) in `shared/fallback-library/`. Every recipe declares its
+ * equipment tags explicitly (2026-12): `[]` means a genuinely no-cook
+ * recipe, and a missing tag on an AI-generated recipe resolves to the
+ * stove baseline. Cuisine, diet and allergen coverage is enforced by
  * `src/test/shared-fallback-recipes.test.ts`.
  */
 
@@ -29,6 +31,21 @@ import { MALAYSIAN_FALLBACK_RECIPES } from './fallback-library/malaysian'
 import { MEXICAN_FALLBACK_RECIPES } from './fallback-library/mexican'
 import { MIDDLE_EASTERN_FALLBACK_RECIPES } from './fallback-library/middle-eastern'
 import { STUDENT_EQUIPMENT_RECIPES } from './fallback-library/student-equipment'
+import { STUDENT_EQUIPMENT_EXTRA_RECIPES } from './fallback-library/student-equipment-extra'
+import { STUDENT_EQUIPMENT_EXTRA_RECIPES_2 } from './fallback-library/student-equipment-extra-2'
+import { EVERYDAY_RICE_RECIPES } from './fallback-library/everyday-rice'
+import { NOODLE_MEAL_RECIPES } from './fallback-library/noodle-meals'
+import { SKILLET_PROTEIN_RECIPES } from './fallback-library/skillet-proteins'
+import { VEGETARIAN_MAIN_RECIPES } from './fallback-library/vegetarian-mains'
+import { EGG_BREAKFAST_RECIPES } from './fallback-library/eggs-and-breakfast'
+import { SOUP_ONE_POT_RECIPES } from './fallback-library/soups-and-one-pot'
+import { FISH_SEAFOOD_MAIN_RECIPES } from './fallback-library/fish-and-seafood'
+import { CHICKEN_MAIN_RECIPES } from './fallback-library/chicken-mains'
+import { BEEF_MAIN_RECIPES } from './fallback-library/beef-mains'
+import { STREET_FOOD_SNACK_RECIPES } from './fallback-library/street-food-snacks'
+import { SALAD_BOWL_RECIPES } from './fallback-library/salads-and-bowls'
+import { DESSERT_SWEET_RECIPES } from './fallback-library/desserts-and-sweets'
+import { PANTRY_STAPLE_RECIPES } from './fallback-library/pantry-staples'
 import { THAI_FALLBACK_RECIPES } from './fallback-library/thai'
 import { WESTERN_FALLBACK_RECIPES } from './fallback-library/western'
 
@@ -429,6 +446,21 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
   ...MIDDLE_EASTERN_FALLBACK_RECIPES,
   ...AFRICAN_FALLBACK_RECIPES,
   ...STUDENT_EQUIPMENT_RECIPES,
+  ...STUDENT_EQUIPMENT_EXTRA_RECIPES,
+  ...STUDENT_EQUIPMENT_EXTRA_RECIPES_2,
+  ...EVERYDAY_RICE_RECIPES,
+  ...NOODLE_MEAL_RECIPES,
+  ...SKILLET_PROTEIN_RECIPES,
+  ...VEGETARIAN_MAIN_RECIPES,
+  ...EGG_BREAKFAST_RECIPES,
+  ...SOUP_ONE_POT_RECIPES,
+  ...FISH_SEAFOOD_MAIN_RECIPES,
+  ...CHICKEN_MAIN_RECIPES,
+  ...BEEF_MAIN_RECIPES,
+  ...STREET_FOOD_SNACK_RECIPES,
+  ...SALAD_BOWL_RECIPES,
+  ...DESSERT_SWEET_RECIPES,
+  ...PANTRY_STAPLE_RECIPES,
 ]
 
 /**

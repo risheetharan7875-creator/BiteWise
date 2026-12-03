@@ -5,6 +5,7 @@ import {
   Pencil,
   RefreshCw,
   Repeat,
+  Search,
   ShoppingBasket,
   Trash2,
   Wallet,
@@ -82,6 +83,18 @@ export default function BudgetPage() {
   const [alternativesKey, setAlternativesKey] = useState<string | null>(null)
   /** Recipe titles for the "Replace in recipe" deep links on unknown rows. */
   const [recipeTitles, setRecipeTitles] = useState<Record<string, string>>({})
+  /** Quick search over the grocery list rows (user request 2026-12-03). */
+  const [grocerySearch, setGrocerySearch] = useState('')
+
+  // Grocery rows filtered by the search box (name match, case-insensitive).
+  // The unfiltered list stays the source of truth for totals and purchases.
+  const visibleGroceryLines = useMemo(() => {
+    const query = grocerySearch.trim().toLowerCase()
+    if (!grocery || !query) {
+      return grocery?.lines ?? []
+    }
+    return grocery.lines.filter((line) => line.name.toLowerCase().includes(query))
+  }, [grocery, grocerySearch])
 
   const refresh = useCallback(async () => {
     setLoading(true)
@@ -511,6 +524,27 @@ export default function BudgetPage() {
                   {warning}
                 </p>
               ))}
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div className="relative sm:max-w-xs sm:flex-1">
+                  <Search
+                    className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <Input
+                    type="search"
+                    value={grocerySearch}
+                    onChange={(event) => setGrocerySearch(event.target.value)}
+                    placeholder="Search the grocery list"
+                    aria-label="Search the grocery list"
+                    className="pl-9"
+                  />
+                </div>
+                {grocerySearch.trim() ? (
+                  <p className="text-caption text-muted-foreground" aria-live="polite">
+                    {visibleGroceryLines.length} of {grocery.lines.length} items match
+                  </p>
+                ) : null}
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[720px] border-collapse text-left text-body-sm">
                   <thead>
@@ -523,7 +557,14 @@ export default function BudgetPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {grocery.lines.map((line) => {
+                    {visibleGroceryLines.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="py-6 text-center text-muted-foreground">
+                          No grocery item matches "{grocerySearch.trim()}". Try a shorter word.
+                        </td>
+                      </tr>
+                    ) : null}
+                    {visibleGroceryLines.map((line) => {
                       const purchased = purchasedKeys.has(line.key)
                       const isEditing = editingPriceKey === line.key
                       const isEditingLinePrice = editingLinePriceKey === line.key

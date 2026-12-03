@@ -65,9 +65,9 @@ function ingredientsCarryingAllergen(
 }
 
 describe('fallback recipe library consistency', () => {
-  it('is a 132-recipe library (12 originals + 107 cuisine additions + 13 student equipment recipes)', () => {
-    expect(FALLBACK_RECIPES.length).toBeGreaterThanOrEqual(120)
-    expect(FALLBACK_RECIPES.length).toBeLessThanOrEqual(140)
+  it('is a 501-recipe library (2026-12 expansion to 500 recipes)', () => {
+    expect(FALLBACK_RECIPES.length).toBeGreaterThanOrEqual(500)
+    expect(FALLBACK_RECIPES.length).toBeLessThanOrEqual(520)
   })
 
   it('has unique recipe ids', () => {
@@ -236,9 +236,11 @@ describe('fallback library — equipment and one-pot tags (Phase 6)', () => {
     }
   })
 
-  it('offers at least one recipe cookable with each appliance alone', () => {
-    // Every appliance except the stove needs a recipe tagged with ONLY that
-    // appliance, so a student owning just it still gets real suggestions.
+  it('offers at least ten recipes cookable with each appliance alone', () => {
+    // Every appliance except the stove needs recipes tagged with ONLY that
+    // appliance, so a student owning just it still gets a real choice of
+    // suggestions, not a single lonely recipe (2026-12 student-survival
+    // requirement: at least ten per equipment choice).
     for (const appliance of EQUIPMENT_IDS) {
       if (appliance === 'stove') {
         continue
@@ -249,7 +251,7 @@ describe('fallback library — equipment and one-pot tags (Phase 6)', () => {
           recipe.equipment.length === 1 &&
           recipe.equipment[0] === appliance,
       ).length
-      expect(count, `appliance ${appliance}`).toBeGreaterThanOrEqual(2)
+      expect(count, `appliance ${appliance}`).toBeGreaterThanOrEqual(10)
     }
   })
 

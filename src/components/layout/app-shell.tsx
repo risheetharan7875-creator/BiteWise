@@ -60,7 +60,13 @@ export function AppShell() {
       ) : null}
 
       <div className="mx-auto flex w-full max-w-[1400px]">
-        <AppSidebar className="hidden lg:flex" />
+        {/*
+          The desktop sidebar is sticky (not stretched to the content height):
+          it pins to just under the sticky header and keeps its own scroll, so
+          a user who scrolled a long page (e.g. the recipe generator with many
+          saved recipes) can switch pages without scrolling back to the top.
+        */}
+        <AppSidebar className="hidden lg:sticky lg:top-16 lg:flex lg:h-[calc(100dvh-4rem)] lg:self-start lg:overflow-y-auto" />
         <main id="main-content" className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <GuestMigrationResult />
           <Outlet />

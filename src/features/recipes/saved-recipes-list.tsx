@@ -1,9 +1,10 @@
-import { ChefHat, ChevronDown, ChevronUp, Pencil, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { ChefHat, ChevronDown, ChevronUp, Pencil, Search, Trash2 } from 'lucide-react'
+import { useMemo, useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import type { RecipeRecord } from '@/types/recipe'
 
 interface SavedRecipesListProps {
@@ -14,7 +15,7 @@ interface SavedRecipesListProps {
   removeError?: string | null
 }
 
-/** Saved recipes with expandable details, remove, edit and cook actions. */
+/** Saved recipes listed alphabetically, with a quick title/ingredient search. */
 export function SavedRecipesList({
   recipes,
   onRemove,
@@ -23,6 +24,30 @@ export function SavedRecipesList({
   removeError,
 }: SavedRecipesListProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
+
+  // Always alphabetical by recipe name (user request 2026-12-03), so the
+  // list stays predictable no matter what order recipes were saved in.
+  const sortedRecipes = useMemo(
+    () => [...recipes].sort((a, b) => a.title.localeCompare(b.title)),
+    [recipes],
+  )
+
+  // Search matches the title or any ingredient name, case-insensitive, so a
+  // user with many saved recipes can find one without scrolling the list.
+  const visibleRecipes = useMemo(() => {
+    const query = search.trim().toLowerCase()
+    if (!query) {
+      return sortedRecipes
+    }
+    return sortedRecipes.filter(
+      (recipe) =>
+        recipe.title.toLowerCase().includes(query) ||
+        recipe.ingredients.some((ingredient) =>
+          ingredient.name.toLowerCase().includes(query),
+        ),
+    )
+  }, [sortedRecipes, search])
 
   if (recipes.length === 0) {
     return (
@@ -46,7 +71,37 @@ export function SavedRecipesList({
         </p>
       ) : null}
 
-      {recipes.map((recipe) => {
+      <div className="relative">
+        <Search
+          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+          aria-hidden="true"
+        />
+        <Input
+          type="search"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Search saved recipes by name or ingredient"
+          aria-label="Search saved recipes"
+          className="pl-9"
+        />
+      </div>
+      <p className="text-caption text-muted-foreground" aria-live="polite">
+        {search.trim()
+          ? `${visibleRecipes.length} of ${recipes.length} saved recipes match`
+          : `${recipes.length} saved recipes, alphabetical by name`}
+      </p>
+
+      {visibleRecipes.length === 0 ? (
+        <Card>
+          <CardContent className="py-6 text-center">
+            <p className="text-body-sm text-muted-foreground">
+              No saved recipe matches "{search.trim()}". Try a shorter word or
+              an ingredient name.
+            </p>
+          </CardContent>
+        </Card>
+      ) : (
+        visibleRecipes.map((recipe) => {
         const isExpanded = expandedId === recipe.id
         return (
           <Card key={recipe.id}>
@@ -114,7 +169,8 @@ export function SavedRecipesList({
             </CardContent>
           </Card>
         )
-      })}
+        })
+      )}
     </div>
   )
 }

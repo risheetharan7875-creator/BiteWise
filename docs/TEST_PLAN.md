@@ -1,6 +1,6 @@
 # BiteWise Test Plan
 
-Status: **Written**. Testing is **Implemented** for the automated suite. As of 2026-12-03, `npm run test` executes 481 Vitest tests across 44 suites and all pass; `npm run typecheck`, `npm run lint` and `npm run build` also pass. Browser E2E and Firebase emulator tests remain planned.  
+Status: **Written**. Testing is **Implemented** for the automated suite. As of 2026-12-03, `npm run test` executes 489 Vitest tests across 47 suites and all pass; `npm run typecheck`, `npm run lint` and `npm run build` also pass. Browser E2E and Firebase emulator tests remain planned.  
 Last reviewed: 2026-12-03  
 Source of truth: [PRD.md](./PRD.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [API_SPEC.md](./API_SPEC.md), [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md), [SECURITY_CHECKLIST.md](./SECURITY_CHECKLIST.md) and [AI_AGENT_RULES.md](./AI_AGENT_RULES.md).
 
@@ -44,8 +44,8 @@ Every case below remains a requirement or test specification. Words such as “e
 | Equipment rules | Untagged (AI) recipes default to stove, empty tag list means no-cook, `isRecipeCookableWith` requires every item owned, `isEquipmentId` storage guard (incl. `oven`, rejecting `blender`), human labels for all seven appliances |
 | Time and friendliness | Prep+cook totals, max-time filter, beginner-friendly (≤7 steps and ≤30 min), batch-friendly (≥4 servings) |
 | Ranking | Hard filters (equipment, time, allergens, cuisine label, free-text custom allergies), cost-dominant ordering, one-pot and batch boosts, experience-scaled step weight, title tie-break, reason strings |
-| Catalogue pricing | `studentCostPerServing` prices catalogue-only recipes, returns null for unknown ingredients (never artificially cheap) and non-positive servings, prices all 132 fallback recipes |
-| Fallback library | Explicit equipment tag on every recipe (2026-12 completeness), equipment tags validated against the registry, at least two single-appliance recipes for every non-stove appliance (incl. oven), 15+ one-pot tags, 132-recipe composition (12 originals + 107 cuisine + 13 equipment), African cuisine served for the `african` request |
+| Catalogue pricing | `studentCostPerServing` prices catalogue-only recipes, returns null for unknown ingredients (never artificially cheap) and non-positive servings, prices all 501 fallback recipes |
+| Fallback library | Explicit equipment tag on every recipe (2026-12 completeness), equipment tags validated against the registry, at least ten single-appliance recipes for every non-stove appliance (incl. oven; 2026-12-03 library expansion), 15+ one-pot tags, 501-recipe composition (12 originals + 107 cuisine + 13 equipment student + 369 thematic), African cuisine served for the `african` request |
 | Equipment-aware selection | `selectFallbackRecipe` never proposes recipes needing unselected equipment across 40 seeds, rice-cooker-only students get rice-cooker recipes (no-cook `[]` recipes legitimately pass any filter), untagged (stove-default) recipes excluded for stove-less users, allergen + vegetarian + equipment + custom-allergy name filters compose |
 | Meal-plan generation | Fallback plans only contain equipment-compatible recipes, AI plans carry the honest "cannot verify AI cooking methods" warning, stove-only and no-equipment requests carry no equipment warning |
 | AI equipment tags (2026-12) | Model-declared registry equipment travels onto the generated recipe, unstated declarations default to `["stove"]`, invented appliances collapse to the stove default |
@@ -87,7 +87,7 @@ Deterministic coverage in `src/test/shared-recipe-substitution.test.ts`, `src/te
 | Meal-plan generation | AI plans with a name-matching ingredient fall back to the library (all served recipes clean); the custom-allergy limits warning appears on the AI success path |
 | Student ranking | Free-text custom allergies hard-filter suggestions; the cuisine preference hard-filters by label match ("West African" matches `african`; untagged recipes excluded for a specific cuisine, kept for `any`); `matchesStudentCuisine` unit coverage |
 | Student profile expansion | Defaults (`any` cuisine, empty custom lists), `isCuisineId` and `isCleanCustomEntry` storage guards, `buildStudentMealPlanRequest` carries cuisine/customAllergies/customEquipment and defaults them for old profiles |
-| Fallback library | 132-recipe composition (12 originals + 107 cuisine + 13 equipment); African recipes served for `african` requests; custom-allergy name filtering composes with the existing hard filters |
+| Fallback library | 501-recipe composition (12 originals + 107 cuisine + 13 equipment student + 369 thematic); African recipes served for `african` requests; custom-allergy name filtering composes with the existing hard filters |
 
 ### Automated 2026-12-03 UI cleanup coverage
 
@@ -99,6 +99,15 @@ Deterministic coverage in `src/test/shared-recipe-substitution.test.ts`, `src/te
 | Class merging (`cn`) | The custom font-size utilities (`text-body-sm`, `text-caption`, …) are registered as font sizes so they never strip a variant text colour (`text-white` survives on small primary buttons); explicit colour overrides still win; real colour conflicts still dedupe |
 | Natural copy (2026-12-03) | No em-dash anywhere in the fallback library titles/descriptions/steps, the student preset labels, the cooking tips or the copy source files of `src/features`, `src/components` and the shared copy modules |
 | Mobile navigation drawer (2026-12-03) | The workspace drawer renders fixed under the sticky header (visible from any scroll position), closes on link navigation, scrim tap and Escape |
+
+### Automated 2026-12-03 library-expansion and UX coverage
+
+| Area | Coverage |
+|---|---|
+| Saved-recipes list | Recipes render alphabetically by name regardless of save order; the search box filters by title and by ingredient name (case-insensitive); the live match-count ("1 of 3 saved recipes match") is announced; an honest empty state shows when nothing matches |
+| Desktop sidebar stickiness | The desktop sidebar is sticky (not fixed, not stretched): pinned under the sticky header, viewport height minus the header, internal scroll, hidden on mobile where the drawer serves navigation |
+| Budget grocery search | The grocery-list search box filters rows by item name (case-insensitive) with a match count; the estimated total still reflects the unfiltered list (searching never changes totals); the no-match row and full-list restore are covered |
+| Library invariants (2026-12-03 expansion) | 501-recipe composition (12 originals + 107 cuisine + 13 equipment student + 369 thematic); at least ten single-appliance recipes for every non-stove appliance; catalogue-only ingredients, diet-tag consistency, step counts, titles, descriptions, times and units still enforced library-wide |
 
 ---
 
