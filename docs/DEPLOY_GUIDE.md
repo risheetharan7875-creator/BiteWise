@@ -1,7 +1,7 @@
 # BiteWise Development and Deployment Guide
 
-Status: **Written**. Deployment is **Implemented** for Phases 1–5. The app runs on Cloudflare Pages at `https://bitewise-7v0.pages.dev`, with Firebase project `bitewise-b88f5`, encrypted `GEMINI_API_KEY` (primary AI) and `GROQ_API_KEY` (secondary AI rung) configured, `GEMINI_MODEL_NAME` set to `gemini-3.5-flash-lite`. Phase 5 added no new secrets, environment variables or Firestore rules.  
-Last reviewed: 2026-12-02  
+Status: **Written**. Deployment is **Implemented** for Phases 1–6, and Phase 7 (Ask BiteWise assistant, 2026-12-03) adds no deployment steps: the assistant endpoint is a new Pages Function (`functions/api/assistant/ask.ts`) that uses the already-configured secrets. The app runs on Cloudflare Pages at `https://bitewise-7v0.pages.dev`, with Firebase project `bitewise-b88f5`, encrypted `GEMINI_API_KEY` (primary AI) and `GROQ_API_KEY` (secondary AI rung) configured, `GEMINI_MODEL_NAME` set to `gemini-3.5-flash-lite`. Phase 5 and Phase 7 added no new secrets, environment variables or Firestore rules.  
+Last reviewed: 2026-12-03  
 Source of truth: BiteWise Master Prompt, `docs/ARCHITECTURE.md`, `docs/API_SPEC.md`, `docs/SECURITY_CHECKLIST.md` and `docs/TEST_PLAN.md`.
 
 ## 1. Deployment overview

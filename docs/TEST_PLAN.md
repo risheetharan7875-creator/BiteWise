@@ -1,6 +1,6 @@
 # BiteWise Test Plan
 
-Status: **Written**. Testing is **Implemented** for the automated suite. As of 2026-12-03, `npm run test` executes 495 Vitest tests across 48 suites and all pass; `npm run typecheck`, `npm run lint` and `npm run build` also pass. Browser E2E and Firebase emulator tests remain planned.  
+Status: **Written**. Testing is **Implemented** for the automated suite. As of 2026-12-03, `npm run test` executes 556 Vitest tests across 52 suites and all pass; `npm run typecheck`, `npm run lint` and `npm run build` also pass. Browser E2E and Firebase emulator tests remain planned.  
 Last reviewed: 2026-12-03  
 Source of truth: [PRD.md](./PRD.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [API_SPEC.md](./API_SPEC.md), [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md), [SECURITY_CHECKLIST.md](./SECURITY_CHECKLIST.md) and [AI_AGENT_RULES.md](./AI_AGENT_RULES.md).
 
@@ -76,6 +76,22 @@ Deterministic coverage in `src/test/shared-recipe-substitution.test.ts`, `src/te
 | Plan references | `findPlansUsingRecipe` lists every plan that schedules the recipe with its dates; the editor shows them before confirming |
 | Editor flow | Replace button offered only for non-catalogue ingredients; role → candidate → quantity flow with live preview; plan allergies filter the candidate list; invalid quantity disables apply; apply persists the recomputed recipe plus substitution record through `saveRecipe`; unknown recipe reported honestly; the substitution flow renders inline directly below the ingredient row (2026-12) |
 | Persistence | Substitution records round-trip through guest localStorage; legacy recipes default to an empty list; corrupt entries (non-objects, bad roles, invalid shapes) are dropped on read |
+
+### Automated Phase 7 coverage (Ask BiteWise assistant)
+
+Deterministic coverage in `src/test/shared-assistant.test.ts`, `src/test/shared-assistant-generation.test.ts`, `src/test/assistant-api.test.ts` and `src/test/assistant-widget.test.tsx`.
+
+| Area | Coverage |
+|---|---|
+| FAQ matching | Deterministic keyword scoring, best-entry selection with stable tie-breaks, case-insensitive matching, no-match returns null (honest cannot-answer path) |
+| FAQ and copy integrity | Curated answers non-empty and length-bounded, no em-dashes in any user-visible assistant copy |
+| Action validation | Catalogue resolution by id, display name and alias (case-insensitive), unknown food rejected, quantity bounds (0.1–2000) enforced, unit whitelist (g/kg/ml/piece/cup/tbsp/tsp) enforced, meal-slot enum enforced, invalid proposals dropped while the answer text survives |
+| Orchestrator | Gemini success path, Groq rung only on retryable failures (never after timeout), FAQ fallback on timeout / not-configured / invalid JSON / schema rejection, server-side action validation on the AI path, response shape and source labels (`gemini` / `groq` / `faq-fallback`) |
+| Privacy | The AI prompt contains only the question, history and knowledge base; no private fields enter the request or prompt |
+| API client | Zod response validation, source enum enforcement, proposed-action shape validation, error mapping (network, 400, 401, 429, 503) |
+| Widget (desktop) | Floating button on every app page, panel open/close via button and Escape, starter chips, ask flow with loading and error states, disclaimer visible, dialog semantics |
+| Widget (mobile) | Below the `lg` breakpoint the panel renders as a full-width bottom sheet with rounded top corners and viewport-clamped height; the desktop floating-card classes apply only at `lg` and up |
+| Action confirmation | The confirmation card shows catalogue-computed nutrition; Confirm calls `logManualFood` with the exact proposed payload and reports the honest result; Cancel writes nothing; the card never renders an unvalidated action |
 
 ### Automated 2026-12-03 UX expansion coverage
 

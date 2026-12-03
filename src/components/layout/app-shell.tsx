@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 
 import { GuestMigrationResult } from '@/features/auth/guest-migration-result'
+import { AssistantWidget } from '@/features/assistant/assistant-widget'
 import { AppHeader } from './app-header'
 import { AppSidebar } from './app-sidebar'
 
@@ -72,6 +73,10 @@ export function AppShell() {
           <Outlet />
         </main>
       </div>
+
+      {/* Phase 7: the Ask BiteWise assistant floats on every app page,
+          for guests and signed-in users alike (PRD §26). */}
+      <AssistantWidget />
     </div>
   )
 }

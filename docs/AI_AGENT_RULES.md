@@ -1,7 +1,7 @@
 # BiteWise AI Agent Development Rules
 
 Status: **Written**. This is the permanent instruction manual for any AI coding agent working on BiteWise.  
-Last reviewed: 2026-12-01  
+Last reviewed: 2026-12-03  
 Source of truth: BiteWise Master Prompt, explicit user instructions and the `docs/` documentation set.
 
 These rules apply to every future coding session. They are intended to be practical, enforceable and reusable.
@@ -41,6 +41,7 @@ It has:
 
 - Four core features: AI Recipe Generator, Smart Budget Planner, Nutrition Tracker and Weekly Meal Planner.
 - Three supporting features: Student Survival Mode, Cook With Me and Complete Progress Dashboard.
+- Ask BiteWise assistant (Phase 7): an in-app Q&A assistant with one confirmation-gated "log a food" action.
 - Guest mode using localStorage.
 - Registered-user mode using Firebase Authentication and Firestore.
 - Gemini AI through Cloudflare Pages Functions, with Groq as a secondary provider and the BiteWise library as the final fallback.
@@ -110,6 +111,14 @@ Mandatory architecture rules:
 - Shared pure logic must live in `shared/lib` where practical.
 - The dashboard must aggregate existing data and not keep duplicate records.
 - Planned meals must never automatically become consumed food logs.
+- The Ask BiteWise assistant (Phase 7, PRD §26) must obey these binding rules:
+  - The assistant prompt may contain only the user's question, prior assistant conversation text and the curated knowledge base. Never send UIDs, emails, tokens, Firestore documents or guest records to an AI provider.
+  - The assistant endpoint (`/api/assistant/ask`) is stateless: it never reads or writes Firestore.
+  - The assistant may only *propose* actions. Every write executes on the client through an existing service after the user explicitly confirms; an unconfirmed action writes nothing.
+  - A proposed action must pass deterministic validation against the trusted catalogue before it is returned; invalid proposals are dropped, never displayed.
+  - Assistant nutrition values shown to the user are computed by the trusted catalogue (via the existing portion calculator), never by the AI.
+  - The fallback chain is Gemini → Groq → deterministic FAQ with `source: "faq-fallback"`; the FAQ answer must never be presented as AI-generated, and when nothing matches, the assistant states honestly that it cannot answer.
+  - Assistant conversations are ephemeral React state: never persisted to localStorage or Firestore without a new documented decision.
 
 The agent must not ignore existing architecture to take a shortcut.
 

@@ -1,7 +1,7 @@
 # BiteWise System Architecture
 
-Status: **Written**. Phase 1 frontend foundation, Phase 2 authentication/guest mode, Phase 3 AI recipe generator, Phase 4 Smart Budget Planner + Weekly Meal Planner and Phase 5 Nutrition Tracker + Progress Dashboard are **Implemented**. The backend (`GET /api/health`, `POST /api/recipes/generate`, `POST /api/meal-plans/generate`), the shared pure-logic layer and the Gemini integration are live on Cloudflare Pages. Firestore Security Rules are published, including the Phase 4 `groceryPrices` rule (signed-in price-override persistence verified in production, 2026-12-02); Phase 5 added no new rules. Remaining Functions endpoints (substitutions, cooking steps, catalogue search) remain **Planned**.  
-Last reviewed: 2026-12-02  
+Status: **Written**. Phase 1 frontend foundation, Phase 2 authentication/guest mode, Phase 3 AI recipe generator, Phase 4 Smart Budget Planner + Weekly Meal Planner and Phase 5 Nutrition Tracker + Progress Dashboard are **Implemented**. The backend (`GET /api/health`, `POST /api/recipes/generate`, `POST /api/meal-plans/generate`, `POST /api/assistant/ask`), the shared pure-logic layer and the Gemini integration are live on Cloudflare Pages. Firestore Security Rules are published, including the Phase 4 `groceryPrices` rule (signed-in price-override persistence verified in production, 2026-12-02); Phase 5 added no new rules; Phase 7 (Ask BiteWise assistant) added the assistant endpoint and required no new secrets, rules or collections (ADR-013). Remaining Functions endpoints (substitutions, cooking steps, catalogue search) remain **Planned**.  
+Last reviewed: 2026-12-03  
 Source of truth: BiteWise Master Prompt.  
 Repository state: a React + Vite + TypeScript application with editorial landing page, Firebase Authentication, guest mode, Firestore service layer, Cloudflare Pages Functions for recipe and meal-plan generation, Gemini + labelled fallbacks, recipe management, a seven-day meal planner, a budget planner with grocery lists and purchase tracking, Cook With Me sessions, a nutrition tracker with confirmed food logs and estimated Mifflin-St Jeor targets, and a progress dashboard with Recharts charts, with 280 passing Vitest tests, deployed to Cloudflare Pages at `https://bitewise-7v0.pages.dev`. Student Survival Mode is not yet implemented.
 
@@ -308,6 +308,7 @@ Cloudflare Pages Functions are selected to keep the backend close to the static 
 | `functions/api/health.ts` | `GET /api/health` | **Implemented** |
 | `functions/api/recipes/generate.ts` | `POST /api/recipes/generate` | **Implemented** |
 | `functions/api/meal-plans/generate.ts` | `POST /api/meal-plans/generate` | **Implemented** |
+| `functions/api/assistant/ask.ts` | `POST /api/assistant/ask` | **Implemented** — Phase 7 (ADR-013) |
 | `functions/api/substitutions/suggest.ts` | `POST /api/substitutions/suggest` | Planned |
 | `functions/api/cooking/generate-steps.ts` | `POST /api/cooking/generate-steps` | Planned |
 | `functions/api/foods/search.ts` | `GET /api/foods/search` | Planned |
@@ -333,10 +334,12 @@ Implemented as the root-level `shared/` directory instead of `functions/lib`, so
 - `gemini.ts` — Gemini REST calls, structured-output schemas, 12 s timeout.
 - `recipe-generation.ts` — the recipe orchestrator: Gemini → safety review → assemble → fallback.
 - `meal-plan-generation.ts` — the meal-plan orchestrator: Gemini → safety review → budget-aware fallback.
+- `assistant.ts` — pure Phase 7 module: assistant types and source labels, curated FAQ entries, deterministic keyword-scored FAQ matching, suggested starter questions and catalogue validation of the proposed "log a food" action (importable by frontend and Functions).
+- `assistant-generation.ts` — the Phase 7 assistant orchestrator (server-only import): curated knowledge base, Gemini → Groq → FAQ fallback chain and answer schema validation.
 - `http.ts` — JSON/error responses, origin check, bearer extraction, best-effort rate limiting.
 - `firebase-jwt.ts` — Web Crypto RS256 Firebase ID token verification.
 
-Import restrictions (enforced by convention and review): the frontend may import only `types.ts`, `registries.ts`, `ingredient-data.ts`, `allergen-check.ts`, the pure Phase 4 modules `budget.ts` and `grocery.ts`, and the pure Phase 5 modules `nutrition-targets.ts`, `food-log.ts` and `dashboard.ts` from `shared/` — never `gemini.ts`, `recipe-generation.ts` or `meal-plan-generation.ts`, so no Gemini code or prompt text enters the browser bundle. Files in `shared/` must not import React, Cloudflare or Firebase.
+Import restrictions (enforced by convention and review): the frontend may import only `types.ts`, `registries.ts`, `ingredient-data.ts`, `allergen-check.ts`, the pure Phase 4 modules `budget.ts` and `grocery.ts`, the pure Phase 5 modules `nutrition-targets.ts`, `food-log.ts` and `dashboard.ts`, the pure Phase 6 modules, and the pure Phase 7 module `assistant.ts` from `shared/` — never `gemini.ts`, `recipe-generation.ts`, `meal-plan-generation.ts` or `assistant-generation.ts`, so no Gemini code, prompt text or knowledge base enters the browser bundle. Files in `shared/` must not import React, Cloudflare or Firebase.
 
 ### 9.3 Why Cloudflare Pages Functions were selected
 
@@ -360,6 +363,7 @@ Gemini is the primary generative provider. It is used only where generation adds
 - Weekly meal-plan idea generation.
 - Ingredient substitution ideas.
 - Optional extra cooking-step guidance if stored steps are insufficient.
+- Ask BiteWise assistant Q&A over the curated app knowledge base (Phase 7; the answer text and the optional food-logging proposal are the only generated content).
 
 ### 10.2 Prohibited uses
 
@@ -373,6 +377,7 @@ Gemini must not be used for:
 - Meal completion state.
 - Dashboard aggregation.
 - Authoritative food price data.
+- Writing or deleting user data (the assistant may only *propose* an action; the client executes it through the deterministic service layer after explicit user confirmation).
 
 ### 10.3 Prompt boundaries
 
@@ -386,13 +391,14 @@ Requests to Gemini include only structured, necessary fields:
 - Time.
 - Servings.
 - Strict output schema.
+- For the assistant (Phase 7): the user's question text, prior assistant conversation text and the curated knowledge base. Nothing else.
 
 Requests must not include:
 
 - Firebase tokens.
 - Emails.
 - UIDs.
-- Private Firestore documents.
+- Private Firestore documents (including food logs, budgets, plans or guest records).
 - Secret values.
 
 ### 10.4 Model configuration
@@ -577,6 +583,7 @@ Implemented services (`src/services/`):
 | `firestore-service.ts` | UID-owned Firestore CRUD for all record types, including food logs and nutrition goals |
 | `guest-storage.ts` | Safe versioned localStorage read/write/validation (schema v2) |
 | `recipe-api.ts` / `meal-plan-api.ts` | Cloudflare API calls and response handling |
+| `assistant-api.ts` | Ask BiteWise API calls and Zod response validation (Phase 7) |
 | `recipe-store.ts` | Saved recipe persistence (guest + Firestore) |
 | `meal-planner-service.ts` | Week plans, meal updates, serving changes |
 | `budget-service.ts` | Budget, expense and purchase persistence |
@@ -1033,6 +1040,41 @@ Return a safe error such as `FALLBACK_UNAVAILABLE` or `ALLERGEN_CONFLICT`. Do no
 - **Rationale:** Confirmed architecture and free-tier constraint.
 - **Alternatives rejected:** Firebase Functions, Node hosting providers, container platforms.
 - **Consequences:** Backend features must fit Pages Functions limits.
+
+### ADR-013 — Ask BiteWise assistant: grounded Q&A plus one confirmation-gated action
+
+- **Decision (2026-12-03):** Add a floating in-app assistant ("Ask BiteWise", PRD §26) that answers questions about the app via a new `POST /api/assistant/ask` Pages Function, and can propose exactly one write action ("log a food") which executes only after explicit user confirmation through the existing client-side nutrition service.
+- **Rationale:** The feature was user-requested after seeing the "Ask AI" assistant in the Cloudflare dashboard (Agent Lee). It fits the existing architecture with zero new infrastructure: the same Gemini/Groq rungs, the same labelled fallback philosophy (a deterministic FAQ replaces the recipe library as the final rung), the same rate-limiting and token-verification helpers, and the same explicit-confirmation culture as the "I ate this meal" flow. The curated knowledge base is small enough to fit whole in a prompt, so no retrieval infrastructure (RAG) is introduced.
+- **Design constraints:**
+  - The assistant prompt contains only the question, prior conversation text and the curated knowledge base; no private user data ever leaves the browser for the AI (ARCHITECTURE §10.3).
+  - The AI may return a `proposedAction` (food, quantity, unit, meal slot), which the server validates deterministically against the trusted catalogue; an invalid proposal is dropped, never displayed.
+  - The endpoint is stateless and never touches Firestore. All writes happen on the client through `logManualFood` after the user presses Confirm; nutrition is catalogue-computed, never AI-computed (ADR-008).
+  - The conversation is ephemeral React state: no localStorage, no Firestore, no migration (PRD §26.4).
+  - The fallback chain is Gemini → Groq → deterministic FAQ (`source: "faq-fallback"`); the FAQ either answers from a curated entry or states honestly that it cannot.
+- **Alternatives rejected:** a free-form agent with many actions (each action needs its own confirmation UX and test surface; disproportionate to the MVP); RAG with a vector store (corpus too small; adds infrastructure); Workers AI inference (smaller free allocation than the already-configured Gemini/Groq rungs); persisting conversations (new collection, privacy review, no MVP value).
+- **Consequences:** One more AI-backed endpoint to rate-limit and monitor; the FAQ and knowledge base must be maintained as the app evolves; future actions must each add a deterministic validator, a confirmation card and tests before shipping.
+
+```mermaid
+flowchart TD
+    A[User asks a question in the panel] --> B[POST /api/assistant/ask<br/>question + history only]
+    B --> C{Gemini available and valid?}
+    C -- yes --> D[Validate answer + proposedAction<br/>against the catalogue]
+    C -- retryable failure --> E[Groq rung]
+    E -- valid --> D
+    E -- failure/timeout --> F[Deterministic FAQ match]
+    C -- timeout/bad output --> F
+    D -- action invalid --> G[Drop action, keep answer]
+    D -- action valid --> H[Return answer + proposedAction + source]
+    G --> H
+    F -- entry matched --> I[Return canned answer<br/>source faq-fallback]
+    F -- no match --> J[Honest cannot-answer reply]
+    I --> K
+    J --> K
+    H --> K[Panel renders the answer]
+    K -- action present --> L[Confirmation card:<br/>catalogue-computed nutrition]
+    L -- Confirm --> M[logManualFood on the client<br/>guest localStorage or Firestore foodLogs]
+    L -- Cancel --> N[Nothing is written]
+```
 
 ## 34. Architecture review checklist
 

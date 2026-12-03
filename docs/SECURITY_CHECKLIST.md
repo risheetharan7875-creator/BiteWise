@@ -1,7 +1,7 @@
 # BiteWise Security Checklist
 
-Status: **Written**. Phase 1–6 security controls (meal-plan generation API, budget/grocery logic, planner persistence, nutrition targets/food logs, dashboard aggregation, Student Survival Mode, the guided Cook With Me flow and the user-driven ingredient substitution) are **Implemented**; controls with direct Vitest coverage in the repository are marked **Verified**. Firestore rules are published, including the Phase 4 `groceryPrices` rule; the Phase 6 student profile lives at `users/{uid}/profile/student` inside the already-published Phase 1 `profile` rule (verified in production 2026-12-03), while Phase 6 B and C required no new rules (the ingredient checklist lives on the existing `cookingSessions` path and substitutions on the existing `recipes` path).    
-Last reviewed: 2026-12-02  
+Status: **Written**. Phase 1–6 security controls (meal-plan generation API, budget/grocery logic, planner persistence, nutrition targets/food logs, dashboard aggregation, Student Survival Mode, the guided Cook With Me flow and the user-driven ingredient substitution) are **Implemented**; Phase 7 (Ask BiteWise assistant) security controls are **Implemented**: the assistant prompt carries only question and conversation text, the endpoint is stateless and never touches Firestore, and the confirmed action executes client-side through the existing `foodLogs` path. Controls with direct Vitest coverage in the repository are marked **Verified**. Firestore rules are published, including the Phase 4 `groceryPrices` rule; the Phase 6 student profile lives at `users/{uid}/profile/student` inside the already-published Phase 1 `profile` rule (verified in production 2026-12-03), while Phase 6 B and C required no new rules (the ingredient checklist lives on the existing `cookingSessions` path and substitutions on the existing `recipes` path). Phase 7 required no new rules or secrets.  
+Last reviewed: 2026-12-03  
 Source of truth: BiteWise Master Prompt, `docs/ARCHITECTURE.md`, `docs/AI_AGENT_RULES.md` and the current repository state.
 
 ## Status and scope legend
@@ -56,6 +56,8 @@ BiteWise must protect user data, secrets and API access while remaining a free-t
 | Guest localStorage implementation | Code | Verified (Vitest, schema v2 migration) |
 | Cloudflare Pages Functions | Code | Verified (production recipe generation + fallback, 2026-12-02; meal-plan endpoint production-verified 2026-12-02 with labelled fallback, validation and error paths) |
 | Gemini secret configuration | Dashboard | Verified (real Gemini responses in production, 2026-12-02) |
+| Assistant privacy boundary (Phase 7) | Code | Implemented — the `/api/assistant/ask` prompt contains only question and conversation text plus the curated knowledge base; no UIDs, emails, tokens or private records; the endpoint never reads or writes Firestore (Vitest privacy cases) |
+| Assistant action safety (Phase 7) | Code | Implemented — AI-proposed actions are validated against the trusted catalogue server-side; writes happen only client-side after explicit user confirmation through the existing `foodLogs` service |
 | Firebase ID token verification | Code | Verified (Vitest crypto tests + production signed-in generation, 2026-12-02) |
 | CORS, request-size and rate-limit controls | Code | Implemented (best-effort, `shared/http.ts`) |
 | Security tests | Code | Verified (280 Vitest tests across 24 suites) |

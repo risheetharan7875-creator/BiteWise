@@ -1,7 +1,7 @@
 # BiteWise Database Schema
 
-Status: **Written**. The recipe, budget, expense, meal-plan, grocery-price, cooking-session, food-log and nutrition-goal document shapes are **Implemented** in application code (`src/types/firestore.ts`, `src/types/guest.ts`) and exercised by Vitest. The Firestore database itself is created; Security Rules are published, including the Phase 4 `groceryPrices` rule, and signed-in price-override persistence was verified in production on 2026-12-02. Phase 5 added no new collections or rules: food logs and nutrition goals use the already-published `foodLogs` and `nutritionGoals` subcollection rules.  
-Last reviewed: 2026-12-02  
+Status: **Written**. The recipe, budget, expense, meal-plan, grocery-price, cooking-session, food-log and nutrition-goal document shapes are **Implemented** in application code (`src/types/firestore.ts`, `src/types/guest.ts`) and exercised by Vitest. The Firestore database itself is created; Security Rules are published, including the Phase 4 `groceryPrices` rule, and signed-in price-override persistence was verified in production on 2026-12-02. Phase 5 added no new collections or rules: food logs and nutrition goals use the already-published `foodLogs` and `nutritionGoals` subcollection rules. Phase 7 (Ask BiteWise assistant, 2026-12-03) also added no collections, rules or fields: the assistant conversation is ephemeral React state (never persisted, §3.1 note) and the confirmed "log a food" action writes through the existing `foodLogs` path exactly like the manual logging form.  
+Last reviewed: 2026-12-03  
 Database: Cloud Firestore on the Firebase Spark plan.  
 Source of truth: BiteWise Master Prompt, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/API_SPEC.md` and `docs/SECURITY_CHECKLIST.md`.
 
@@ -80,6 +80,8 @@ The dashboard reads from these same records. It must not create duplicate author
 | `users/{uid}/cookingSessions/{sessionId}` | Many | Cook With Me session state |
 | `users/{uid}/groceryPrices/{ingredientId}` | Many | User-edited price estimates per catalogue ingredient |
 | `users/{uid}/profile/student` | One per user | Student Survival Mode profile (Phase 6) |
+
+Phase 7 note (2026-12-03): the Ask BiteWise assistant intentionally adds **no** conversation collection. Assistant conversations live in React memory only and disappear on reload (documented decision, PRD §26.4); a confirmed "log a food" action writes a standard `foodLogs` document through the existing service, byte-identical in shape to a manual log.
 
 ### 3.2 Public reference collections (forward-looking)
 

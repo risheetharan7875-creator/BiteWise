@@ -1,7 +1,7 @@
 # BiteWise API Specification
 
-Status: **Partially implemented**. `GET /api/health`, `POST /api/recipes/generate` and `POST /api/meal-plans/generate` are implemented and match the contracts in §18, §19 and §20; all other endpoints remain **Planned — not implemented**.  
-Last reviewed: 2026-12-02  
+Status: **Partially implemented**. `GET /api/health`, `POST /api/recipes/generate`, `POST /api/meal-plans/generate` and `POST /api/assistant/ask` (Phase 7) are implemented and match the contracts in §18, §19, §20 and §25; all other endpoints remain **Planned — not implemented**.  
+Last reviewed: 2026-12-03  
 Backend: Cloudflare Pages Functions with TypeScript.  
 Source of truth: BiteWise Master Prompt, `docs/ARCHITECTURE.md`, `docs/PRD.md`, `docs/SECURITY_CHECKLIST.md` and the current repository state.
 
@@ -47,6 +47,7 @@ functions/api/foods/search.ts     -> GET /api/foods/search
 | `GET /api/health` | **Implemented** — `functions/api/health.ts` |
 | `POST /api/recipes/generate` | **Implemented** — `functions/api/recipes/generate.ts` |
 | `POST /api/meal-plans/generate` | **Implemented** — `functions/api/meal-plans/generate.ts` |
+| `POST /api/assistant/ask` | **Implemented** — `functions/api/assistant/ask.ts` (Phase 7, §25) |
 | `POST /api/substitutions/suggest` | Planned — not implemented |
 | `POST /api/cooking/generate-steps` | Planned — not implemented |
 | `GET /api/foods/search` | Planned — not implemented |
@@ -322,6 +323,7 @@ Recipe-generation rate limits are **implemented** (`shared/http.ts` `checkRateLi
 | `GET /api/health` | Minimal/no explicit limit | Minimal/no explicit limit | Diagnostic only — implemented without a limiter |
 | Recipe generation | 30/hour/IP | 120/hour/UID | **Implemented**; in-memory counters are best effort |
 | Meal-plan generation | 30/hour/IP | 120/hour/UID | Same as recipe generation |
+| Assistant Q&A | 20/hour/IP | 80/hour/UID | **Implemented** (Phase 7); chat is higher-frequency than generation, so limits are tighter per request |
 | Substitution suggestion | 30/hour/IP | 120/hour/UID | Catalogue-first where possible |
 | Cooking-step generation | Not allowed | 60/hour/UID | Protected endpoint |
 | Food search | 120/hour/IP | 120/hour/IP | Public reference data |
@@ -348,6 +350,8 @@ Timeouts are implemented for the recipe generation endpoint; other endpoints rem
 | Recipe generation (Groq) | 12 seconds | **Implemented** (`AbortController` in `shared/groq.ts`) |
 | Meal-plan generation (Gemini) | 12 seconds | **Implemented** (`AbortController` in `shared/gemini.ts`) |
 | Meal-plan generation (Groq) | 12 seconds | **Implemented** (`AbortController` in `shared/groq.ts`) |
+| Assistant Q&A (Gemini) | 12 seconds | **Implemented** (`AbortController` in `shared/assistant-generation.ts`) |
+| Assistant Q&A (Groq) | 12 seconds | **Implemented** (`AbortController` in `shared/assistant-generation.ts`) |
 | Substitution suggestion | 8 seconds | Proposed |
 | Cooking-step generation | 10 seconds | Proposed |
 
@@ -365,7 +369,7 @@ Rules:
 
 ## 14. AI fallback behaviour
 
-The AI chain is **Gemini (primary) → Groq (secondary) → BiteWise library fallback**. Recipes and plans are returned from the library only when neither provider can safely satisfy the request. This behaviour is **implemented** for `/api/recipes/generate` and `/api/meal-plans/generate` and covered by tests.
+The AI chain is **Gemini (primary) → Groq (secondary) → BiteWise library fallback**. Recipes and plans are returned from the library only when neither provider can safely satisfy the request. This behaviour is **implemented** for `/api/recipes/generate` and `/api/meal-plans/generate` and covered by tests. For the Phase 7 assistant (`POST /api/assistant/ask`) the final rung is the **deterministic FAQ** instead of the recipe library: a keyword-scored match over curated entries answers from `shared/assistant.ts`, and when no entry matches the endpoint returns an honest cannot-answer reply. The same retry rules apply: Groq is attempted only after a retryable Gemini failure, never after a Gemini timeout.
 
 ### Groq second rung
 
@@ -455,6 +459,7 @@ API security requirements:
 | GET | `/api/health` | Public | **Implemented** |
 | POST | `/api/recipes/generate` | Optional | **Implemented** |
 | POST | `/api/meal-plans/generate` | Optional | **Implemented** |
+| POST | `/api/assistant/ask` | Optional | **Implemented** — Phase 7 |
 | POST | `/api/substitutions/suggest` | Optional | Planned — not implemented |
 | POST | `/api/cooking/generate-steps` | Required | Planned — not implemented |
 | GET | `/api/foods/search` | Public | Planned — not implemented |
@@ -1409,7 +1414,140 @@ Public: proposed 120/hour/IP. Authenticated requests do not receive private-data
 
 ---
 
-## 25. API completion checklist
+## 25. POST `/api/assistant/ask`
+
+**Status:** Implemented — Phase 7 (2026-12-03). The Ask BiteWise in-app assistant endpoint (PRD §26, ARCHITECTURE ADR-013).
+
+### Purpose
+
+Answer a user's question about how the BiteWise app works, grounded in the curated knowledge base, and optionally propose a "log a food" action for the user to confirm client-side. This endpoint never reads or writes Firestore and never receives private user data.
+
+### HTTP method and route
+
+```http
+POST /api/assistant/ask
+```
+
+### Authentication requirements
+
+Optional. Guests may call with stricter rate limits; a present `Authorization` header must contain a valid Firebase ID token (identical semantics to `/api/recipes/generate`).
+
+### Request headers
+
+| Header | Required | Value |
+|---|---|---|
+| `Content-Type` | Yes | `application/json` |
+| `Accept` | No | `application/json` |
+| `Authorization` | No | `Bearer <firebase_id_token>` (higher rate bucket) |
+| `Origin` | Browser requests | Allowed origin from CORS policy |
+
+### Request parameters
+
+No path or query parameters. Body fields:
+
+```json
+{
+  "question": "What does the 'I ate this meal' button do?",
+  "history": [
+    { "role": "user", "text": "How do I plan a week?" },
+    { "role": "assistant", "text": "Open the meal planner and add meals to slots." }
+  ]
+}
+```
+
+### Validation rules
+
+| Field | Type | Required | Rules |
+|---|---|---|---|
+| `question` | string | Yes | 3–500 chars after trimming |
+| `history` | array | No | Max 6 items; each `{role: "user"|"assistant", text: 1–500 chars}` |
+
+The request body is capped by the shared `MAX_BODY_BYTES` limit (16 KiB).
+
+### Example success response JSON — implemented
+
+```json
+{
+  "answer": "Planning a meal never logs what you ate. After you actually eat it, open the meal planner and press 'I ate this meal' on that meal, choose the portion and confirm. Only then does a food log appear, and the nutrition tracker and dashboard update from it.",
+  "source": "gemini",
+  "followUps": ["How do I delete a food log?", "What is a portion?"],
+  "proposedAction": null,
+  "answeredAt": "2026-12-03T12:00:00.000Z"
+}
+```
+
+With a proposed action (only when the AI proposal passes deterministic catalogue validation):
+
+```json
+{
+  "answer": "I can add 2 boiled eggs to your breakfast for today. Check the details and confirm below, then it will be logged.",
+  "source": "gemini",
+  "followUps": [],
+  "proposedAction": {
+    "kind": "log-food",
+    "foodId": "egg",
+    "displayName": "Egg",
+    "quantity": 2,
+    "unit": "piece",
+    "mealSlot": "breakfast"
+  },
+  "answeredAt": "2026-12-03T12:00:00.000Z"
+}
+```
+
+Rules for `proposedAction`:
+
+- `kind` is always `log-food` (the only Phase 7 action).
+- `foodId` must resolve to a trusted catalogue item (by id, display name or alias); the server normalises it to the canonical id and display name.
+- `quantity` must be a finite number between 0.1 and 2000; `unit` must be one of `g`, `kg`, `ml`, `piece`, `cup`, `tbsp`, `tsp`; `mealSlot` must be one of `breakfast`, `lunch`, `dinner`, `snack`.
+- An invalid or absent proposal is returned as `null`; the answer text still displays. The assistant never executes the action: the client shows a confirmation card and only a user press of Confirm writes anything (through the existing nutrition service).
+
+`source` values: `gemini` (primary AI rung), `groq` (secondary rung), `faq-fallback` (deterministic keyword-scored match over the curated FAQ, used when both AI rungs fail or are unconfigured).
+
+### Example error response JSON — implemented
+
+```json
+{
+  "error": {
+    "code": "INVALID_REQUEST",
+    "message": "The request body is invalid.",
+    "details": [{ "field": "question", "message": "Question must be at least 3 characters." }]
+  }
+}
+```
+
+### Possible HTTP status codes
+
+| Status | Meaning |
+|---|---|
+| 200 | Answer served (from any rung, including the FAQ fallback) |
+| 400 | Invalid JSON or body failing validation |
+| 401 | Present token invalid or expired |
+| 403 | Origin not allowed |
+| 405 | Non-POST method |
+| 413 | Body too large |
+| 429 | Rate limit exceeded |
+| 503 | Token verification temporarily unavailable |
+
+Note: there is no AI-unavailable error code for this endpoint. When both AI rungs fail, the deterministic FAQ rung answers (or honestly states it cannot), so the response is always `200` with a labelled `source`.
+
+### Rate-limit behaviour
+
+- Guest: 20/hour/IP (implemented, best-effort in-memory).
+- Authenticated: 80/hour/verified UID (implemented, best-effort).
+- Invalid present token returns `401`.
+
+### Relevant business rules
+
+- The prompt sent to the AI contains only the question, the prior conversation text and the curated knowledge base: no UIDs, emails, tokens, Firestore documents or guest records.
+- The AI never supplies nutrition, cost or allergen values; the confirmation card computes nutrition client-side from the trusted catalogue.
+- Answers must be bounded, plain-language and free of em-dashes; answers not supportable by the knowledge base must be refused honestly rather than invented.
+- The FAQ fallback answer is shown to the user as a normal answer with no service-status prefix (user preference 2026-12-03); the response `source` field (`faq-fallback`) keeps the label for API honesty.
+- The endpoint is stateless: no conversation storage, no Firestore access, no cookies.
+
+---
+
+## 26. API completion checklist
 
 Before any endpoint may be marked Implemented or Verified, all applicable checks must be completed.
 

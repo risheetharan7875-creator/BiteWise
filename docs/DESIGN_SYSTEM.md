@@ -984,3 +984,50 @@ Success feedback:
 ### Enforcement
 
 Every BiteWise page must use this design system. Do not randomly choose different styles for individual features. If a new visual requirement appears, extend this document first, then implement the token or component consistently across the application.
+
+---
+
+## 37. Ask BiteWise assistant surfaces (Phase 7, 2026-12-03)
+
+The assistant is a floating overlay surface, not a page. It reuses existing tokens exclusively and adds no new colours, radii or shadows.
+
+### Floating button
+
+- Circular 54 px button, `primary-800` fill, `primary-700` border, `lime` icon (sparkles), `shadow-dialog`.
+- Pinned bottom-right (`right-4 bottom-4`) on every breakpoint; a small white label card with `shadow-raised` may sit above it on first visit.
+- Accessible name: "Ask BiteWise" (visible label text, not icon-only).
+
+### Panel — desktop (lg and up)
+
+- Fixed bottom-right card: 380 px wide, 560 px tall, clamped to `calc(100dvh-2rem)`, `rounded-xl` (20 px), `shadow-dialog`, `border-soft` border, `surface` background.
+- Header row: 34 px `primary-800` rounded avatar with lime sparkles icon, title (`h4` weight), caption subtitle, close button (28 px, `border-soft`, muted icon).
+
+### Panel — mobile (below lg)
+
+- Bottom sheet: pinned `inset-x-0 bottom-0`, full width, `rounded-t-xl` only, max height `85dvh`, internal scroll area.
+- The header keeps a visible close affordance above the fold; the input stays pinned to the bottom so the on-screen keyboard does not cover it.
+- Never overlaps the sticky app header (the sheet starts below the viewport top).
+
+### Chat content
+
+- Suggested starter questions: pill chips on `surface` with `border-strong` borders and `primary-700` text (`rounded-full`, `label` size).
+- User messages: `primary-800` bubble, white text, `rounded-[14px]` with one 4 px corner.
+- Assistant messages: `surface` bubble, `border-soft` border, `shadow-card`, `body-sm` text.
+- Conversation background: `cream` (matches the page background so the panel feels native).
+- A persistent footer disclaimer in `caption` size and `subtle` colour states that answers may be imperfect, that prices and nutrition are always labelled estimates, and that a built-in FAQ answers when the AI service is unavailable.
+
+### Proposed-action confirmation card
+
+- The most safety-relevant surface in the feature. Card with `border-strong` border, `rounded-lg`, `shadow-card`.
+- Header strip: `warning-bg` background with `warning` text and an alert-circle icon: "Proposed action. Nothing is saved until you confirm."
+- Body: key/value rows (`body-sm`): food and quantity, meal slot, date, and the catalogue-computed nutrition estimate labelled "estimate".
+- Buttons: Confirm is the primary button (`primary-800`); Cancel is a neutral bordered button. Both are full-width-of-row and large enough for mobile thumbs.
+- Footer note in `caption`/`subtle`: nutrition is calculated by the trusted BiteWise catalogue, never by the AI; the log can be deleted any time on the Nutrition page.
+- Warning colour (not success) is deliberate: a pending confirmation is a caution state, not a completed one.
+
+### Colour and copy rules
+
+- No per-message provider badges (consistent with the 2026-12-03 UI cleanup: the `source` field stays in the API response but the UI does not label Gemini/Groq).
+- The FAQ fallback answer renders as a normal assistant answer with no service-status prefix (user preference 2026-12-03); the API response's `source` field keeps the `faq-fallback` label for data-level honesty.
+- All assistant copy is plain sentences without em-dashes, guarded by the copy scan test.
+

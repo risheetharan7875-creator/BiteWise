@@ -1,7 +1,7 @@
 # BiteWise Product Requirements Document
 
-Status: **Written**. Phases 1–5 capabilities (frontend foundation, authentication/guest mode, AI recipe generation, Smart Budget Planner, Weekly Meal Planner, Cook With Me, Nutrition Tracker and Progress Dashboard) are **Implemented**; Phase 6 A (Student Survival Mode), Phase 6 B (guided Cook With Me flow) and Phase 6 C (recipe editor with user-picked ingredient substitution) are **Implemented**.  
-Last reviewed: 2026-12-02  
+Status: **Written**. Phases 1–5 capabilities (frontend foundation, authentication/guest mode, AI recipe generation, Smart Budget Planner, Weekly Meal Planner, Cook With Me, Nutrition Tracker and Progress Dashboard) are **Implemented**; Phase 6 A (Student Survival Mode), Phase 6 B (guided Cook With Me flow) and Phase 6 C (recipe editor with user-picked ingredient substitution) are **Implemented**; Phase 7 (Ask BiteWise in-app assistant with confirmation-gated food logging, §26) is **Implemented**.  
+Last reviewed: 2026-12-03  
 Source of truth: BiteWise Master Prompt.  
 Implementation evidence: React + Vite + TypeScript application with 489 passing Vitest tests, Firebase Authentication, guest/Firestore persistence, Cloudflare Pages Functions for recipe and meal-plan generation, a 501-recipe labelled fallback library with explicit equipment tags on every recipe and at least ten single-appliance recipes per non-stove appliance, a nutrition tracker with confirmed food logs, and a deployed production build at `https://bitewise-7v0.pages.dev`.
 
@@ -14,7 +14,7 @@ Implementation evidence: React + Vite + TypeScript application with 489 passing 
 | Cost constraint | Free-tier technologies only |
 | Primary market | Malaysia first, with international usability in mind |
 | Default currency | Malaysian Ringgit, MYR/RM |
-| Current status | Phases 1–6 implemented and deployed: Phase 6 A (Student Survival Mode), B (guided Cook With Me) and C (user-driven ingredient substitution) all shipped (§25) |
+| Current status | Phases 1–6 implemented and deployed: Phase 6 A (Student Survival Mode), B (guided Cook With Me) and C (user-driven ingredient substitution) all shipped (§25); Phase 7 (Ask BiteWise assistant, §26) implemented |
 
 ---
 
@@ -247,6 +247,7 @@ These global functional requirements apply across the product.
 | FR-10 | User actions must update connected modules without duplicate records. | Implemented for recipe → planner, planner → grocery/budget and meal confirmation → food log (with duplicate rejection) |
 | FR-11 | The dashboard must aggregate from existing module data. | Implemented |
 | FR-12 | The app must label fallback recipes, estimated prices and nutrition estimates clearly. | Implemented |
+| FR-13 | The Ask BiteWise assistant must answer only from the curated app knowledge base, never send private user data to an AI provider, and never write data without an explicit user confirmation (§26). | Implemented |
 
 ## 13. All seven confirmed features
 
@@ -271,6 +272,7 @@ These features complete the experience and must be represented in the final prod
 | F6 | Cook With Me | Supporting | Implemented — guided flow delivered in Phase 6 B (§25.2) |
 | F7 | Complete Progress Dashboard | Supporting | Implemented |
 | F8 | Recipe editor (user-picked ingredient substitution) | Supporting | Implemented — Phase 6 C (§25.3) |
+| F9 | Ask BiteWise assistant | Supporting | Implemented — Phase 7 (§26) |
 
 ### 13.3 Cross-cutting capabilities
 
@@ -1163,6 +1165,11 @@ All criteria are **Planned** and testable. These IDs are shared with the Test Pl
 | AC-AUTH-02 | Registered user can sign up, log in, reset password and use Google sign-in. | Auth | Auth phase |
 | AC-AUTH-03 | Guest migration is validated, idempotent and clears local data only after verification. | Migration | Auth phase |
 | AC-AUTH-04 | Logout clears private in-memory state. | Auth | Auth phase |
+| AC-ASK-01 | The assistant panel opens from every app page on desktop (floating panel) and mobile (bottom sheet) and closes via button or Escape. | F9 | Phase 7 |
+| AC-ASK-02 | Assistant answers are served by Gemini, Groq or the deterministic FAQ fallback, and the response always carries the matching source label. | F9 | Phase 7 |
+| AC-ASK-03 | When every AI rung fails, the assistant still answers from the built-in FAQ or states honestly that it cannot answer; it never invents app behaviour. | F9 | Phase 7 |
+| AC-ASK-04 | A proposed "log a food" action is validated against the trusted catalogue server-side, shown as a confirmation card, and executed only after the user confirms; nutrition values are computed by the catalogue, never by the AI. | F9 | Phase 7 |
+| AC-ASK-05 | Assistant requests contain only the question and prior conversation text: no UIDs, emails, tokens or private Firestore documents. | F9 | Phase 7 |
 | AC-SEC-01 | Users can access only their own private Firestore records. | Security | Auth phase |
 | AC-API-01 | API inputs are validated and protected endpoints verify Firebase ID tokens. | Backend | Recipe/auth phases |
 | AC-DEP-01 | Direct refresh of all React Router routes works on Cloudflare Pages. | Deployment | Deployment phase |
@@ -1229,6 +1236,8 @@ Post-hackathon improvements may include:
 - User feedback loop for generated recipe quality.
 - Optional nutritionist-reviewed recipe dataset.
 - Custom domain after the free deployment phase.
+- Ask BiteWise extensions: additional confirmation-gated actions (add recipe to planner, set weekly budget), persisted conversation history, retrieval over a growing documentation corpus (only warranted once the corpus outgrows a single prompt; see §26.6).
+- Per-user assistant memory or personalisation (requires a documented privacy decision first; §26.4 forbids private data in prompts today).
 
 All items in this section are **Deferred** unless explicitly added to a future MVP scope by the product owner.
 
@@ -1454,4 +1463,177 @@ Status: **Implemented** (2026-12-03). Two user-reported issues shipped as one pa
 2. **Mobile workspace drawer.** On screens narrower than a laptop the workspace navigation lived in the page flow at the very top, so a user who had scrolled down and pressed the menu button saw nothing until scrolling back up. The drawer is now `fixed` directly under the sticky header (visible from any scroll position), with a dimmed scrim that closes it on tap, Escape-to-close, a scrollable max-height for short viewports, and the header's menu icon flipping to an X while open. Navigating from the drawer still closes it.
 
 Test coverage: 481 tests / 44 suites (fallback-library em-dash sweep, preset labels and cooking tips, copy-source file scan; drawer fixed placement, link/scrim/Escape close; typecheck, lint and build pass).
+
+---
+
+## 26. Phase 7 — Ask BiteWise in-app assistant
+
+Status: **Implemented**. Scoped on 2026-12-03 after Phases 1–6 shipped to production, from the user's proposal inspired by the "Ask AI" assistant in the Cloudflare dashboard (Agent Lee). Phase 7 is the first feature not present in the original master prompt: this section is its complete product specification. The design decision record is ARCHITECTURE ADR-013; the API contract is API_SPEC §21; no database schema change was needed (DATABASE_SCHEMA §3 note).
+
+Phase 7 delivers two connected capabilities:
+
+- **A — Ask BiteWise Q&A** (the core): a floating assistant panel available on every app page that answers questions about how BiteWise works, grounded in a curated app knowledge base.
+- **B — One confirmation-gated action**: the assistant can propose "log a food for me", which the user must confirm before anything is written; the write goes through the existing trusted nutrition service.
+
+Deliberately excluded (§26.6): a free-form "do anything" agent, additional action types, conversation persistence and RAG (retrieval-augmented generation).
+
+### 26.0 Non-negotiable principles (inherited, unchanged)
+
+- The assistant never supplies nutrition, cost or allergen values; those are computed by the trusted catalogue exactly as in every other feature.
+- The assistant never writes data. It proposes; the user confirms; the existing service layer executes.
+- Prompts to Gemini/Groq contain only the user's question text, prior assistant conversation text and the curated knowledge base: no UIDs, emails, tokens or private Firestore documents (ARCHITECTURE §10.3).
+- All AI rungs keep the labelled fallback chain: Gemini → Groq → deterministic FAQ (`source: "faq-fallback"`), mirroring the recipe pipeline.
+- No new secrets, no new Firestore collections, no paid services, no new routes (the panel is a floating widget inside the existing app shell).
+- All Phase 7 logic that is testable without a browser lives in pure `shared/` modules with Vitest coverage; the four gates (typecheck, lint, test, build) must pass before completion.
+
+### 26.1 A — Ask BiteWise Q&A
+
+#### Feature objective
+
+Let a user ask, in plain language, how BiteWise works from any page, and get a short, honest, app-grounded answer without leaving what they were doing.
+
+#### User stories
+
+- As a new user, I want to ask "what does 'I ate this meal' do?" without hunting through pages, so that I understand the app quickly.
+- As a student on a phone, I want help inside the app at the moment I am confused, so that I do not abandon my planning halfway.
+- As any user, I want to know when an answer came from the built-in FAQ because the AI service was down, so that I can trust what I read.
+
+#### Functional requirements
+
+1. A floating "Ask BiteWise" button renders on every page inside the app shell, for guests and signed-in users alike.
+2. Opening it shows a chat panel: suggested starter questions, the conversation, a text input and a persistent honesty disclaimer.
+3. Questions are sent to `POST /api/assistant/ask` (API_SPEC §21) with the question and up to six prior conversation turns.
+4. The endpoint validates the request (Zod), applies guest/authenticated rate limits, and answers via Gemini → Groq → deterministic FAQ matching.
+5. Answers are grounded in the curated knowledge base (`shared/assistant-generation.ts`): facts about features, estimate labels, the explicit-confirmation rule, guest mode, Student Survival Mode, Cook With Me, the editor and pricing honesty.
+6. Answers that the knowledge base cannot support must be refused honestly ("I can only help with how BiteWise works") rather than invented.
+7. The FAQ fallback answers from a curated entry list by deterministic keyword scoring and is shown as a normal answer with no service-status prefix (user preference 2026-12-03); the `source: "faq-fallback"` field keeps the label for API honesty. When no entry matches, the assistant states honestly that it has no answer for the question and will not guess, and suggests rephrasing.
+8. The conversation lives in React state only: it is not written to localStorage or Firestore and disappears on reload (documented decision, §26.4).
+9. Closing and reopening the panel keeps the in-memory conversation; a "Clear conversation" control resets it.
+10. The panel is fully responsive (§26.3) and keyboard accessible (Escape closes; the input is a labelled form field; focus is trapped inside the panel while open).
+
+#### Inputs
+
+- `question` (3–500 characters, trimmed).
+- `history` (optional, at most 6 entries of `{role: 'user' | 'assistant', text}`).
+
+#### Outputs
+
+- `answer` (plain sentence text, bounded length).
+- `source`: `gemini` | `groq` | `faq-fallback`.
+- `followUps` (optional, at most 3 suggested next questions).
+- `proposedAction` (optional; §26.2).
+- `answeredAt` (ISO timestamp).
+
+#### User interactions
+
+- Open/close the panel (button, Escape key).
+- Tap a suggested starter question.
+- Type and submit a question (Enter or send button).
+- Read the answer; tap a suggested follow-up.
+- Clear the conversation.
+- Confirm or cancel a proposed action (§26.2).
+
+#### Components
+
+- `AssistantWidget` (floating button + open state, `src/features/assistant/assistant-widget.tsx`).
+- `AssistantPanel` (chat surface: header, chips, messages, action card, input, disclaimer).
+- `useAssistant` hook (conversation state machine, API calls, action execution).
+- `src/services/assistant-api.ts` (client with Zod response validation).
+
+#### Dependencies
+
+- `POST /api/assistant/ask` (Cloudflare Pages Function).
+- `shared/assistant.ts` (pure types, FAQ data, catalogue action validation).
+- `shared/assistant-generation.ts` (server-only orchestrator and knowledge base).
+- Existing `GEMINI_API_KEY` / `GROQ_API_KEY` Cloudflare secrets; existing rate-limit and token-verification helpers.
+- `logManualFood` in `src/services/nutrition-service.ts` for the confirmed action.
+
+#### Acceptance criteria
+
+- AC-ASK-01, AC-ASK-02, AC-ASK-03, AC-ASK-05 (§22).
+
+### 26.2 B — Confirmation-gated "log a food" action
+
+#### Feature objective
+
+Let a user say "log 2 boiled eggs for my breakfast" in the assistant and have it done correctly: proposed by the AI, validated against the trusted catalogue, confirmed by the user, and written by the existing nutrition service with catalogue-computed nutrition.
+
+#### Flow
+
+1. The user asks the assistant to log a food in natural language.
+2. The AI may return a `proposedAction` object: food name, quantity, unit and meal slot.
+3. The server validates the proposal deterministically (`validateLogFoodAction` in `shared/assistant.ts`): the food must resolve to a catalogue item (by id, display name or alias), the quantity must be positive and sane (0.1–2000), the unit must be one of g/kg/ml/piece/cup/tbsp/tsp, and the slot must be breakfast/lunch/dinner/snack. An invalid proposal is dropped; the answer text still displays.
+4. The client renders a confirmation card showing exactly what will be written: food, quantity, meal slot, today's date and the catalogue-computed nutrition estimate.
+5. Nothing is written until the user presses Confirm. Cancel dismisses the card.
+6. On Confirm, the client calls the existing `logManualFood` service (guest localStorage or Firestore `foodLogs`, whichever the session uses). Nutrition values come from the per-100 g catalogue, scaled by the portion calculator. Duplicate behaviour, deletion and dashboard aggregation are inherited unchanged.
+7. The result is reported honestly in the conversation (logged, or unknown food rejected).
+
+#### Safety and honesty rules
+
+- The AI never computes nutrition: the confirmation card's calories and macros are computed client-side from the trusted catalogue via `computeManualPortion`, exactly like the manual logging form.
+- The action executes on the client through the existing service; the assistant endpoint never writes to Firestore (the backend stays a stateless JSON API).
+- Only one action type exists in Phase 7. Deletions, budget changes and planner edits are out of scope (§26.6) because each needs its own confirmation UX and test surface.
+- The confirmation card always states that nothing is saved until the user confirms, and that the values are catalogue estimates.
+
+#### Acceptance criteria
+
+- AC-ASK-04 (§22).
+
+### 26.3 Responsive requirements (explicit)
+
+The assistant must work on both laptop and mobile views; this is a Phase 7 requirement, not an afterthought:
+
+| View | Behaviour |
+|---|---|
+| Desktop / laptop (lg and up) | Floating button pinned bottom-right; the open panel is a fixed 380 px-wide, 560 px-tall (viewport-clamped) card with the app's dialog shadow and xl radius |
+| Mobile (below lg) | The button stays bottom-right; the open panel becomes a bottom sheet: full width, pinned to the bottom, rounded top corners, at most 85dvh tall, scrollable message area |
+| Both | Large tap targets, no hover-only affordances, visible focus states, Escape closes the panel, the input keeps keyboard focus after sending, and the panel never covers the mobile navigation header |
+
+### 26.4 Data model and rules
+
+| Item | Location | New Firestore rule? |
+|---|---|---|
+| Conversation state | React memory only (never localStorage, never Firestore) | No |
+| Confirmed food logs | existing `foodLogs` documents via `logManualFood` | No (published Phase 5 rule) |
+| Knowledge base / FAQ data | `shared/assistant-generation.ts` (server) and `shared/assistant.ts` (pure) | No |
+| Assistant rate limits | `shared/http.ts` `RATE_LIMITS` | No |
+
+Documented decision (2026-12-03): the conversation is deliberately ephemeral. Persisting it would require a new Firestore collection, migration and privacy review (what a user typed to a chatbot is more sensitive than a meal plan), none of which the MVP needs. Guests keep their behaviour identical to signed-in users apart from where the confirmed log is written.
+
+### 26.5 Privacy rules (binding)
+
+- The request body contains only `question` and `history` text.
+- The server-side prompt contains only that text plus the curated knowledge base.
+- No bearer token is required (guest-friendly); when present it is only used for rate limiting and verified exactly like the recipe endpoint.
+- The endpoint never reads or writes Firestore.
+
+### 26.6 Out of scope for Phase 7
+
+- A free-form "do anything" agent (the explicit-confirmation culture of BiteWise requires a per-action confirmation UX; only "log a food" ships).
+- Additional action types (add to planner, set budget, delete logs) — deferred with the same reasoning.
+- Persisted conversation history or per-user memory.
+- RAG / vector retrieval: the curated knowledge base fits in a single prompt with room to spare; retrieval would add infrastructure (vector store) for no benefit at this corpus size and is deferred until the documentation corpus genuinely outgrows a prompt.
+- Attachments, screenshots, generative UI charts (Agent Lee features beyond BiteWise's needs).
+- Workers AI inference (the existing Gemini + Groq free quotas are already configured; Workers AI's free neuron allocation is smaller).
+
+### 26.7 Verification
+
+#### Deterministic Vitest coverage (required before completion)
+
+| Area | Coverage |
+|---|---|
+| FAQ matching | Keyword scoring, best-entry selection, case-insensitivity, no-match honesty, deterministic ordering |
+| FAQ integrity | Non-empty curated answers, bounded lengths, em-dash-free copy |
+| Action validation | Catalogue resolution by id/display name/alias, quantity and unit bounds, slot enum, invalid proposals dropped |
+| Orchestrator | Gemini success, Groq retry on retryable failures only, FAQ fallback on timeout/not-configured/bad output, action validation on the AI path, response shape and source labels |
+| Privacy | The prompt contains only the question, history and knowledge base; no private field ever enters the request or prompt |
+| API client | Response validation, source enum, error mapping (network, 400, 401, 429, 503) |
+| Widget | Open/close (button and Escape), responsive desktop/mobile class split, starter chips, ask flow, loading and error states, action confirmation calling `logManualFood`, cancel path, disclaimer, dialog semantics |
+| App shell | The widget renders on every app page without breaking existing layout tests |
+
+#### Production verification (browser, after deploy)
+
+- Open the panel as guest and signed-in on desktop and mobile widths; ask a knowledge question; verify the answer, disclaimer and zero console errors.
+- Ask a log-a-food question; verify the confirmation card, Confirm writes a real food log (guest localStorage / Firestore), Cancel writes nothing.
+- Force the offline path (or observe quota exhaustion) and verify the honest FAQ fallback answer.
 

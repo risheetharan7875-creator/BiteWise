@@ -6,6 +6,12 @@
 import { z } from 'zod'
 
 import {
+  ASSISTANT_HISTORY_MAX,
+  ASSISTANT_HISTORY_TEXT_MAX_LENGTH,
+  ASSISTANT_QUESTION_MAX_LENGTH,
+  ASSISTANT_QUESTION_MIN_LENGTH,
+} from './assistant'
+import {
   ALLERGEN_IDS,
   BUDGET_AMOUNT_MAX,
   BUDGET_AMOUNT_MIN,
@@ -172,3 +178,40 @@ export const mealPlanGenerateRequestSchema = z.object({
 })
 
 export type MealPlanGenerateRequestParsed = z.infer<typeof mealPlanGenerateRequestSchema>
+
+// ---------------------------------------------------------------------------
+// POST /api/assistant/ask (Phase 7)
+// ---------------------------------------------------------------------------
+
+/** Server-side validation for POST /api/assistant/ask. */
+export const assistantAskRequestSchema = z.object({
+  question: z
+    .string()
+    .trim()
+    .min(
+      ASSISTANT_QUESTION_MIN_LENGTH,
+      `Question must be at least ${ASSISTANT_QUESTION_MIN_LENGTH} characters.`,
+    )
+    .max(
+      ASSISTANT_QUESTION_MAX_LENGTH,
+      `Question must be at most ${ASSISTANT_QUESTION_MAX_LENGTH} characters.`,
+    ),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(['user', 'assistant']),
+        text: z
+          .string()
+          .trim()
+          .min(1, 'History text cannot be empty.')
+          .max(
+            ASSISTANT_HISTORY_TEXT_MAX_LENGTH,
+            `History text must be at most ${ASSISTANT_HISTORY_TEXT_MAX_LENGTH} characters.`,
+          ),
+      }),
+    )
+    .max(ASSISTANT_HISTORY_MAX, `At most ${ASSISTANT_HISTORY_MAX} history entries are allowed.`)
+    .default([]),
+})
+
+export type AssistantAskRequestParsed = z.infer<typeof assistantAskRequestSchema>

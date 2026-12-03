@@ -70,7 +70,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Cook With Me step checklist, timer and persistent sessions | Implemented |
 | Cook With Me guided flow (checkable ingredients, guided step navigation + keyboard, timer pre-fill, cooking tips, measurement guide, log-this-meal) | Implemented (Phase 6 B) |
 | Recipe editor with user-picked ingredient substitution (role + replacement chosen by the user, catalogue recompute, substitution records, budget deep-link) | Implemented (Phase 6 C) |
-| Shared-logic, service and component tests | 119 tests passing at Phase 3 completion (495 total today: 170 after Phase 4, 29 added by the Groq rung, 63 added by Phase 5, 18 added by the fallback-library expansion, 5 added by grocery line pricing, 37 added by Phase 6 A, 30 added by Phase 6 B, 29 added by Phase 6 C, 5 added by the 2026-12-03 bug hunt, 30 added by the guest-to-account migration, 3 added by the header/guest-entry UI simplification, 8 added by the session-aware public header/hero CTAs, 3 added by the password visibility toggles, 1 added by the signup guest entry, 1 added by the meal-planner cook deep-link, 33 added by the 2026-12-03 UX expansion, 4 added by the 2026-12-03 equipment-completeness and UI-cleanup pass, 5 added by the button contrast fix, 7 added by the natural-copy and mobile-drawer pass, 8 added by the 2026-12-03 library-expansion and search/sticky-sidebar pass, 6 added by the 2026-12-03 cook-flow and card-layout pass) |
+| Shared-logic, service and component tests | 119 tests passing at Phase 3 completion (556 total today: 170 after Phase 4, 29 added by the Groq rung, 63 added by Phase 5, 18 added by the fallback-library expansion, 5 added by grocery line pricing, 37 added by Phase 6 A, 30 added by Phase 6 B, 29 added by Phase 6 C, 5 added by the 2026-12-03 bug hunt, 30 added by the guest-to-account migration, 3 added by the header/guest-entry UI simplification, 8 added by the session-aware public header/hero CTAs, 3 added by the password visibility toggles, 1 added by the signup guest entry, 1 added by the meal-planner cook deep-link, 33 added by the 2026-12-03 UX expansion, 4 added by the 2026-12-03 equipment-completeness and UI-cleanup pass, 5 added by the button contrast fix, 7 added by the natural-copy and mobile-drawer pass, 8 added by the 2026-12-03 library-expansion and search/sticky-sidebar pass, 6 added by the 2026-12-03 cook-flow and card-layout pass, 61 added by Phase 7) |
 | Real Gemini call verified in production | Verified (2026-12-02, manual test on production URL) |
 | Signed-in persistence to Firestore verified | Verified (2026-12-02, save + reload on production URL) |
 
@@ -96,7 +96,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Grocery list built from the current week's plan | Implemented |
 | Actual purchase recording, purchased marking and purchase history | Implemented |
 | Cost per serving, weekly estimate and per-day nutrition estimates | Implemented |
-| Phase 4 unit tests (budget, grocery, meal-plan generation, planner persistence) | 170 Phase 4 tests plus 29 Groq-rung tests — 495 total passing across 48 suites after the fallback-library expansion, grocery line pricing, Phases 6 A/B/C, the 2026-12-03 bug hunt, the guest-to-account migration, the 2026-12-03 UX expansion, the 2026-12-03 equipment-completeness and UI-cleanup pass, the 2026-12-03 library expansion and the 2026-12-03 cook-flow and card-layout pass |
+| Phase 4 unit tests (budget, grocery, meal-plan generation, planner persistence) | 170 Phase 4 tests plus 29 Groq-rung tests — 556 total passing across 52 suites after the fallback-library expansion, grocery line pricing, Phases 6 A/B/C, the 2026-12-03 bug hunt, the guest-to-account migration, the 2026-12-03 UX expansion, the 2026-12-03 equipment-completeness and UI-cleanup pass, the 2026-12-03 library expansion, the 2026-12-03 cook-flow and card-layout pass and Phase 7 |
 
 ### Phase 5 — Nutrition Tracker and Progress Dashboard (Complete)
 
@@ -137,7 +137,32 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Student Survival Mode | Done — implemented in Phase 6 A |
 | Cook With Me guided flow | Done — implemented in Phase 6 B |
 | Ingredient substitution / recipe editor (Phase 6 C) | Done — implemented in Phase 6 C |
+| Ask BiteWise in-app assistant | Done — implemented in Phase 7 |
 | Playwright browser tests | Planned |
+
+### Phase 7 — Ask BiteWise In-App Assistant (Complete)
+
+| Area | Status |
+|---|---|
+| `POST /api/assistant/ask` Cloudflare Pages Function (optional auth, guest 20/h / authed 80/h) | Implemented |
+| Server-side Zod request validation (question 3–500 chars, ≤6 history entries) | Implemented |
+| Curated knowledge base and prompts in server-only `shared/assistant-generation.ts` | Implemented |
+| Gemini → Groq → deterministic FAQ fallback chain with labelled `source` | Implemented |
+| Groq attempted only after retryable Gemini failures, never after a timeout | Implemented |
+| Deterministic FAQ keyword matching over curated entries in pure `shared/assistant.ts` | Implemented |
+| Honest cannot-answer reply when no FAQ entry matches | Implemented |
+| AI-proposed "log a food" action validated against the trusted catalogue server-side | Implemented |
+| Invalid proposals dropped, never displayed; the answer text still displays | Implemented |
+| Floating Ask BiteWise button on every app page (guests and signed-in) | Implemented |
+| Responsive panel: 380 px fixed card on desktop, bottom sheet below `lg` | Implemented |
+| Suggested starter questions, follow-up chips, clear-conversation control | Implemented |
+| Confirmation card with catalogue-computed nutrition and Confirm / Cancel | Implemented |
+| Confirmed action executes through the existing `logManualFood` service (guest localStorage / Firestore `foodLogs`) | Implemented |
+| Conversation is ephemeral React state (never localStorage or Firestore) | Implemented |
+| Prompt privacy: only question + history text + knowledge base (no UIDs, emails, tokens, private documents) | Implemented |
+| No new secrets, Firestore rules or collections | Implemented |
+| Phase 7 unit and component tests | 61 new tests (556 total across 52 suites; typecheck, lint and build pass) |
+| Production verification (browser) | Planned — deploy to Cloudflare Pages first |
 
 ---
 
@@ -210,13 +235,16 @@ SmartBite/
 │   ├── groq.ts                    # Groq second rung, OpenAI-compatible (server-only import)
 │   ├── recipe-generation.ts       # Recipe orchestrator (server-only import)
 │   ├── meal-plan-generation.ts    # Meal-plan orchestrator (server-only import)
+│   ├── assistant.ts               # FAQ data, action validation (pure Phase 7)
+│   ├── assistant-generation.ts    # Assistant orchestrator (server-only import)
 │   ├── http.ts                    # Responses, CORS, rate limiting
 │   └── firebase-jwt.ts            # Web Crypto token verification
 ├── functions/
 │   └── api/
 │       ├── health.ts              # GET /api/health
 │       ├── recipes/generate.ts    # POST /api/recipes/generate
-│       └── meal-plans/generate.ts # POST /api/meal-plans/generate
+│       ├── meal-plans/generate.ts # POST /api/meal-plans/generate
+│       └── assistant/ask.ts       # POST /api/assistant/ask (Phase 7)
 ├── src/
 │   ├── app/                       # routes.ts, navigation, not-found
 │   ├── auth/                      # AuthContext
@@ -231,12 +259,13 @@ SmartBite/
 │   │   ├── nutrition/             # Targets, manual/recipe logging, history
 │   │   ├── dashboard/             # Aggregated progress dashboard with charts
 │   │   ├── meal-planner/          # Seven-day grid and plan generator
-│   │   └── cooking/               # Cook index, session, timer
+│   │   ├── cooking/               # Cook index, session, timer
+│   │   └── assistant/             # Ask BiteWise widget, panel, hook (Phase 7)
 │   ├── services/                  # recipe-api, recipe-store, meal-planner,
-│   │                              # meal-plan-api, budget-service, grocery-store,
-│   │                              # nutrition-service, cooking-session,
+│   │                              # meal-plan-api, assistant-api, budget-service,
+│   │                              # grocery-store, nutrition-service, cooking-session,
 │   │                              # firestore, guest-storage, auth
-│   ├── test/                      # Vitest suites (432 tests)
+│   ├── test/                      # Vitest suites (556 tests)
 │   ├── lib/                       # cn helper and brand constants
 │   └── types/                     # recipe, firestore, guest types
 ├── .env.example / .dev.vars.example
@@ -342,7 +371,7 @@ Executed on 2026-12-02 in this repository.
 |---|---|---|
 | `npm run typecheck` | Verified | No TypeScript errors across `src/`, `shared/` and `functions/` |
 | `npm run lint` | Verified | 0 ESLint errors (4 non-blocking warnings) |
-| `npm run test` | Verified | 495 Vitest tests passing across 48 suites (170 Phase 4 + 29 Groq rung + 63 Phase 5 + 18 fallback-library expansion + 5 grocery line pricing + 37 Phase 6 A + 30 Phase 6 B + 29 Phase 6 C + 5 bug hunt 2026-12-03 + 30 guest-to-account migration + 8 public-header/hero CTAs + 3 password visibility toggles + 1 signup guest entry + 1 meal-planner cook deep-link + 33 UX expansion + 4 equipment completeness + 5 button contrast + 7 natural-copy/mobile-drawer + 8 library expansion and search/sticky-sidebar + 6 cook-flow and card-layout pass) |
+| `npm run test` | Verified | 556 Vitest tests passing across 52 suites (170 Phase 4 + 29 Groq rung + 63 Phase 5 + 18 fallback-library expansion + 5 grocery line pricing + 37 Phase 6 A + 30 Phase 6 B + 29 Phase 6 C + 5 bug hunt 2026-12-03 + 30 guest-to-account migration + 8 public-header/hero CTAs + 3 password visibility toggles + 1 signup guest entry + 1 meal-planner cook deep-link + 33 UX expansion + 4 equipment completeness + 5 button contrast + 7 natural-copy/mobile-drawer + 8 library expansion and search/sticky-sidebar + 6 cook-flow and card-layout pass + 61 Phase 7) |
 | `npm run build` | Verified | Vite build completed; `dist/index.html` created |
 | `dist/_redirects` | Verified | Contains `/* /index.html 200` |
 | Request validation | Verified | Zod schemas reject invalid dates, durations, budgets, servings, registries |
@@ -525,6 +554,21 @@ Two follow-ups on the cook flow from the same day:
 Existing assertions were updated rather than added (495 tests / 48 suites; typecheck, lint and build pass): the guided-flow tests now assert the bar value at every navigation step in both directions and the resume position, and the cook-index card test checks the badge row sits directly after the title on every card that has allergens.
 
 Production verification: done (2026-12-03) after the deployment of commit `d608cbd` (bundle `index-D_lOSIfi.js`, matching the local build hash). On the same live cooking session as before (`/cook/plan-2026-11-30-23cd3177-...-r6-s0`): at step 2 the progress bar read `aria-valuenow="2"` at 40% width with the label "Guided step 2 of 5"; pressing ← moved to step 1 and the bar receded to `aria-valuenow="1"` at 20% (the step still showed "· done", proving completion is not erased by going back); pressing → returned to step 2 with the bar back at 2 and the header badge still "1/5 steps done" — the account's session ended in its pre-verification state. On `/cook` all 38 cards were scanned: every one of the 26 cards with an allergen badge renders it in the row directly below the recipe name (uniform across short and long titles), and the remaining 12 cards simply have no badge row. Zero console errors on every page visited.
+
+### Phase 7 — Ask BiteWise in-app assistant (2026-12-03)
+
+The user-requested "Ask AI"-style assistant (inspired by the Cloudflare dashboard's Agent Lee) is implemented as two connected capabilities (PRD §26, ARCHITECTURE ADR-013, API_SPEC §25): **A** a floating Q&A panel on every app page that answers questions about how BiteWise works, and **B** one confirmation-gated "log a food" action in the Agent Lee spirit — the AI proposes, the user confirms, the existing trusted service executes.
+
+- **Endpoint.** `POST /api/assistant/ask` (`functions/api/assistant/ask.ts`) with the same guard rails as the recipe endpoint: origin check, JSON-only, 16 KiB body cap, Zod validation (question 3–500 chars, at most 6 history entries), optional Firebase ID token verification (guest 20/h per IP, signed-in 80/h per UID). It is stateless and never touches Firestore.
+- **Answer chain.** Gemini (structured JSON) → Groq (secondary rung, only after retryable failures, never after a timeout) → deterministic FAQ fallback with `source: "faq-fallback"`. The FAQ (`shared/assistant.ts`) matches curated entries by deterministic keyword scoring; when nothing matches, the assistant honestly says it cannot answer and will not guess.
+- **Knowledge base.** Server-only `shared/assistant-generation.ts` holds the curated knowledge base (13 sections covering every shipped feature and the honesty rules). The prompt contains ONLY the question, the prior conversation text and this knowledge base — no UIDs, emails, tokens or private documents ever reach an AI provider (guarded by tests).
+- **The action gate.** The AI may propose `{food, quantity, unit, mealSlot}`. The server validates it deterministically against the trusted catalogue (id/display name/alias resolution, 0.1–2000 quantity, the portion-calculator unit whitelist, the meal-slot enum); an invalid proposal is dropped, never displayed. The client renders a warning-coloured confirmation card ("Proposed action. Nothing is saved until you confirm.") with catalogue-computed nutrition (via the existing `computeManualPortion`), and only a press of Confirm writes anything — through the existing `logManualFood` service, byte-identical in path and shape to the manual logging form. Cancel writes nothing. The AI never computes nutrition.
+- **Privacy and persistence.** The conversation is ephemeral React state (documented decision, PRD §26.4): never localStorage, never Firestore. No new secrets, collections or Firestore rules.
+- **Responsive UI.** Desktop (`lg` and up): a fixed 380 × 560 px card bottom-right with the dialog shadow. Mobile: a full-width bottom sheet with rounded top corners, at most 85 dvh, input pinned above the on-screen keyboard. Both: Escape closes, focus is trapped inside the open panel, the persistent disclaimer states that prices and nutrition are labelled estimates and that a built-in FAQ answers when the AI service is unavailable.
+
+61 new deterministic Vitest cases across 4 new suites (556 tests / 52 suites; typecheck, lint and build pass): FAQ matching and copy integrity, catalogue resolution and action validation, the orchestrator chain (Gemini success, Groq-only-after-retryable, timeout skips Groq, fenced-JSON salvage, em-dash sanitisation, FAQ fallback labels, honest no-match), the prompt privacy boundary, the API client (validation, source enum, error mapping, headers, body shape), and the widget (open/close via button and Escape, responsive class split, starter chips, ask flow with history, error alert, clear, the confirmation card, Confirm calling `logManualFood` with the exact payload, Cancel writing nothing, honest failure) plus the app-shell integration (the button renders on every app page).
+
+Production verification: **pending** — the Phase 7 build must be pushed to `main` and verified on the Cloudflare Pages deployment (guest and signed-in on desktop and mobile widths, a knowledge question, a log-a-food confirmation, and the honest FAQ fallback path) before any "Verified" claim is recorded here.
 
 ---
 

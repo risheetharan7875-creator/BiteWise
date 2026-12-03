@@ -132,5 +132,9 @@ export const RATE_LIMITS = {
   authenticatedRecipesPerHour: 120,
   guestMealPlansPerHour: 30,
   authenticatedMealPlansPerHour: 120,
+  /** Phase 7 assistant: chat is higher-frequency than generation, so the
+   * per-request limits are tighter (API_SPEC §12). */
+  guestAssistantPerHour: 20,
+  authenticatedAssistantPerHour: 80,
   windowMs: 60 * 60 * 1000,
 }
