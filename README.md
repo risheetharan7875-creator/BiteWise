@@ -581,6 +581,8 @@ Nine explanatory paragraphs under the form fields were removed at the user's req
 
 No new tests (556 tests / 52 suites; typecheck, lint and build pass): the saved-recipes search suite's assertion was updated to expect the idle status sentence to be absent while the match-count behaviour stays covered.
 
+Production verification: done (2026-12-03) after the deployment of commit `38ed1f8` (bundle `index-Bl7OoH_e.js`, matching the local build hash). Signed in on the live site, a text scan of `/student-mode`, `/meal-planner` and `/recipes` confirmed every removed sentence is gone from the rendered pages ("Recipes needing anything else are never suggested", "Add appliances that are not in the list above", "Add allergies that are not in the list above", "Hard filter: recipes containing these are never planned", "Vegetarian and vegan are hard filters", "N saved recipes, alphabetical by name" and the Firestore/guest storage sentence under Saved recipes) while the forms and their labels are untouched ("Equipment you own", "Other equipment you own", "Other allergies" on all three pages; Allergies and Dietary preferences on the planner). The kept search behaviour still works: typing "tofu" narrows the saved list and announces "6 of 38 saved recipes match". Zero console errors on every page visited; no data was written.
+
 ---
 
 ## Remaining configuration requirements
