@@ -1,7 +1,7 @@
 # BiteWise Test Plan
 
-Status: **Written**. Testing is **Implemented** for the automated suite. As of 2026-12-02, `npm run test` executes 381 Vitest tests across 30 suites and all pass; `npm run typecheck`, `npm run lint` and `npm run build` also pass. Browser E2E and Firebase emulator tests remain planned.  
-Last reviewed: 2026-12-02  
+Status: **Written**. Testing is **Implemented** for the automated suite. As of 2026-12-03, `npm run test` executes 465 Vitest tests across 41 suites and all pass; `npm run typecheck`, `npm run lint` and `npm run build` also pass. Browser E2E and Firebase emulator tests remain planned.  
+Last reviewed: 2026-12-03  
 Source of truth: [PRD.md](./PRD.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [API_SPEC.md](./API_SPEC.md), [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md), [SECURITY_CHECKLIST.md](./SECURITY_CHECKLIST.md) and [AI_AGENT_RULES.md](./AI_AGENT_RULES.md).
 
 ## Evidence notice
@@ -43,10 +43,10 @@ Every case below remains a requirement or test specification. Words such as “e
 | Student profile | Preset resolution (RM 30/50/75 + custom with rounding and floor), defaults, defensive copies into the generation request |
 | Equipment rules | Untagged recipes default to stove, empty tag list means no-cook, `isRecipeCookableWith` requires every item owned, `isEquipmentId` storage guard, human labels for all six appliances |
 | Time and friendliness | Prep+cook totals, max-time filter, beginner-friendly (≤7 steps and ≤30 min), batch-friendly (≥4 servings) |
-| Ranking | Hard filters (equipment, time, allergens), cost-dominant ordering, one-pot and batch boosts, experience-scaled step weight, title tie-break, reason strings |
-| Catalogue pricing | `studentCostPerServing` prices catalogue-only recipes, returns null for unknown ingredients (never artificially cheap) and non-positive servings, prices all 121 fallback recipes |
-| Fallback library | Equipment tags validated against the registry, at least two single-appliance recipes for every non-stove appliance, 15+ one-pot tags, 121-recipe composition |
-| Equipment-aware selection | `selectFallbackRecipe` never proposes recipes needing unselected equipment across 40 seeds, rice-cooker-only students get rice-cooker recipes, untagged (stove-default) recipes excluded for stove-less users, allergen + vegetarian + equipment filters compose |
+| Ranking | Hard filters (equipment, time, allergens, cuisine label, free-text custom allergies), cost-dominant ordering, one-pot and batch boosts, experience-scaled step weight, title tie-break, reason strings |
+| Catalogue pricing | `studentCostPerServing` prices catalogue-only recipes, returns null for unknown ingredients (never artificially cheap) and non-positive servings, prices all 130 fallback recipes |
+| Fallback library | Equipment tags validated against the registry, at least two single-appliance recipes for every non-stove appliance, 15+ one-pot tags, 130-recipe composition (12 originals + 107 cuisine + 11 equipment), African cuisine served for the `african` request |
+| Equipment-aware selection | `selectFallbackRecipe` never proposes recipes needing unselected equipment across 40 seeds, rice-cooker-only students get rice-cooker recipes, untagged (stove-default) recipes excluded for stove-less users, allergen + vegetarian + equipment + custom-allergy name filters compose |
 | Meal-plan generation | Fallback plans only contain equipment-compatible recipes, AI plans carry the honest "cannot verify AI cooking methods" warning, stove-only and no-equipment requests carry no equipment warning |
 
 ### Automated Phase 6 coverage (B — guided Cook With Me)
@@ -75,6 +75,18 @@ Deterministic coverage in `src/test/shared-recipe-substitution.test.ts`, `src/te
 | Plan references | `findPlansUsingRecipe` lists every plan that schedules the recipe with its dates; the editor shows them before confirming |
 | Editor flow | Replace button offered only for non-catalogue ingredients; role → candidate → quantity flow with live preview; plan allergies filter the candidate list; invalid quantity disables apply; apply persists the recomputed recipe plus substitution record through `saveRecipe`; unknown recipe reported honestly |
 | Persistence | Substitution records round-trip through guest localStorage; legacy recipes default to an empty list; corrupt entries (non-objects, bad roles, invalid shapes) are dropped on read |
+
+### Automated 2026-12-03 UX expansion coverage
+
+| Area | Coverage |
+|---|---|
+| `checkCustomAllergens` | Case-insensitive matching, conservative substring behaviour ("corn" disqualifies "corn flour"), independent per-term checks, empty-list no-op |
+| Request schema | `customAllergies` (max 10, 1–40 chars, letters/space/hyphen/apostrophe) and `customEquipment` (max 8, plus digits and parentheses) validated on both generation requests; junk, over-length and over-count rejected; defaults to `[]`; `weight_gain` accepted and the removed `heart_health` rejected; `african` cuisine accepted |
+| Recipe generation | AI recipes whose ingredient names match a free-text allergy are rejected to the fallback; the fallback path hard-filters matching ingredient names; the honest custom-allergy warning appears on both `gemini` and `fallback` sources and never appears when no custom allergies are declared |
+| Meal-plan generation | AI plans with a name-matching ingredient fall back to the library (all served recipes clean); the custom-allergy limits warning appears on the AI success path |
+| Student ranking | Free-text custom allergies hard-filter suggestions; the cuisine preference hard-filters by label match ("West African" matches `african`; untagged recipes excluded for a specific cuisine, kept for `any`); `matchesStudentCuisine` unit coverage |
+| Student profile expansion | Defaults (`any` cuisine, empty custom lists), `isCuisineId` and `isCleanCustomEntry` storage guards, `buildStudentMealPlanRequest` carries cuisine/customAllergies/customEquipment and defaults them for old profiles |
+| Fallback library | 130-recipe composition (12 originals + 107 cuisine + 11 equipment); African recipes served for `african` requests; custom-allergy name filtering composes with the existing hard filters |
 
 ---
 

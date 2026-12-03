@@ -3,7 +3,7 @@
 Status: **Written**. Phases 1–5 capabilities (frontend foundation, authentication/guest mode, AI recipe generation, Smart Budget Planner, Weekly Meal Planner, Cook With Me, Nutrition Tracker and Progress Dashboard) are **Implemented**; Phase 6 A (Student Survival Mode), Phase 6 B (guided Cook With Me flow) and Phase 6 C (recipe editor with user-picked ingredient substitution) are **Implemented**.  
 Last reviewed: 2026-12-02  
 Source of truth: BiteWise Master Prompt.  
-Implementation evidence: React + Vite + TypeScript application with 285 passing Vitest tests, Firebase Authentication, guest/Firestore persistence, Cloudflare Pages Functions for recipe and meal-plan generation, a 100-recipe labelled fallback library, a nutrition tracker with confirmed food logs, and a deployed production build at `https://bitewise-7v0.pages.dev`.
+Implementation evidence: React + Vite + TypeScript application with 465 passing Vitest tests, Firebase Authentication, guest/Firestore persistence, Cloudflare Pages Functions for recipe and meal-plan generation, a 130-recipe labelled fallback library, a nutrition tracker with confirmed food logs, and a deployed production build at `https://bitewise-7v0.pages.dev`.
 
 | Document control | Value |
 |---|---|
@@ -301,6 +301,7 @@ As a user with a few ingredients at home, I want a recipe that fits my allergies
 
 - Accept available ingredients and optional purchasable ingredients.
 - Accept allergies, dietary preferences, cuisine, fitness goal, time limit and servings.
+- Accept free-text custom allergies beyond the allergen registry (2026-12): strict AI prompt requirement plus deterministic conservative ingredient-name matching, with an honest limits warning on every response that uses them.
 - Call Gemini through the backend with a limited structured prompt.
 - Validate response structure before display.
 - Apply deterministic allergen checks.
@@ -314,6 +315,7 @@ As a user with a few ingredients at home, I want a recipe that fits my allergies
 - `availableIngredients`
 - `purchasableIngredients`
 - `allergies`
+- `customAllergies` (free text, 2026-12)
 - `dietaryPreferences`
 - `cuisine`
 - `fitnessGoal`
@@ -565,6 +567,7 @@ As a user planning my week, I want to place recipes into breakfast, lunch, dinne
 - Add meals manually.
 - Add meals from generated or saved recipes.
 - Generate a weekly plan using Gemini or fallback.
+- Accept free-text custom allergies beyond the registry in the plan generator form (2026-12): strict AI prompt requirement plus deterministic ingredient-name matching, with the honest limits warning on the saved plan.
 - Remove and replace meals.
 - Adjust serving sizes.
 - Mark meals completed.
@@ -647,21 +650,26 @@ As a beginner student with one pot and RM50, I want cheap meal suggestions I can
 
 - Provide student budget presets.
 - Capture available equipment.
+- Capture other equipment as free text (shared with the AI prompt, never claimed as a deterministic filter; 2026-12).
+- Capture the preferred cuisine (filters suggestions and seeds the student week; 2026-12).
 - Capture cooking experience level.
 - Capture maximum cooking time.
-- Respect allergies and dietary restrictions.
+- Respect allergies and dietary restrictions, including free-text custom allergies filtered by conservative ingredient-name matching (2026-12).
 - Prioritise affordable ingredients.
 - Prioritise one-pot and batch-cooking meals.
 - Generate student-focused weekly plan.
 - Show student budget overview.
+- Offer deterministic "Regenerate suggestions" rotation (2026-12).
 
 #### Inputs
 
 - Budget preset.
 - Equipment list.
+- Other equipment (free text).
+- Preferred cuisine.
 - Experience level.
 - Maximum cooking time.
-- Allergies and dietary preferences.
+- Allergies, other allergies (free text) and dietary preferences.
 
 #### Outputs
 
@@ -1249,7 +1257,7 @@ Phase 6 delivers three connected pieces:
 
 ### 25.1 A — Student Survival Mode
 
-Status: **Implemented** (2026-12-02). Delivered as scoped below, with one deviation resolved on 2026-12-03: the student profile is stored at `users/{uid}/profile/student` inside the Phase 1 profile subcollection permitted by the already-published Firestore rules (the original `users/{uid}/studentProfile` path was never permitted by the published rules and failed with permission-denied in production; the redundant rule block was removed from `firestore.rules`). The library grew to 121 recipes (11 equipment-specific additions, 21 one-pot tags) and the `MealPlanGenerateRequest` gained the `equipment` field with prompt and honest-warning handling.
+Status: **Implemented** (2026-12-02). Delivered as scoped below, with one deviation resolved on 2026-12-03: the student profile is stored at `users/{uid}/profile/student` inside the Phase 1 profile subcollection permitted by the already-published Firestore rules (the original `users/{uid}/studentProfile` path was never permitted by the published rules and failed with permission-denied in production; the redundant rule block was removed from `firestore.rules`). The library grew to 121 recipes (11 equipment-specific additions, 21 one-pot tags) and the `MealPlanGenerateRequest` gained the `equipment` field with prompt and honest-warning handling. The 2026-12-03 UX expansion added the cuisine preference, free-text custom allergies and free-text custom equipment to the student profile, a deterministic "Regenerate suggestions" rotation, and grew the library to 130 recipes (9 African-cuisine additions).
 
 #### Feature objective
 
@@ -1265,29 +1273,36 @@ As a first-year student with a rice cooker and RM 50 for the week, I want BiteWi
 |---|---|---|
 | Budget preset | `tight` (RM 30/week) · `standard` (RM 50/week) · `comfortable` (RM 75/week) · custom amount | Presets are suggestions, editable; the value seeds the Budget Planner |
 | Equipment | rice cooker, microwave, stove, electric kettle, air fryer, pressure cooker | Multi-select; the app must never recommend a cooking method that needs unselected equipment |
+| Other equipment (free text) | any clean text entry (2026-12) | Informational: shared with the AI prompt for student weeks; the deterministic ranking cannot verify untagged appliances and never claims to |
+| Preferred cuisine | the shared cuisine registry incl. `any` (2026-12) | Hard-filters suggestions by label match and seeds the student week's cuisine field |
 | Cooking experience | `beginner` · `some experience` · `confident` | Influences instruction simplicity and step count preference |
 | Maximum cooking time | 10 / 20 / 30 / 45 / 60+ minutes | Total of prep + cook time |
 | Allergies and dietary preferences | Existing registries | Reused from the planner; never a separate list |
+| Other allergies (free text) | any clean text entry (2026-12) | Hard filter by conservative ingredient-name matching, exactly like the generator; carries the honest limits warning |
 
 #### Functional requirements
 
 1. Student budget presets (seeding the existing budget document — no duplicate budget state).
 2. Kitchen equipment selection (persisted; drives recipe filtering).
-3. Cooking experience selection (drives ranking, never filters safety).
-4. Maximum cooking time filter (prep + cook).
-5. Beginner-friendly recipe suggestions (few steps, common ingredients, simple techniques).
-6. One-pot meal recommendations (recipes tagged one-pot rank higher for students).
-7. Batch-cooking recommendations (recipes with ≥ 4 servings or that reheat well).
-8. Affordable recipe suggestions (ranked by estimated cost per serving from the trusted catalogue).
-9. Student weekly meal plan generation (reuses the existing meal-plan generation pipeline with the student profile as constraints).
-10. Student budget overview (a read-only summary combining the existing budget, grocery estimate and spending data for the student lens).
+3. Free-text custom equipment entries (persisted; shared with the AI prompt, never claimed as a deterministic filter).
+4. Preferred cuisine selection (persisted; filters suggestions by label match and seeds the student week).
+5. Free-text custom allergies (persisted; hard-filtered by conservative ingredient-name matching).
+6. Cooking experience selection (drives ranking, never filters safety).
+7. Maximum cooking time filter (prep + cook).
+8. Beginner-friendly recipe suggestions (few steps, common ingredients, simple techniques).
+9. One-pot meal recommendations (recipes tagged one-pot rank higher for students).
+10. Batch-cooking recommendations (recipes with ≥ 4 servings or that reheat well).
+11. Affordable recipe suggestions (ranked by estimated cost per serving from the trusted catalogue).
+12. Student weekly meal plan generation (reuses the existing meal-plan generation pipeline with the student profile as constraints).
+13. Student budget overview (a read-only summary combining the existing budget, grocery estimate and spending data for the student lens).
+14. "Regenerate suggestions" on the ranked suggestion list (2026-12): a deterministic rotation of the ranked list, no randomness.
 
 #### Equipment-restriction rule (deterministic)
 
 A recipe is only suggestible if every piece of equipment it requires is in the student's selection. Requirements come from trusted data, not AI guesses:
 
 - Recipes gain an optional `equipment?: EquipmentId[]` field (validated enum: the six items above).
-- The 100-recipe fallback library is hand-tagged (same curation process as cuisine/diet labels, enforced by Vitest).
+- The 130-recipe fallback library is hand-tagged (same curation process as cuisine/diet labels, enforced by Vitest).
 - The Gemini and Groq recipe schemas gain the optional `equipment` field; the deterministic safety review validates it.
 - Recipes with no equipment tag default to requiring a **stove** (the baseline assumption) and the UI says so — no invented data.
 
@@ -1408,4 +1423,14 @@ As a user whose generated recipe contains an ingredient BiteWise cannot price or
 - Additional currencies, countries or catalogues (§24).
 - Playwright browser tests remain a separate follow-up.
 - Live supermarket prices (estimates only, forever labelled as such).
+
+### 25.6 E — 2026-12-03 UX expansion
+
+Status: **Implemented** (2026-12-03). Five user-facing changes shipped as one pass:
+
+1. **Free-text custom allergies** in the recipe generator, the weekly planner and Student Survival Mode: `customAllergies` (max 10, 1–40 chars, `A–Z a–z space - '`) travels with every generation request, is stated to the AI as a strict requirement, and is deterministically enforced app-side by conservative ingredient-name matching (`checkCustomAllergens` — "corn" disqualifies "corn flour"). Safety review rejects AI recipes with a name conflict; the fallback library hard-filters. Every response using custom allergies carries the honest `CUSTOM_ALLERGY_WARNING` (name matching has limits; the AI is instructed but cannot be guaranteed). Saved plans record custom allergies alongside the registry ids.
+2. **Goal options changed:** `weight_gain` replaces `heart_health` in the fitness-goal registry (types, registries, forms and docs); no other references existed.
+3. **Student Survival Mode profile expansion:** preferred cuisine (hard-filters suggestions by label match — "West African" matches `african`; untagged recipes excluded when a specific cuisine is chosen), custom equipment (max 8, prompt-only, never claimed to filter), custom allergies (as above) — all persisted for guests and registered users and carried by guest-to-account migration.
+4. **Suggestions regenerate:** a "Regenerate suggestions" button deterministically rotates the combined ranked list (no randomness) to surface the next batch.
+5. **African cuisine** added to the cuisine registry across the recipe generator, student mode and fallback library (9 hand-authored recipes, catalogue-only ingredients, halal rules respected; library now 130 recipes).
 

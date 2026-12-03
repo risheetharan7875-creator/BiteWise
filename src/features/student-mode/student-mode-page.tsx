@@ -13,6 +13,7 @@ import {
   ChefHat,
   Coins,
   LoaderCircle,
+  RefreshCw,
   Sparkles,
   Timer,
   Utensils,
@@ -22,6 +23,7 @@ import { Link } from 'react-router-dom'
 
 import { FALLBACK_RECIPES } from '@shared/fallback-recipes'
 import {
+  buildStudentMealPlanRequest,
   createDefaultStudentProfile,
   rankStudentRecipes,
   studentCostPerServing,
@@ -128,6 +130,7 @@ export default function StudentModePage() {
   const [saving, setSaving] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [seed, setSeed] = useState(0)
+  const [suggestionSeed, setSuggestionSeed] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [planWarnings, setPlanWarnings] = useState<string[]>([])
@@ -233,10 +236,15 @@ export default function StudentModePage() {
       score: suggestion.score,
     }))
 
-    return [...savedRanked, ...libraryRanked]
-      .sort((a, b) => a.score - b.score)
-      .slice(0, MAX_SUGGESTIONS)
-  }, [recipes, activeProfile, loading])
+    const ranked = [...savedRanked, ...libraryRanked].sort((a, b) => a.score - b.score)
+    if (ranked.length === 0) {
+      return ranked
+    }
+    // Regenerate button: deterministic rotation of the ranked list so
+    // every click surfaces a different batch without randomness.
+    const offset = suggestionSeed % ranked.length
+    return [...ranked.slice(offset), ...ranked.slice(0, offset)].slice(0, MAX_SUGGESTIONS)
+  }, [recipes, activeProfile, loading, suggestionSeed])
 
   const weeklyBudget = studentWeeklyBudget(activeProfile)
   const planCost = computePlanCost(plan, recipes)
@@ -266,19 +274,14 @@ export default function StudentModePage() {
     setNotice(null)
     setPlanWarnings([])
     try {
-      const input: MealPlanGenerationInput = {
-        startDate: weekStart,
-        days: 7,
-        budget: weeklyBudget,
-        servings: 2,
-        goal: 'budget_focused',
-        cuisine: 'any',
-        allergies: activeProfile.allergies,
-        mealsPerDay: 3,
-        dietaryPreferences: [],
-        equipment: activeProfile.equipment,
+      // The profile maps onto the SAME request the shared mapper builds —
+      // budget, equipment, cuisine, registry AND free-text allergies all
+      // travel through one pipeline.
+      const input: MealPlanGenerationInput = buildStudentMealPlanRequest(
+        activeProfile,
+        weekStart,
         seed,
-      }
+      )
       const result = await requestMealPlanGeneration(input, user)
       if (!result.ok || !result.plan || !result.source || !result.generatedAt) {
         setError(result.error ?? 'The student plan could not be generated.')
@@ -290,7 +293,12 @@ export default function StudentModePage() {
         result.source,
         result.generatedAt,
         {
-          allergies: activeProfile.allergies,
+          // Custom (free-text) allergies are recorded alongside the
+          // registry ids so the saved plan documents every restriction.
+          allergies: [
+            ...activeProfile.allergies,
+            ...(activeProfile.customAllergies ?? []),
+          ],
           dietaryPreferences: [],
         },
       )
@@ -390,7 +398,7 @@ export default function StudentModePage() {
               <p className="mt-1 text-body-sm text-muted-foreground">
                 Generates a seven-day plan with the same trusted pipeline as
                 the meal planner, using your student budget, equipment,
-                allergies and time limit.
+                cuisine preference, allergies and time limit.
               </p>
             </div>
             <Button
@@ -458,23 +466,37 @@ export default function StudentModePage() {
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ChefHat className="size-5 text-primary-600" aria-hidden="true" />
-            Suggested for you
-          </CardTitle>
-          <p className="text-body-sm text-muted-foreground">
-            Ranked by estimated cost per serving, then time and steps. Only
-            recipes you can cook with your equipment, within your time limit
-            and clear of your allergies. Library picks are saved into your
-            recipes when you generate a student week.
-          </p>
+        <CardHeader className="gap-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <ChefHat className="size-5 text-primary-600" aria-hidden="true" />
+                Suggested for you
+              </CardTitle>
+              <p className="mt-1 text-body-sm text-muted-foreground">
+                Ranked by estimated cost per serving, then time and steps. Only
+                recipes that match your cuisine preference, that you can cook
+                with your equipment, within your time limit and clear of your
+                allergies. Library picks are saved into your recipes when you
+                generate a student week.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setSuggestionSeed((value) => value + 1)}
+              disabled={suggestions.length === 0}
+            >
+              <RefreshCw aria-hidden="true" />
+              Regenerate suggestions
+            </Button>
+          </div>
         </CardHeader>
         <CardContent>
           {suggestions.length === 0 ? (
             <p className="text-body-sm text-muted-foreground">
-              No recipes match your profile yet. Try adding equipment or
-              increasing your time limit.
+              No recipes match your profile yet. Try adding equipment,
+              increasing your time limit or picking another cuisine.
             </p>
           ) : (
             <ul className="space-y-3">

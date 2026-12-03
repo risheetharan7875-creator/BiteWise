@@ -10,9 +10,12 @@ import {
   equipmentLabel,
   isBatchFriendly,
   isBeginnerFriendly,
+  isCleanCustomEntry,
+  isCuisineId,
   isEquipmentId,
   isRecipeCookableWith,
   isWithinMaxCookTime,
+  matchesStudentCuisine,
   rankStudentRecipes,
   requiredEquipment,
   studentCostPerServing,
@@ -171,6 +174,21 @@ describe('rankStudentRecipes', () => {
     title: 'Egg dish',
     ingredients: [{ name: 'egg', quantity: 2, unit: 'piece' }],
   }
+  const bananaIngredient: TestRecipe = {
+    ...baseRecipe,
+    title: 'Banana bowl',
+    ingredients: [{ name: 'banana', quantity: 1, unit: 'piece' }],
+  }
+  const africanRecipe: TestRecipe = {
+    ...baseRecipe,
+    title: 'Jollof rice',
+    cuisine: 'african',
+  }
+  const chineseRecipe: TestRecipe = {
+    ...baseRecipe,
+    title: 'Tomato egg',
+    cuisine: 'Chinese',
+  }
 
   it('hard-filters by equipment, time and allergies', () => {
     const ranked = rankStudentRecipes(
@@ -224,6 +242,84 @@ describe('rankStudentRecipes', () => {
     const confident = rankStudentRecipes([manySteps], { ...baseProfile, experience: 'confident' }, () => 0)
     expect(beginner[0].score).toBeGreaterThan(confident[0].score)
   })
+
+  it('hard-filters recipes whose ingredient NAME matches a free-text allergy', () => {
+    const ranked = rankStudentRecipes(
+      [cheap, bananaIngredient],
+      { ...baseProfile, customAllergies: ['banana'] },
+      () => 5,
+      (recipe) => recipe.ingredients?.map((ingredient) => ingredient.name) ?? [],
+    )
+    const titles = ranked.map((suggestion) => suggestion.recipe.title)
+    expect(titles).not.toContain('Banana bowl')
+    expect(titles).toContain('Cheap stew')
+  })
+
+  it('hard-filters by the cuisine preference (label-based matching)', () => {
+    const ranked = rankStudentRecipes(
+      [africanRecipe, chineseRecipe],
+      { ...baseProfile, cuisine: 'african' },
+      () => 5,
+    )
+    const titles = ranked.map((suggestion) => suggestion.recipe.title)
+    expect(titles).toEqual(['Jollof rice'])
+
+    // "any" keeps everything, including recipes without a cuisine tag.
+    const anyRanked = rankStudentRecipes(
+      [africanRecipe, chineseRecipe, cheap],
+      { ...baseProfile, cuisine: 'any' },
+      () => 5,
+    )
+    expect(anyRanked.map((suggestion) => suggestion.recipe.title)).toContain('Cheap stew')
+  })
+})
+
+describe('matchesStudentCuisine', () => {
+  it('accepts everything for the any preference', () => {
+    expect(matchesStudentCuisine(undefined, 'any')).toBe(true)
+    expect(matchesStudentCuisine('Chinese', 'any')).toBe(true)
+  })
+
+  it('matches registry ids and human labels case-insensitively', () => {
+    expect(matchesStudentCuisine('african', 'african')).toBe(true)
+    expect(matchesStudentCuisine('African', 'african')).toBe(true)
+    expect(matchesStudentCuisine('Chinese', 'chinese')).toBe(true)
+    expect(matchesStudentCuisine('Middle Eastern', 'middle_eastern')).toBe(true)
+  })
+
+  it('matches free-text cuisine strings that contain the label', () => {
+    // Saved AI recipes carry free-text cuisines.
+    expect(matchesStudentCuisine('West African', 'african')).toBe(true)
+  })
+
+  it('never matches an untagged recipe against a specific cuisine', () => {
+    expect(matchesStudentCuisine(undefined, 'african')).toBe(false)
+  })
+})
+
+describe('student profile expansion fields (2026-12)', () => {
+  it('defaults to any cuisine with empty custom lists', () => {
+    const profile = createDefaultStudentProfile()
+    expect(profile.cuisine).toBe('any')
+    expect(profile.customAllergies).toEqual([])
+    expect(profile.customEquipment).toEqual([])
+  })
+
+  it('validates persisted cuisine ids', () => {
+    expect(isCuisineId('african')).toBe(true)
+    expect(isCuisineId('any')).toBe(true)
+    expect(isCuisineId('martian')).toBe(false)
+    expect(isCuisineId(7)).toBe(false)
+  })
+
+  it('validates persisted free-text entries conservatively', () => {
+    expect(isCleanCustomEntry('banana')).toBe(true)
+    expect(isCleanCustomEntry('toaster oven')).toBe(true)
+    expect(isCleanCustomEntry('  ')).toBe(false)
+    expect(isCleanCustomEntry('a'.repeat(41))).toBe(false)
+    expect(isCleanCustomEntry('oven<script>')).toBe(false)
+    expect(isCleanCustomEntry(42)).toBe(false)
+  })
 })
 
 describe('buildStudentMealPlanRequest', () => {
@@ -244,6 +340,26 @@ describe('buildStudentMealPlanRequest', () => {
     expect(request.equipment).toEqual(baseProfile.equipment)
     expect(request.allergies).toEqual([])
     expect(request.seed).toBe(3)
+  })
+
+  it('carries the cuisine preference and free-text fields onto the request', () => {
+    const profile: StudentProfile = {
+      ...baseProfile,
+      cuisine: 'african',
+      customAllergies: ['banana'],
+      customEquipment: ['toaster oven'],
+    }
+    const request = buildStudentMealPlanRequest(profile, '2026-12-07')
+    expect(request.cuisine).toBe('african')
+    expect(request.customAllergies).toEqual(['banana'])
+    expect(request.customEquipment).toEqual(['toaster oven'])
+  })
+
+  it('defaults to any cuisine and empty custom lists for old profiles', () => {
+    const request = buildStudentMealPlanRequest(baseProfile, '2026-12-07')
+    expect(request.cuisine).toBe('any')
+    expect(request.customAllergies).toEqual([])
+    expect(request.customEquipment).toEqual([])
   })
 
   it('defensive-copies mutable profile fields', () => {

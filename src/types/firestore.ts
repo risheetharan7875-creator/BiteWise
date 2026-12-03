@@ -173,4 +173,13 @@ export interface StudentProfileDocument extends BaseDocument {
   experience: 'beginner' | 'some-experience' | 'confident'
   maxCookTimeMinutes: number
   allergies: string[]
+  /**
+   * Cuisine preference (2026-12 UX expansion). Optional so documents saved
+   * before the cuisine picker stay valid — missing means "any cuisine".
+   */
+  cuisine?: string
+  /** Free-text allergies beyond the allergen registry. */
+  customAllergies?: string[]
+  /** Free-text kitchen equipment beyond the equipment registry. */
+  customEquipment?: string[]
 }

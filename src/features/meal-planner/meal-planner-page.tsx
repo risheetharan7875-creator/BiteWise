@@ -263,7 +263,9 @@ export default function MealPlannerPage() {
         return
       }
       await saveGeneratedMealPlan(store, result.plan, result.source, result.generatedAt, {
-        allergies: input.allergies,
+        // Custom (free-text) allergies are recorded alongside the registry
+        // ids so the saved plan documents every active restriction.
+        allergies: [...input.allergies, ...(input.customAllergies ?? [])],
         dietaryPreferences: input.dietaryPreferences,
       })
       setLastSource(result.source)

@@ -77,6 +77,40 @@ export function deriveAllergenLabels(ingredients: string[]): string[] {
   ).presentAllergenLabels
 }
 
+/**
+ * Check free-text (non-registry) allergies against an ingredient list.
+ *
+ * Users report allergies the registry does not know ("so many unexpected
+ * allergies being found"). Those terms cannot be resolved through catalogue
+ * metadata, so the deterministic fallback is a conservative name match: a
+ * custom allergy conflicts when any ingredient NAME contains the term
+ * (case-insensitive, normalised). This errs on the safe side — "corn"
+ * disqualifies "corn flour" — and every response carries
+ * CUSTOM_ALLERGY_WARNING explaining the limits of the check.
+ */
+export function checkCustomAllergens(
+  ingredients: QuantityInput[],
+  customAllergies: string[],
+): string[] {
+  if (customAllergies.length === 0) {
+    return []
+  }
+  const conflicts: string[] = []
+  for (const term of customAllergies) {
+    const needle = normalizeName(term).toLowerCase()
+    if (needle === '') {
+      continue
+    }
+    const matched = ingredients.some((ingredient) =>
+      normalizeName(ingredient.name).toLowerCase().includes(needle),
+    )
+    if (matched) {
+      conflicts.push(term)
+    }
+  }
+  return conflicts
+}
+
 /** Normalise a user-typed ingredient name for deduplication. */
 export function canonicalIngredientName(name: string): string {
   const meta = findIngredientMeta(name)

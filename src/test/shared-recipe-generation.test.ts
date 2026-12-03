@@ -344,6 +344,68 @@ describe('generateRecipe — deterministic allergen safety', () => {
     expect(body.source).toBe('fallback')
     expect(body.recipe.allergens).not.toContain('Egg')
   })
+
+  it('rejects a Gemini recipe whose ingredient NAME matches a free-text allergy', async () => {
+    // "banana" is not a registry allergen — only the name check catches it.
+    const bananaRecipe = {
+      ...geminiRecipePayload,
+      ingredients: [
+        { name: 'banana', quantity: 1, unit: 'piece' },
+        { name: 'rolled oats', quantity: 50, unit: 'g' },
+      ],
+    }
+    stubFetch(() => Promise.resolve(geminiHttpOk(bananaRecipe)))
+
+    const outcome = await generateRecipe(
+      { ...baseRequest, customAllergies: ['banana'] },
+      env,
+    )
+    const body = outcome.body as {
+      source: string
+      recipe: { recipeName: string }
+    }
+
+    expect(body.source).toBe('fallback')
+    expect(body.recipe.recipeName).not.toBe(bananaRecipe.recipeName)
+  })
+
+  it('surfaces the custom-allergy limits warning on every source', async () => {
+    // Clean AI recipe: warning must still be present (gemini source).
+    stubFetch(() => Promise.resolve(geminiHttpOk(geminiRecipePayload)))
+    const aiOutcome = await generateRecipe(
+      { ...baseRequest, customAllergies: ['banana'] },
+      env,
+    )
+    const aiBody = aiOutcome.body as {
+      source: string
+      recipe: { warnings: string[] }
+    }
+    expect(aiBody.source).toBe('gemini')
+    expect(aiBody.recipe.warnings.join(' ')).toContain('custom allergies')
+
+    // Fallback source: same warning.
+    stubFetch(() => Promise.resolve(new Response('unavailable', { status: 500 })))
+    const fallbackOutcome = await generateRecipe(
+      { ...baseRequest, customAllergies: ['banana'] },
+      env,
+    )
+    const fallbackBody = fallbackOutcome.body as {
+      source: string
+      recipe: { warnings: string[]; ingredients: Array<{ name: string }> }
+    }
+    expect(fallbackBody.source).toBe('fallback')
+    expect(fallbackBody.recipe.warnings.join(' ')).toContain('custom allergies')
+    for (const ingredient of fallbackBody.recipe.ingredients) {
+      expect(ingredient.name.toLowerCase()).not.toContain('banana')
+    }
+  })
+
+  it('adds no custom-allergy warning when none are declared', async () => {
+    stubFetch(() => Promise.resolve(geminiHttpOk(geminiRecipePayload)))
+    const outcome = await generateRecipe(baseRequest, env)
+    const body = outcome.body as { recipe: { warnings: string[] } }
+    expect(body.recipe.warnings.join(' ')).not.toContain('custom allergies')
+  })
 })
 
 describe('generateRecipe — fallback output properties', () => {

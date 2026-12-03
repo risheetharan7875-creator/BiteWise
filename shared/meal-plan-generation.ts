@@ -13,7 +13,7 @@
  * Pure and dependency-injected so the whole pipeline is testable in Vitest.
  */
 
-import { checkAllergens } from './allergen-check'
+import { checkAllergens, checkCustomAllergens } from './allergen-check'
 import {
   scaleFallbackIngredients,
   selectFallbackRecipe,
@@ -29,7 +29,11 @@ import { generateMealPlanWithGroq, type GroqEnv } from './groq'
 import { isIngredientDietCompatible } from './grocery'
 import { findIngredientMeta } from './ingredient-data'
 import { assembleRecipe } from './recipe-generation'
-import { CUISINE_LABELS, MEAL_SLOT_IDS } from './registries'
+import {
+  CUISINE_LABELS,
+  CUSTOM_ALLERGY_WARNING,
+  MEAL_SLOT_IDS,
+} from './registries'
 import { budgetStatus } from './budget'
 import type {
   ApiErrorBody,
@@ -175,6 +179,10 @@ export function reviewGeminiMealPlan(
     if (allergenCheck.conflicts.length > 0) {
       return { passed: false, reason: 'allergen' }
     }
+    // Free-text allergies: conservative ingredient-name match.
+    if (checkCustomAllergens(recipe.ingredients, request.customAllergies ?? []).length > 0) {
+      return { passed: false, reason: 'allergen' }
+    }
     if (!ingredientsRespectDiet(recipe.ingredients, request.dietaryPreferences)) {
       return { passed: false, reason: 'diet' }
     }
@@ -265,14 +273,19 @@ function buildPlanFromGemini(
 /**
  * Equipment constraints are deterministic for the library fallback but
  * CANNOT be verified for AI output — the models carry no trusted equipment
- * tags. Say so honestly instead of implying verification.
+ * tags. Say so honestly instead of implying verification. Free-text custom
+ * equipment can never be verified either way.
  */
 function buildAiEquipmentWarnings(request: MealPlanGenerateRequest): string[] {
-  if (!request.equipment || request.equipment.length === 0) {
+  const hasCustom = (request.customEquipment ?? []).length > 0
+  if (
+    (!request.equipment || request.equipment.length === 0) &&
+    !hasCustom
+  ) {
     return []
   }
-  const hasStove = request.equipment.includes('stove')
-  if (hasStove && request.equipment.length === 1) {
+  const hasStove = request.equipment?.includes('stove') ?? false
+  if (hasStove && request.equipment?.length === 1 && !hasCustom) {
     return []
   }
   return [
@@ -333,6 +346,7 @@ function buildPlanFromLibrary(
         rotation,
         undefined,
         request.equipment,
+        request.customAllergies ?? [],
       )
       if (!selection.recipe) {
         return null
@@ -437,6 +451,9 @@ function finalisePlan(input: {
 
   const total = round2(estimatedWeeklyCost)
   const warnings = [...input.warnings]
+  if ((input.request.customAllergies ?? []).length > 0) {
+    warnings.push(CUSTOM_ALLERGY_WARNING)
+  }
   const status = budgetStatus(total, input.request.budget)
   if (status === 'over') {
     warnings.push(

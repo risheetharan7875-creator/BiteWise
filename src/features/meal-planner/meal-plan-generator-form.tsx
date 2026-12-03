@@ -8,6 +8,8 @@ import {
   BUDGET_AMOUNT_MAX,
   BUDGET_AMOUNT_MIN,
   CUISINES,
+  CUSTOM_ALLERGIES_MAX,
+  CUSTOM_ALLERGY_NAME_MAX_LENGTH,
   DIETARY_PREFERENCES,
   FITNESS_GOALS,
   SERVINGS_MAX,
@@ -20,12 +22,22 @@ import type {
   FitnessGoalId,
 } from '@shared/types'
 
+import { ChipInput } from '@/components/common/chip-input'
 import { OptionChipGroup } from '@/components/common/option-chip-group'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 
 import type { MealPlanGenerationInput } from '@/services/meal-plan-api'
+
+const customAllergyName = z
+  .string()
+  .trim()
+  .min(1, 'Custom allergy cannot be empty.')
+  .max(CUSTOM_ALLERGY_NAME_MAX_LENGTH, 'Custom allergies must be 40 characters or fewer.')
+  .refine((value) => /^[a-zA-Z\s\-']+$/.test(value), {
+    message: 'Custom allergies may only contain letters, spaces, hyphens and apostrophes.',
+  })
 
 const formSchema = z.object({
   budget: z.coerce
@@ -41,6 +53,9 @@ const formSchema = z.object({
   cuisine: z.enum(CUISINES.map((cuisine) => cuisine.id) as [CuisineId, ...CuisineId[]]),
   mealsPerDay: z.coerce.number().int().min(1).max(4),
   allergies: z.array(z.enum(ALLERGENS.map((a) => a.id) as [AllergenId, ...AllergenId[]])),
+  customAllergies: z
+    .array(customAllergyName)
+    .max(CUSTOM_ALLERGIES_MAX, `At most ${CUSTOM_ALLERGIES_MAX} custom allergies.`),
   dietaryPreferences: z.array(
     z.enum(DIETARY_PREFERENCES.map((d) => d.id) as [DietaryPreferenceId, ...DietaryPreferenceId[]]),
   ),
@@ -75,11 +90,13 @@ export function MealPlanGeneratorForm({
       cuisine: 'malaysian',
       mealsPerDay: 3,
       allergies: [],
+      customAllergies: [],
       dietaryPreferences: [],
     },
   })
 
   const allergies = watch('allergies')
+  const customAllergies = watch('customAllergies')
   const dietaryPreferences = watch('dietaryPreferences')
 
   const submit = handleSubmit((values) => {
@@ -90,6 +107,7 @@ export function MealPlanGeneratorForm({
       cuisine: values.cuisine,
       mealsPerDay: values.mealsPerDay,
       allergies: values.allergies,
+      customAllergies: values.customAllergies,
       dietaryPreferences: values.dietaryPreferences,
     })
   })
@@ -212,6 +230,19 @@ export function MealPlanGeneratorForm({
               onChange={(selected) => setValue('dietaryPreferences', selected)}
             />
           </div>
+
+          <ChipInput
+            id="plan-custom-allergies"
+            label="Other allergies"
+            description="Add allergies that are not in the list above (e.g. banana, avocado, corn). They are sent to the AI as strict requirements and recipes containing them are filtered out by name."
+            values={customAllergies}
+            onChange={(values) =>
+              setValue('customAllergies', values, { shouldValidate: true })
+            }
+            placeholder="e.g. banana, avocado"
+            error={errors.customAllergies?.message}
+            errorId="plan-custom-allergies-error"
+          />
 
           <Button type="submit" size="lg" disabled={isGenerating} className="gap-2">
             {isGenerating ? (

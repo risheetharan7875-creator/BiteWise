@@ -9,8 +9,8 @@
  */
 
 import type { StudentProfile } from '@shared/student-mode'
-import type { EquipmentId, AllergenId } from '@shared/types'
-import { isEquipmentId } from '@shared/student-mode'
+import type { EquipmentId, AllergenId, CuisineId } from '@shared/types'
+import { isCuisineId, isCleanCustomEntry, isEquipmentId } from '@shared/student-mode'
 
 import type { User } from 'firebase/auth'
 
@@ -76,6 +76,21 @@ function sanitiseStudentProfile(raw: unknown): StudentProfile | null {
         (item): item is AllergenId => typeof item === 'string' && ALLERGEN_SET.has(item),
       ) as AllergenId[])
     : []
+  // New optional fields (2026-12 UX expansion): anything unreadable or too
+  // old to have them degrades to the previous behaviour.
+  const cuisine: CuisineId = isCuisineId(v.cuisine) ? v.cuisine : 'any'
+  const customAllergies = Array.isArray(v.customAllergies)
+    ? v.customAllergies
+        .filter(isCleanCustomEntry)
+        .map((item) => item.trim())
+        .slice(0, 10)
+    : []
+  const customEquipment = Array.isArray(v.customEquipment)
+    ? v.customEquipment
+        .filter(isCleanCustomEntry)
+        .map((item) => item.trim())
+        .slice(0, 8)
+    : []
   return {
     preset,
     customWeeklyBudget,
@@ -83,6 +98,9 @@ function sanitiseStudentProfile(raw: unknown): StudentProfile | null {
     experience,
     maxCookTimeMinutes,
     allergies,
+    cuisine,
+    customAllergies,
+    customEquipment,
   }
 }
 
@@ -115,6 +133,9 @@ export async function saveStudentProfile(
     experience: profile.experience,
     maxCookTimeMinutes: profile.maxCookTimeMinutes,
     allergies: [...profile.allergies],
+    cuisine: profile.cuisine ?? 'any',
+    customAllergies: [...(profile.customAllergies ?? [])],
+    customEquipment: [...(profile.customEquipment ?? [])],
     createdAt: now,
     updatedAt: now,
   }

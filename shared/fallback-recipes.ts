@@ -5,16 +5,17 @@
  * Every ingredient references the trusted catalogue by canonical name,
  * so allergens, nutrition and cost are derived from reference data.
  *
- * The library holds 121 hand-authored recipes: 12 originals in this file,
- * 99 cuisine additions and 10 equipment-specific student recipes in
+ * The library holds 130 hand-authored recipes: 12 originals in this file,
+ * 107 cuisine additions and 11 equipment-specific student recipes in
  * `shared/fallback-library/`.
  * Cuisine, diet and allergen coverage is enforced by
  * `src/test/shared-fallback-recipes.test.ts`.
  */
 
-import { checkAllergens } from './allergen-check'
+import { checkAllergens, checkCustomAllergens } from './allergen-check'
 import { CUISINE_LABELS } from './registries'
 import type { AllergenId, CuisineId, DietaryPreferenceId, EquipmentId } from './types'
+import { AFRICAN_FALLBACK_RECIPES } from './fallback-library/african'
 import { CHINESE_FALLBACK_RECIPES } from './fallback-library/chinese'
 import { INDIAN_FALLBACK_RECIPES } from './fallback-library/indian'
 import { INDONESIAN_FALLBACK_RECIPES } from './fallback-library/indonesian'
@@ -410,17 +411,18 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
   ...KOREAN_FALLBACK_RECIPES,
   ...WESTERN_FALLBACK_RECIPES,
   ...MIDDLE_EASTERN_FALLBACK_RECIPES,
+  ...AFRICAN_FALLBACK_RECIPES,
   ...STUDENT_EQUIPMENT_RECIPES,
 ]
 
 /**
  * Select a deterministic fallback recipe.
  *
- * Allergies, vegetarian/vegan preferences and (when provided) the user's
- * equipment are HARD constraints. Cuisine and cooking time are SOFT
- * constraints: when nothing matches, the constraint is relaxed with an
- * explicit warning — never silently. Returns null when no recipe can
- * satisfy the hard constraints.
+ * Allergies (registry and free-text), vegetarian/vegan preferences and
+ * (when provided) the user's equipment are HARD constraints. Cuisine and
+ * cooking time are SOFT constraints: when nothing matches, the constraint
+ * is relaxed with an explicit warning — never silently. Returns null when
+ * no recipe can satisfy the hard constraints.
  */
 export function selectFallbackRecipe(
   allergies: AllergenId[],
@@ -430,6 +432,7 @@ export function selectFallbackRecipe(
   seed: number,
   pool: FallbackRecipe[] = FALLBACK_RECIPES,
   equipment?: EquipmentId[],
+  customAllergies: string[] = [],
 ): { recipe: FallbackRecipe | null; warnings: string[] } {
   const warnings: string[] = []
 
@@ -437,6 +440,10 @@ export function selectFallbackRecipe(
     // Allergen check via the same deterministic engine used for Gemini output.
     const allergenCheck = checkAllergens(recipe.ingredients, allergies)
     if (allergenCheck.conflicts.length > 0) {
+      return false
+    }
+    // Free-text allergies: conservative ingredient-name match.
+    if (checkCustomAllergens(recipe.ingredients, customAllergies).length > 0) {
       return false
     }
     // Vegetarian / vegan preferences are hard requirements.

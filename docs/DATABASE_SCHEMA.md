@@ -525,7 +525,7 @@ Path: `users/{uid}/mealPlans/{planId}`
 | `days[].meals[].slot` | string | Yes | `breakfast`, `lunch`, `dinner` or `snack` |
 | `days[].meals[].recipeId` | string \| null | Yes | `null` means the slot is empty |
 | `days[].meals[].servings` | number | Yes | Positive integer |
-| `allergies` | string[] | No | Phase 4 restrictions used when generating |
+| `allergies` | string[] | No | Phase 4 restrictions used when generating; custom (free-text) allergies are appended here so the plan records every active restriction (2026-12) |
 | `dietaryPreferences` | string[] | No | Phase 4 restrictions used when generating |
 | `createdAt` | string | Yes | ISO-8601 timestamp |
 | `updatedAt` | string | Yes | ISO-8601 timestamp |
@@ -1180,6 +1180,9 @@ Path: `users/{uid}/profile/student` (single document inside the Phase 1 profile 
 | `experience` | string | Yes | `beginner`, `some-experience` or `confident` |
 | `maxCookTimeMinutes` | number | Yes | One of 10, 20, 30, 45, 60 (prep + cook) |
 | `allergies` | string[] | Yes | Valid `AllergenId` values; reused by the meal-plan request |
+| `cuisine` | string | No | Valid `CuisineId` (2026-12). Missing on pre-expansion documents means `any` — the previous behaviour |
+| `customAllergies` | string[] | No | Free-text allergies beyond the registry (2026-12), max 10 clean entries; filtered by conservative ingredient-name matching |
+| `customEquipment` | string[] | No | Free-text kitchen equipment beyond the registry (2026-12), max 8 clean entries; informational for the AI prompt, never claims to filter |
 | `createdAt` | ISO-8601 string | Yes | First-save timestamp (preserved on replace) |
 | `updatedAt` | ISO-8601 string | Yes | Last-save timestamp |
 

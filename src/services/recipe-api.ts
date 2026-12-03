@@ -22,6 +22,8 @@ export interface RecipeGenerationInput {
   availableIngredients: string[]
   purchasableIngredients: string[]
   allergies: AllergenId[]
+  /** Free-text allergies beyond the allergen registry. */
+  customAllergies?: string[]
   dietaryPreferences: DietaryPreferenceId[]
   cuisine: CuisineId
   fitnessGoal: FitnessGoalId
@@ -151,6 +153,7 @@ export async function requestRecipeGeneration(
         availableIngredients: input.availableIngredients,
         purchasableIngredients: input.purchasableIngredients,
         allergies: input.allergies,
+        customAllergies: input.customAllergies ?? [],
         dietaryPreferences: input.dietaryPreferences,
         cuisine: input.cuisine,
         fitnessGoal: input.fitnessGoal,

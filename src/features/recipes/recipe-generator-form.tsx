@@ -7,6 +7,8 @@ import {
   ALLERGENS,
   COOKING_TIME_OPTIONS,
   CUISINES,
+  CUSTOM_ALLERGIES_MAX,
+  CUSTOM_ALLERGY_NAME_MAX_LENGTH,
   DIETARY_PREFERENCES,
   FITNESS_GOALS,
 } from '@shared/registries'
@@ -33,12 +35,24 @@ const ingredientName = z
   .min(1)
   .max(60, 'Ingredient names must be 60 characters or fewer.')
 
+const customAllergyName = z
+  .string()
+  .trim()
+  .min(1, 'Custom allergy cannot be empty.')
+  .max(CUSTOM_ALLERGY_NAME_MAX_LENGTH, 'Custom allergies must be 40 characters or fewer.')
+  .refine((value) => /^[a-zA-Z\s\-']+$/.test(value), {
+    message: 'Custom allergies may only contain letters, spaces, hyphens and apostrophes.',
+  })
+
 const formSchema = z.object({
   availableIngredients: z
     .array(ingredientName)
     .min(1, 'Add at least one ingredient you already have.'),
   purchasableIngredients: z.array(ingredientName).max(30),
   allergies: z.array(z.enum(ALLERGENS.map((a) => a.id) as [AllergenId, ...AllergenId[]])),
+  customAllergies: z
+    .array(customAllergyName)
+    .max(CUSTOM_ALLERGIES_MAX, `At most ${CUSTOM_ALLERGIES_MAX} custom allergies.`),
   dietaryPreferences: z.array(
     z.enum(DIETARY_PREFERENCES.map((d) => d.id) as [DietaryPreferenceId, ...DietaryPreferenceId[]]),
   ),
@@ -80,6 +94,7 @@ export function RecipeGeneratorForm({ onSubmit, isGenerating }: RecipeGeneratorF
       availableIngredients: [],
       purchasableIngredients: [],
       allergies: [],
+      customAllergies: [],
       dietaryPreferences: [],
       cuisine: 'any',
       fitnessGoal: 'balanced_eating',
@@ -91,6 +106,7 @@ export function RecipeGeneratorForm({ onSubmit, isGenerating }: RecipeGeneratorF
   const availableIngredients = watch('availableIngredients')
   const purchasableIngredients = watch('purchasableIngredients')
   const allergies = watch('allergies')
+  const customAllergies = watch('customAllergies')
   const dietaryPreferences = watch('dietaryPreferences')
 
   const submit = handleSubmit((values) => {
@@ -98,6 +114,7 @@ export function RecipeGeneratorForm({ onSubmit, isGenerating }: RecipeGeneratorF
       availableIngredients: values.availableIngredients.map((v) => v.trim()),
       purchasableIngredients: values.purchasableIngredients.map((v) => v.trim()),
       allergies: values.allergies,
+      customAllergies: values.customAllergies,
       dietaryPreferences: values.dietaryPreferences,
       cuisine: values.cuisine,
       fitnessGoal: values.fitnessGoal,
@@ -159,6 +176,19 @@ export function RecipeGeneratorForm({ onSubmit, isGenerating }: RecipeGeneratorF
               onChange={(selected) => setValue('dietaryPreferences', selected)}
             />
           </div>
+
+          <ChipInput
+            id="custom-allergies"
+            label="Other allergies"
+            description="Add allergies that are not in the list above (e.g. banana, avocado, corn). They are sent to the AI as strict requirements and recipes containing them are filtered out by name."
+            values={customAllergies}
+            onChange={(values) =>
+              setValue('customAllergies', values, { shouldValidate: true })
+            }
+            placeholder="e.g. banana, avocado"
+            error={errors.customAllergies?.message}
+            errorId="custom-allergies-error"
+          />
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-2">

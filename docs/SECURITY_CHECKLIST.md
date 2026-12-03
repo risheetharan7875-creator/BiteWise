@@ -329,6 +329,8 @@ These tests must be executed with the Firebase emulator or a dedicated test proj
 | API-10 | Sanitise and schema-validate Gemini output before returning it. | Code | Verified (Vitest, `shared/gemini.ts` schema) |
 | API-11 | Apply deterministic allergen checks after generation. | Code | Verified (Vitest, `shared/allergen-check.ts`) |
 | API-12 | Apply best-effort rate limits. | Code | Implemented (per-isolate, 429 + Retry-After) |
+| API-13 | Constrain free-text fields that enter AI prompts to a conservative character allowlist and bounded counts. | Code | Verified (Vitest, 2026-12: `customAllergies`/`customEquipment` in `shared/request-schema.ts` — letters/space/hyphen/apostrophe plus digits/parentheses for equipment, max 10/8 items, max 40 chars each; reject-and-fallback, never echo, on violation) |
+| API-14 | Enforce free-text custom allergies deterministically, independent of AI cooperation. | Code | Verified (Vitest, 2026-12: `checkCustomAllergens` conservative name matching in the safety review and the fallback hard filter; every response using custom allergies carries the honest limits warning) |
 
 ---
 

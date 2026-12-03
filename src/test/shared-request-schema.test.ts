@@ -108,6 +108,59 @@ describe('recipeGenerateRequestSchema', () => {
       false,
     )
   })
+
+  it('accepts weight_gain and rejects the removed heart_health goal', () => {
+    expect(
+      recipeGenerateRequestSchema.safeParse({ ...validRequest, fitnessGoal: 'weight_gain' })
+        .success,
+    ).toBe(true)
+    expect(
+      recipeGenerateRequestSchema.safeParse({ ...validRequest, fitnessGoal: 'heart_health' })
+        .success,
+    ).toBe(false)
+  })
+
+  it('accepts African cuisine', () => {
+    expect(
+      recipeGenerateRequestSchema.safeParse({ ...validRequest, cuisine: 'african' }).success,
+    ).toBe(true)
+  })
+
+  it('defaults customAllergies to an empty list when omitted', () => {
+    const parsed = recipeGenerateRequestSchema.parse(validRequest)
+    expect(parsed.customAllergies).toEqual([])
+  })
+
+  it('accepts clean free-text custom allergies', () => {
+    const result = recipeGenerateRequestSchema.safeParse({
+      ...validRequest,
+      customAllergies: ['banana', 'avocado'],
+    })
+    expect(result.success).toBe(true)
+  })
+
+  it('rejects custom allergies with unsupported characters or excessive length', () => {
+    expect(
+      recipeGenerateRequestSchema.safeParse({
+        ...validRequest,
+        customAllergies: ['banana<script>'],
+      }).success,
+    ).toBe(false)
+    expect(
+      recipeGenerateRequestSchema.safeParse({
+        ...validRequest,
+        customAllergies: ['a'.repeat(41)],
+      }).success,
+    ).toBe(false)
+  })
+
+  it('rejects more than ten custom allergies', () => {
+    const result = recipeGenerateRequestSchema.safeParse({
+      ...validRequest,
+      customAllergies: Array.from({ length: 11 }, (_, i) => `allergy ${i}`),
+    })
+    expect(result.success).toBe(false)
+  })
 })
 
 const validMealPlanRequest = {
@@ -209,5 +262,43 @@ describe('mealPlanGenerateRequestSchema', () => {
         country: 'US',
       }).success,
     ).toBe(false)
+  })
+
+  it('defaults customAllergies and customEquipment to empty lists', () => {
+    const parsed = mealPlanGenerateRequestSchema.parse(validMealPlanRequest)
+    expect(parsed.customAllergies).toEqual([])
+    expect(parsed.customEquipment).toEqual([])
+  })
+
+  it('accepts clean free-text custom allergies and equipment', () => {
+    const result = mealPlanGenerateRequestSchema.safeParse({
+      ...validMealPlanRequest,
+      customAllergies: ['banana'],
+      customEquipment: ['toaster oven', "blender (hand-held)"],
+    })
+    expect(result.success).toBe(true)
+  })
+
+  it('rejects junk custom allergies and equipment', () => {
+    expect(
+      mealPlanGenerateRequestSchema.safeParse({
+        ...validMealPlanRequest,
+        customAllergies: ['banana<script>'],
+      }).success,
+    ).toBe(false)
+    expect(
+      mealPlanGenerateRequestSchema.safeParse({
+        ...validMealPlanRequest,
+        customEquipment: ['oven!'],
+      }).success,
+    ).toBe(false)
+  })
+
+  it('rejects more than eight custom equipment items', () => {
+    const result = mealPlanGenerateRequestSchema.safeParse({
+      ...validMealPlanRequest,
+      customEquipment: Array.from({ length: 9 }, (_, i) => `appliance ${i}`),
+    })
+    expect(result.success).toBe(false)
   })
 })

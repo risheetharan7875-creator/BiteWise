@@ -89,6 +89,11 @@ export function buildPrompt(request: RecipeGenerateRequest): string {
       `STRICT ALLERGY REQUIREMENT: the recipe must NOT contain any of these allergens: ${request.allergies.join(', ')}.`,
     )
   }
+  if (request.customAllergies && request.customAllergies.length > 0) {
+    parts.push(
+      `STRICT CUSTOM ALLERGY REQUIREMENT: the user is also allergic to: ${request.customAllergies.join(', ')}. The recipe must NOT contain these ingredients or anything made from them.`,
+    )
+  }
   if (request.dietaryPreferences.length > 0) {
     parts.push(`Dietary preferences: ${request.dietaryPreferences.join(', ')}.`)
   }
@@ -319,6 +324,11 @@ export function buildMealPlanPrompt(request: MealPlanGenerateRequest): string {
       `STRICT ALLERGY REQUIREMENT: no recipe may contain any of these allergens: ${request.allergies.join(', ')}.`,
     )
   }
+  if (request.customAllergies && request.customAllergies.length > 0) {
+    parts.push(
+      `STRICT CUSTOM ALLERGY REQUIREMENT: the user is also allergic to: ${request.customAllergies.join(', ')}. No recipe may contain these ingredients or anything made from them.`,
+    )
+  }
   if (request.dietaryPreferences.length > 0) {
     parts.push(`Dietary preferences: ${request.dietaryPreferences.join(', ')}.`)
   }
@@ -326,8 +336,14 @@ export function buildMealPlanPrompt(request: MealPlanGenerateRequest): string {
     const labels = request.equipment
       .map((item) => (item === 'stove' ? 'stove/hob' : item.replace(/-/g, ' ')))
       .join(', ')
+    const extra = request.customEquipment ?? []
+    const customLabels = extra.length > 0 ? `, ${extra.join(', ')}` : ''
     parts.push(
-      `STRICT EQUIPMENT REQUIREMENT: the user ONLY has a ${labels}. Every recipe must be cookable with nothing else — no oven, no blender and no other appliance.`,
+      `STRICT EQUIPMENT REQUIREMENT: the user ONLY has a ${labels}${customLabels}. Every recipe must be cookable with nothing else — no oven, no blender and no other appliance.`,
+    )
+  } else if (request.customEquipment && request.customEquipment.length > 0) {
+    parts.push(
+      `EQUIPMENT NOTE: the user also owns a ${request.customEquipment.join(', ')}. Prefer recipes that use it when helpful.`,
     )
   }
   parts.push(

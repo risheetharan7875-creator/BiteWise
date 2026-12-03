@@ -318,12 +318,12 @@ Cloudflare Pages Functions are selected to keep the backend close to the static 
 Implemented as the root-level `shared/` directory instead of `functions/lib`, so the exact same pure TypeScript is importable by BOTH Cloudflare Functions and the frontend without duplication (ADR-009):
 
 - `types.ts` — API request/response contracts and registry union types.
-- `registries.ts` — allergens, dietary preferences, fitness goals, cuisines, limits, option tuples.
+- `registries.ts` — allergens, dietary preferences, fitness goals (weight gain added, heart health removed 2026-12), cuisines (incl. African, added 2026-12), limits, option tuples and the free-text entry bounds/warning shared by the forms.
 - `ingredient-data.ts` — trusted catalogue: nutrition per 100 g, price per 100 g MYR, aliases, allergen tags.
 - `unit-conversion.ts` — quantity → grams conversion with `estimated` flags.
 - `allergen-check.ts` — deterministic allergen detection and conflict checking.
 - `nutrition.ts` / `cost.ts` — app-owned nutrition and cost computation.
-- `fallback-recipes.ts` — the 100-recipe fallback library and deterministic selection. Twelve originals live in this file; 88 hand-authored additions are grouped by cuisine in `shared/fallback-library/` (12 cuisine files, merged into `FALLBACK_RECIPES`).
+- `fallback-recipes.ts` — the 130-recipe fallback library and deterministic selection (including the custom-allergy name hard filter). Twelve originals live in this file; 118 hand-authored additions live in `shared/fallback-library/` (107 grouped across 13 cuisine files, 11 equipment-specific student recipes, merged into `FALLBACK_RECIPES`).
 - `request-schema.ts` — server-side Zod request validation for recipes and meal plans.
 - `budget.ts` — budget period normalisation, status, summary and cost-per-serving.
 - `grocery.ts` — Malaysian grocery catalogue, gram-based consolidation, price overrides and cheaper alternatives.

@@ -14,7 +14,7 @@ Repository inspection at the time of review found:
 - `functions/api/meal-plans/generate.ts` implements `POST /api/meal-plans/generate` (§20) on top of `shared/meal-plan-generation.ts`, `shared/grocery.ts` and `shared/budget.ts`.
 - No other `functions/` routes exist yet; their sections remain planned contracts.
 
-For the implemented endpoints, request and response behaviour is enforced by code: server-side Zod validation (`shared/request-schema.ts`), the generation orchestrators (`shared/recipe-generation.ts`, `shared/meal-plan-generation.ts`) and HTTP adapters in `functions/`. The shared layer has 280 passing Vitest tests covering validation, allergen safety, nutrition/cost computation, budget arithmetic, grocery consolidation, the Groq second rung, fallback triggers, fallback-library consistency (100 hand-authored recipes, cuisine/diet/allergen coverage) and response shape. Live production behaviour was verified on the deployed Cloudflare Pages URL after the Phase 3 deployment (2026-12-02) and again after the Phase 4 deployment (2026-12-02): `GET /api/health` returns `ok`, the Phase 4 build is live on all routes, and `POST /api/meal-plans/generate` returned a validated labelled fallback plan (source `fallback`, seven days, four slots per day, app-computed cost and nutrition, budget over-spend warning) with correct 400/405/415 error shapes. During the Phase 4 check the Gemini API was quota-limited, so both generation endpoints served the designed fallback path. A recheck after the Groq rung deployment (2026-12-02) confirmed the full chain live: nine consecutive `POST /api/meal-plans/generate` requests were served by Gemini (`source: "gemini"`), Groq (`source: "groq"`) and the labelled library fallback (`source: "fallback"`), and `/api/recipes/generate` returned a real Gemini recipe; nutrition, cost, allergens and warnings were app-computed in every response.
+For the implemented endpoints, request and response behaviour is enforced by code: server-side Zod validation (`shared/request-schema.ts`), the generation orchestrators (`shared/recipe-generation.ts`, `shared/meal-plan-generation.ts`) and HTTP adapters in `functions/`. The shared layer has 465 passing Vitest tests (41 suites) covering validation, allergen safety (including free-text custom-allergy name matching), nutrition/cost computation, budget arithmetic, grocery consolidation, the Groq second rung, fallback triggers, fallback-library consistency (130 hand-authored recipes, cuisine/diet/allergen coverage) and response shape. Live production behaviour was verified on the deployed Cloudflare Pages URL after the Phase 3 deployment (2026-12-02) and again after the Phase 4 deployment (2026-12-02): `GET /api/health` returns `ok`, the Phase 4 build is live on all routes, and `POST /api/meal-plans/generate` returned a validated labelled fallback plan (source `fallback`, seven days, four slots per day, app-computed cost and nutrition, budget over-spend warning) with correct 400/405/415 error shapes. During the Phase 4 check the Gemini API was quota-limited, so both generation endpoints served the designed fallback path. A recheck after the Groq rung deployment (2026-12-02) confirmed the full chain live: nine consecutive `POST /api/meal-plans/generate` requests were served by Gemini (`source: "gemini"`), Groq (`source: "groq"`) and the labelled library fallback (`source: "fallback"`), and `/api/recipes/generate` returned a real Gemini recipe; nutrition, cost, allergens and warnings were app-computed in every response.
 
 Before any endpoint is marked Implemented, its function file must exist at the documented route path and its request/response behaviour must match this specification. If implementation differs, the code and this document must be updated together.
 
@@ -598,7 +598,7 @@ No path or query parameters. Body fields are defined in the validation rules.
 }
 ```
 
-`allergies`, `dietaryPreferences`, `cuisine` and `fitnessGoal` use the registry ids defined in `shared/registries.ts` (e.g. `balanced_eating`, `indian`, `peanut`). `seed` (optional, 0–1000) rotates fallback selection deterministically; the client increments it on regenerate.
+`allergies`, `dietaryPreferences`, `cuisine` and `fitnessGoal` use the registry ids defined in `shared/registries.ts` (e.g. `balanced_eating`, `indian`, `peanut`). `customAllergies` (2026-12) accepts free-text allergies beyond the registry: they are passed to the AI as strict requirements and deterministically matched against recipe ingredient names (conservative substring match — see `checkCustomAllergens` in `shared/allergen-check.ts`). `seed` (optional, 0–1000) rotates fallback selection deterministically; the client increments it on regenerate.
 
 ### Validation rules
 
@@ -609,8 +609,9 @@ Server-side validation is Zod (`shared/request-schema.ts`) and is the security b
 | `availableIngredients` | string[] | Yes | 1–30 items; each 1–60 chars; `A–Z a–z 0–9 space - ' ( )` only |
 | `purchasableIngredients` | string[] | No | Max 30 items; same per-item rules; default `[]` |
 | `allergies` | string[] | No | Only registry values (11 allergens) |
+| `customAllergies` | string[] | No | Max 10 items; each 1–40 chars; `A–Z a–z space - '` only; default `[]` |
 | `dietaryPreferences` | string[] | No | Only registry values (6 preferences) |
-| `cuisine` | string | Yes | One of 13 registry cuisines (incl. `any`) |
+| `cuisine` | string | Yes | One of 14 registry cuisines (incl. `any`) |
 | `fitnessGoal` | string | Yes | One of 5 registry goals |
 | `maxCookingMinutes` | integer | Yes | One of the offered options: 15, 20, 30, 45, 60, 90, 120 |
 | `servings` | integer | Yes | 1–12 |
@@ -788,8 +789,11 @@ No path or query parameters. Body fields are defined in the validation rules.
 | `goal` | string | Yes | Registry fitness goal id |
 | `cuisine` | string | Yes | Registry cuisine id, including `any` |
 | `allergies` | string[] | Yes | Registry allergen ids only |
+| `customAllergies` | string[] | No | Max 10 items; each 1–40 chars; `A–Z a–z space - '` only; default `[]`; strict AI requirement plus deterministic ingredient-name matching |
 | `mealsPerDay` | integer | Yes | 1–4; maps to breakfast, lunch, dinner, snack in that order |
 | `dietaryPreferences` | string[] | Yes | Registry dietary preference ids only |
+| `equipment` | string[] | No | Registry equipment ids (Student Survival Mode); hard filter for the library fallback, prompt constraint for AI plans |
+| `customEquipment` | string[] | No | Max 8 items; each 1–40 chars; `A–Z a–z 0–9 space - ' ( )` only; default `[]`; prompt-only (never claims to filter) |
 | `seed` | integer | No | 0–100000, deterministic fallback rotation |
 
 ### Example success response JSON

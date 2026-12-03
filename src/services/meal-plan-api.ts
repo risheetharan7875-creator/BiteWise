@@ -27,10 +27,14 @@ export interface MealPlanGenerationInput {
   goal: FitnessGoalId
   cuisine: CuisineId
   allergies: AllergenId[]
+  /** Free-text allergies beyond the allergen registry. */
+  customAllergies?: string[]
   mealsPerDay: number
   dietaryPreferences: DietaryPreferenceId[]
   /** Kitchen equipment the user owns (Student Survival Mode, Phase 6). */
   equipment?: EquipmentId[]
+  /** Free-text kitchen equipment beyond the equipment registry. */
+  customEquipment?: string[]
   seed?: number
 }
 
@@ -191,11 +195,13 @@ export async function requestMealPlanGeneration(
         goal: input.goal,
         cuisine: input.cuisine,
         allergies: input.allergies,
+        customAllergies: input.customAllergies ?? [],
         mealsPerDay: input.mealsPerDay,
         dietaryPreferences: input.dietaryPreferences,
         ...(input.equipment && input.equipment.length > 0
           ? { equipment: input.equipment }
           : {}),
+        customEquipment: input.customEquipment ?? [],
         ...(input.seed !== undefined ? { seed: input.seed } : {}),
       }),
     })

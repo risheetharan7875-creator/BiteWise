@@ -390,6 +390,15 @@ export function planGuestMigration(
       experience: student.experience,
       maxCookTimeMinutes: student.maxCookTimeMinutes,
       allergies: [...student.allergies],
+      // 2026-12 UX expansion fields: copied only when the guest profile
+      // carries them, so pre-expansion guest payloads migrate unchanged.
+      ...(student.cuisine !== undefined ? { cuisine: student.cuisine } : {}),
+      ...(student.customAllergies !== undefined
+        ? { customAllergies: [...student.customAllergies] }
+        : {}),
+      ...(student.customEquipment !== undefined
+        ? { customEquipment: [...student.customEquipment] }
+        : {}),
       createdAt: student.createdAt,
       updatedAt: student.updatedAt,
     }

@@ -173,6 +173,51 @@ describe('generateMealPlan — deterministic safety review', () => {
 
     expect(body.source).toBe('fallback')
   })
+
+  it('falls back when a recipe ingredient NAME matches a free-text allergy', async () => {
+    // "banana" is not a registry allergen — only the name check catches it.
+    const payload = geminiPlanPayload({
+      recipes: [
+        {
+          ...geminiRecipe,
+          ingredients: [
+            { name: 'banana', quantity: 1, unit: 'piece' },
+            { name: 'rolled oats', quantity: 50, unit: 'g' },
+          ],
+        },
+      ],
+    })
+    const outcome = await generateMealPlan(
+      { ...baseRequest, customAllergies: ['banana'] },
+      env,
+      { fetchImpl: () => Promise.resolve(geminiHttpOk(payload)) },
+    )
+    const body = outcome.body as {
+      source: string
+      plan: { recipes: Array<{ ingredients: Array<{ name: string }> }>; warnings: string[] }
+    }
+
+    expect(body.source).toBe('fallback')
+    for (const recipe of body.plan.recipes) {
+      for (const ingredient of recipe.ingredients) {
+        expect(ingredient.name.toLowerCase()).not.toContain('banana')
+      }
+    }
+  })
+
+  it('surfaces the custom-allergy limits warning on the AI success path', async () => {
+    const outcome = await generateMealPlan(
+      { ...baseRequest, customAllergies: ['banana'] },
+      env,
+      { fetchImpl: () => Promise.resolve(geminiHttpOk(geminiPlanPayload())) },
+    )
+    const body = outcome.body as {
+      source: string
+      plan: { warnings: string[] }
+    }
+    expect(body.source).toBe('gemini')
+    expect(body.plan.warnings.join(' ')).toContain('custom allergies')
+  })
 })
 
 const groqEnv = {

@@ -65,9 +65,9 @@ function ingredientsCarryingAllergen(
 }
 
 describe('fallback recipe library consistency', () => {
-  it('is a 121-recipe library (12 originals + 99 cuisine additions + 10 student equipment recipes)', () => {
-    expect(FALLBACK_RECIPES.length).toBeGreaterThanOrEqual(110)
-    expect(FALLBACK_RECIPES.length).toBeLessThanOrEqual(130)
+  it('is a 130-recipe library (12 originals + 107 cuisine additions + 11 student equipment recipes)', () => {
+    expect(FALLBACK_RECIPES.length).toBeGreaterThanOrEqual(120)
+    expect(FALLBACK_RECIPES.length).toBeLessThanOrEqual(140)
   })
 
   it('has unique recipe ids', () => {
@@ -419,6 +419,37 @@ describe('selectFallbackRecipe', () => {
         expect(findIngredientMeta(ingredient.name)?.allergens).not.toContain('fish')
       }
     }
+  })
+
+  it('hard-filters recipes whose ingredient names match a free-text allergy', () => {
+    // "banana" is not a registry allergen — only name matching catches it.
+    for (let seed = 0; seed < 20; seed += 1) {
+      const { recipe } = selectFallbackRecipe(
+        [],
+        [],
+        'any',
+        240,
+        seed,
+        undefined,
+        undefined,
+        ['banana'],
+      )
+      expect(recipe, `seed ${seed}`).not.toBeNull()
+      if (recipe) {
+        for (const ingredient of recipe.ingredients) {
+          expect(ingredient.name.toLowerCase(), `${recipe.id}: ${ingredient.name}`).not.toContain(
+            'banana',
+          )
+        }
+      }
+    }
+  })
+
+  it('still serves African cuisine recipes from the library', () => {
+    const african = FALLBACK_RECIPES.filter((recipe) => recipe.cuisine === 'african')
+    expect(african.length).toBeGreaterThanOrEqual(5)
+    const { recipe } = selectFallbackRecipe([], [], 'african', 240, 0)
+    expect(recipe?.cuisine).toBe('african')
   })
 })
 

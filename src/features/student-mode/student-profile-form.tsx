@@ -14,6 +14,11 @@ import { z } from 'zod'
 
 import {
   ALLERGENS,
+  CUISINES,
+  CUSTOM_ALLERGIES_MAX,
+  CUSTOM_ALLERGY_NAME_MAX_LENGTH,
+  CUSTOM_EQUIPMENT_MAX,
+  CUSTOM_EQUIPMENT_NAME_MAX_LENGTH,
   EQUIPMENT_OPTIONS,
 } from '@shared/registries'
 import {
@@ -23,11 +28,13 @@ import {
 } from '@shared/student-mode'
 import type {
   AllergenId,
+  CuisineId,
   EquipmentId,
   StudentBudgetPresetId,
   StudentExperienceLevel,
 } from '@shared/types'
 
+import { ChipInput } from '@/components/common/chip-input'
 import { OptionChipGroup } from '@/components/common/option-chip-group'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -50,6 +57,29 @@ const PRESET_ENUM = STUDENT_BUDGET_PRESETS.map((preset) => preset.id) as [
   ...StudentBudgetPresetId[],
 ]
 
+const CUISINE_ENUM = CUISINES.map((cuisine) => cuisine.id) as [
+  CuisineId,
+  ...CuisineId[],
+]
+
+const customAllergyName = z
+  .string()
+  .trim()
+  .min(1, 'Custom allergy cannot be empty.')
+  .max(CUSTOM_ALLERGY_NAME_MAX_LENGTH, 'Custom allergies must be 40 characters or fewer.')
+  .refine((value) => /^[a-zA-Z\s\-']+$/.test(value), {
+    message: 'Custom allergies may only contain letters, spaces, hyphens and apostrophes.',
+  })
+
+const customEquipmentName = z
+  .string()
+  .trim()
+  .min(1, 'Custom equipment cannot be empty.')
+  .max(CUSTOM_EQUIPMENT_NAME_MAX_LENGTH, 'Custom equipment must be 40 characters or fewer.')
+  .refine((value) => /^[a-zA-Z0-9\s\-'()]+$/.test(value), {
+    message: 'Custom equipment contains unsupported characters.',
+  })
+
 const formSchema = z.object({
   preset: z.enum(PRESET_ENUM),
   customWeeklyBudget: z.coerce
@@ -59,6 +89,9 @@ const formSchema = z.object({
   equipment: z
     .array(z.enum(EQUIPMENT_ENUM))
     .min(1, 'Select at least one item you own — it powers the filters.'),
+  customEquipment: z
+    .array(customEquipmentName)
+    .max(CUSTOM_EQUIPMENT_MAX, `At most ${CUSTOM_EQUIPMENT_MAX} custom items.`),
   experience: z.enum(EXPERIENCE_ENUM),
   maxCookTimeMinutes: z.coerce
     .number()
@@ -68,6 +101,10 @@ const formSchema = z.object({
   allergies: z.array(
     z.enum(ALLERGENS.map((a) => a.id) as [AllergenId, ...AllergenId[]]),
   ),
+  customAllergies: z
+    .array(customAllergyName)
+    .max(CUSTOM_ALLERGIES_MAX, `At most ${CUSTOM_ALLERGIES_MAX} custom allergies.`),
+  cuisine: z.enum(CUISINE_ENUM),
 })
 
 type FormValues = z.output<typeof formSchema>
@@ -96,24 +133,32 @@ export function StudentProfileForm({
       preset: initial.preset,
       customWeeklyBudget: initial.customWeeklyBudget,
       equipment: initial.equipment,
+      customEquipment: initial.customEquipment ?? [],
       experience: initial.experience,
       maxCookTimeMinutes: initial.maxCookTimeMinutes,
       allergies: initial.allergies,
+      customAllergies: initial.customAllergies ?? [],
+      cuisine: initial.cuisine ?? 'any',
     },
   })
 
   const preset = watch('preset')
   const equipment = watch('equipment')
+  const customEquipment = watch('customEquipment')
   const allergies = watch('allergies')
+  const customAllergies = watch('customAllergies')
 
   const submit = handleSubmit((values) => {
     onSave({
       preset: values.preset,
       customWeeklyBudget: values.customWeeklyBudget,
       equipment: values.equipment,
+      customEquipment: values.customEquipment,
       experience: values.experience,
       maxCookTimeMinutes: values.maxCookTimeMinutes,
       allergies: values.allergies,
+      customAllergies: values.customAllergies,
+      cuisine: values.cuisine,
     })
   })
 
@@ -208,6 +253,23 @@ export function StudentProfileForm({
                 </p>
               ) : null}
             </div>
+
+            <div className="space-y-2">
+              <label htmlFor="student-cuisine" className="block text-label text-ink">
+                Preferred cuisine
+              </label>
+              <select
+                id="student-cuisine"
+                {...register('cuisine')}
+                className="h-10 w-full rounded-lg border border-input bg-white px-3 text-body-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
+              >
+                {CUISINES.map((cuisine) => (
+                  <option key={cuisine.id} value={cuisine.id}>
+                    {cuisine.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <OptionChipGroup
@@ -220,12 +282,38 @@ export function StudentProfileForm({
             errorId="student-equipment-error"
           />
 
+          <ChipInput
+            id="student-custom-equipment"
+            label="Other equipment you own"
+            description="Add appliances that are not in the list above (e.g. toaster oven, blender). They are shared with the AI when your student week is generated; library suggestions still filter on the tagged equipment only."
+            values={customEquipment}
+            onChange={(values) =>
+              setValue('customEquipment', values, { shouldValidate: true })
+            }
+            placeholder="e.g. toaster oven, blender"
+            error={errors.customEquipment?.message}
+            errorId="student-custom-equipment-error"
+          />
+
           <OptionChipGroup
             label="Allergies"
             description="Hard filter: recipes containing these are never suggested."
             options={ALLERGENS}
             selected={allergies}
             onChange={(selected) => setValue('allergies', selected)}
+          />
+
+          <ChipInput
+            id="student-custom-allergies"
+            label="Other allergies"
+            description="Add allergies that are not in the list above (e.g. banana, avocado, corn). Recipes containing them are filtered out by ingredient name."
+            values={customAllergies}
+            onChange={(values) =>
+              setValue('customAllergies', values, { shouldValidate: true })
+            }
+            placeholder="e.g. banana, avocado"
+            error={errors.customAllergies?.message}
+            errorId="student-custom-allergies-error"
           />
 
           <div className="flex justify-end">

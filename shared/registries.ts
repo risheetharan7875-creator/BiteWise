@@ -89,7 +89,7 @@ export const FITNESS_GOALS: RegistryOption<FitnessGoalId>[] = [
   { id: 'balanced_eating', label: 'Balanced eating' },
   { id: 'weight_loss', label: 'Weight loss' },
   { id: 'muscle_gain', label: 'Muscle gain' },
-  { id: 'heart_health', label: 'Heart health' },
+  { id: 'weight_gain', label: 'Weight gain' },
   { id: 'budget_focused', label: 'Budget focused' },
 ]
 
@@ -97,7 +97,7 @@ export const FITNESS_GOAL_IDS = [
   'balanced_eating',
   'weight_loss',
   'muscle_gain',
-  'heart_health',
+  'weight_gain',
   'budget_focused',
 ] as const
 
@@ -115,6 +115,7 @@ export const CUISINES: RegistryOption<CuisineId>[] = [
   { id: 'korean', label: 'Korean' },
   { id: 'western', label: 'Western' },
   { id: 'middle_eastern', label: 'Middle Eastern' },
+  { id: 'african', label: 'African' },
 ]
 
 export const CUISINE_IDS = [
@@ -131,6 +132,7 @@ export const CUISINE_IDS = [
   'korean',
   'western',
   'middle_eastern',
+  'african',
 ] as const
 
 /** Labels used when describing a recipe's cuisine in human text. */
@@ -198,6 +200,22 @@ export const BUDGET_PERIOD_IDS = ['daily', 'weekly', 'monthly'] as const
 /** Up to how many recipes Gemini may return for a meal plan in one call. */
 export const MEAL_PLAN_GEMINI_POOL_MAX = 10
 
+/** Up to how many free-text allergies a user may add beyond the registry. */
+export const CUSTOM_ALLERGIES_MAX = 10
+
+/** Maximum length of one free-text allergy entry. */
+export const CUSTOM_ALLERGY_NAME_MAX_LENGTH = 40
+
+/** Up to how many free-text kitchen equipment items a student may add. */
+export const CUSTOM_EQUIPMENT_MAX = 8
+
+/** Maximum length of one free-text equipment entry. */
+export const CUSTOM_EQUIPMENT_NAME_MAX_LENGTH = 40
+
 /** Universal warning shown whenever allergens are relevant. */
 export const CROSS_CONTAMINATION_WARNING =
   'Allergen information is estimated from BiteWise reference data. Always check product packaging and cross-contamination risks before cooking.'
+
+/** Warning shown whenever free-text (non-registry) allergies are active. */
+export const CUSTOM_ALLERGY_WARNING =
+  'Your custom allergies are matched against recipe ingredient names and passed to the AI as strict requirements. BiteWise cannot detect hidden sources of an ingredient — always check product packaging before cooking.'

@@ -32,7 +32,7 @@ export type FitnessGoalId =
   | 'balanced_eating'
   | 'weight_loss'
   | 'muscle_gain'
-  | 'heart_health'
+  | 'weight_gain'
   | 'budget_focused'
 
 /** Supported cuisines. `any` means no preference. */
@@ -50,6 +50,7 @@ export type CuisineId =
   | 'korean'
   | 'western'
   | 'middle_eastern'
+  | 'african'
 
 /** Measure units understood by the ingredient converter. */
 export type MeasureUnit =
@@ -96,6 +97,13 @@ export interface RecipeGenerateRequest {
   availableIngredients: string[]
   purchasableIngredients: string[]
   allergies: AllergenId[]
+  /**
+   * Free-text allergies beyond the registry (2026-12 UX expansion).
+   * Passed to the AI as strict requirements and matched against recipe
+   * ingredient names deterministically — see checkCustomAllergens.
+   * Optional so pre-existing clients and stored requests stay valid.
+   */
+  customAllergies?: string[]
   dietaryPreferences: DietaryPreferenceId[]
   cuisine: CuisineId
   fitnessGoal: FitnessGoalId
@@ -199,6 +207,12 @@ export interface MealPlanGenerateRequest {
   goal: FitnessGoalId
   cuisine: CuisineId
   allergies: AllergenId[]
+  /**
+   * Free-text allergies beyond the registry, shared with the recipe
+   * generator. Strict AI prompt requirement plus deterministic ingredient
+   * name matching — see checkCustomAllergens.
+   */
+  customAllergies?: string[]
   mealsPerDay: number
   dietaryPreferences: DietaryPreferenceId[]
   /**
@@ -208,6 +222,12 @@ export interface MealPlanGenerateRequest {
    * an honest warning because they cannot be equipment-verified.
    */
   equipment?: EquipmentId[]
+  /**
+   * Free-text kitchen equipment beyond the registry (Student Survival
+   * Mode). Informational for the AI prompt only — the library carries no
+   * trusted tags for these, so they never claim to filter anything.
+   */
+  customEquipment?: string[]
   /** Optional deterministic fallback rotation seed. */
   seed?: number
 }

@@ -11,6 +11,10 @@ import {
   BUDGET_AMOUNT_MIN,
   COOKING_TIME_OPTIONS,
   CUISINE_IDS,
+  CUSTOM_ALLERGIES_MAX,
+  CUSTOM_ALLERGY_NAME_MAX_LENGTH,
+  CUSTOM_EQUIPMENT_MAX,
+  CUSTOM_EQUIPMENT_NAME_MAX_LENGTH,
   DIETARY_PREFERENCE_IDS,
   EQUIPMENT_IDS,
   FITNESS_GOAL_IDS,
@@ -37,6 +41,32 @@ const ingredientName = z
     message: 'Ingredient name contains unsupported characters.',
   })
 
+/** Free-text allergy entry (beyond the allergen registry). */
+const customAllergyName = z
+  .string()
+  .trim()
+  .min(1, 'Custom allergy cannot be empty.')
+  .max(
+    CUSTOM_ALLERGY_NAME_MAX_LENGTH,
+    `Custom allergy must be at most ${CUSTOM_ALLERGY_NAME_MAX_LENGTH} characters.`,
+  )
+  .refine((value) => /^[a-zA-Z\s\-']+$/.test(value), {
+    message: 'Custom allergy contains unsupported characters.',
+  })
+
+/** Free-text kitchen equipment entry (beyond the equipment registry). */
+const customEquipmentName = z
+  .string()
+  .trim()
+  .min(1, 'Custom equipment cannot be empty.')
+  .max(
+    CUSTOM_EQUIPMENT_NAME_MAX_LENGTH,
+    `Custom equipment must be at most ${CUSTOM_EQUIPMENT_NAME_MAX_LENGTH} characters.`,
+  )
+  .refine((value) => /^[a-zA-Z0-9\s\-'()]+$/.test(value), {
+    message: 'Custom equipment contains unsupported characters.',
+  })
+
 export const recipeGenerateRequestSchema = z.object({
   availableIngredients: z
     .array(ingredientName)
@@ -48,6 +78,10 @@ export const recipeGenerateRequestSchema = z.object({
   allergies: z
     .array(z.enum(ALLERGEN_IDS))
     .max(ALLERGEN_IDS.length, 'Too many allergies selected.'),
+  customAllergies: z
+    .array(customAllergyName)
+    .max(CUSTOM_ALLERGIES_MAX, `At most ${CUSTOM_ALLERGIES_MAX} custom allergies are allowed.`)
+    .default([]),
   dietaryPreferences: z
     .array(z.enum(DIETARY_PREFERENCE_IDS))
     .max(DIETARY_PREFERENCE_IDS.length, 'Too many dietary preferences selected.'),
@@ -114,6 +148,10 @@ export const mealPlanGenerateRequestSchema = z.object({
   allergies: z
     .array(z.enum(ALLERGEN_IDS))
     .max(ALLERGEN_IDS.length, 'Too many allergies selected.'),
+  customAllergies: z
+    .array(customAllergyName)
+    .max(CUSTOM_ALLERGIES_MAX, `At most ${CUSTOM_ALLERGIES_MAX} custom allergies are allowed.`)
+    .default([]),
   mealsPerDay: z
     .number()
     .int('Meals per day must be a whole number.')
@@ -126,6 +164,10 @@ export const mealPlanGenerateRequestSchema = z.object({
     .array(z.enum(EQUIPMENT_IDS))
     .max(EQUIPMENT_IDS.length, 'Too many equipment items selected.')
     .optional(),
+  customEquipment: z
+    .array(customEquipmentName)
+    .max(CUSTOM_EQUIPMENT_MAX, `At most ${CUSTOM_EQUIPMENT_MAX} custom equipment items are allowed.`)
+    .default([]),
   seed: z.number().int().min(0).max(100000).optional(),
 })
 

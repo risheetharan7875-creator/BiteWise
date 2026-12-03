@@ -13,7 +13,7 @@
  * generation pipeline is testable in Vitest without Cloudflare.
  */
 
-import { checkAllergens } from './allergen-check'
+import { checkAllergens, checkCustomAllergens } from './allergen-check'
 import { computeCost } from './cost'
 import {
   scaleFallbackIngredients,
@@ -28,7 +28,7 @@ import {
 } from './gemini'
 import { generateRecipeWithGroq, type GroqEnv } from './groq'
 import { computeNutrition } from './nutrition'
-import { CUISINE_LABELS } from './registries'
+import { CUISINE_LABELS, CUSTOM_ALLERGY_WARNING } from './registries'
 import type {
   ApiErrorBody,
   GeneratedRecipe,
@@ -87,11 +87,16 @@ export async function generateRecipe(
 
   const gemini = await generateRecipeWithGemini(request, env, fetchImpl)
 
+  const customAllergies = request.customAllergies ?? []
+
   if (gemini.ok && gemini.recipe) {
     const review = reviewGeminiRecipe(gemini.recipe, request)
     if (review.passed) {
       return successResponse(
-        buildRecipeFromAi(gemini.recipe, request, randomId, 'gemini'),
+        appendCustomAllergyWarning(
+          buildRecipeFromAi(gemini.recipe, request, randomId, 'gemini'),
+          customAllergies,
+        ),
         'gemini',
         now,
       )
@@ -106,7 +111,10 @@ export async function generateRecipe(
       const review = reviewGeminiRecipe(groq.recipe, request)
       if (review.passed) {
         return successResponse(
-          buildRecipeFromAi(groq.recipe, request, randomId, 'groq'),
+          appendCustomAllergyWarning(
+            buildRecipeFromAi(groq.recipe, request, randomId, 'groq'),
+            customAllergies,
+          ),
           'groq',
           now,
         )
@@ -121,6 +129,9 @@ export async function generateRecipe(
     request.cuisine,
     request.maxCookingMinutes,
     seed,
+    undefined,
+    undefined,
+    customAllergies,
   )
 
   if (!fallback.recipe) {
@@ -136,11 +147,31 @@ export async function generateRecipe(
 
   // Merge fallback-selection warnings (soft constraint relaxations).
   body.recipe.warnings = [...fallback.warnings, ...body.recipe.warnings]
+  if (customAllergies.length > 0) {
+    body.recipe.warnings.push(CUSTOM_ALLERGY_WARNING)
+  }
   if (gemini.failureReason === 'timeout') {
     body.recipe.warnings.push(AI_TIMEOUT_HINT)
   }
 
   return { status: 200, body }
+}
+
+/**
+ * Surface the limits of free-text allergy matching whenever custom
+ * allergies are active — the name match is conservative, not a guarantee.
+ */
+function appendCustomAllergyWarning(
+  recipe: GeneratedRecipe,
+  customAllergies: string[],
+): GeneratedRecipe {
+  if (customAllergies.length === 0) {
+    return recipe
+  }
+  return {
+    ...recipe,
+    warnings: [...recipe.warnings, CUSTOM_ALLERGY_WARNING],
+  }
 }
 
 /**
@@ -158,6 +189,15 @@ export function reviewGeminiRecipe(
   )
 
   if (allergenCheck.conflicts.length > 0) {
+    return { passed: false, reason: 'allergen-conflict' }
+  }
+
+  // Free-text allergies: conservative ingredient-name match.
+  const customConflicts = checkCustomAllergens(
+    recipe.ingredients.map((i) => ({ name: i.name, quantity: i.quantity, unit: i.unit })),
+    request.customAllergies ?? [],
+  )
+  if (customConflicts.length > 0) {
     return { passed: false, reason: 'allergen-conflict' }
   }
 

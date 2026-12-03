@@ -10,11 +10,12 @@
  * Functions — keep it pure.
  */
 
-import { checkAllergens } from './allergen-check'
+import { checkAllergens, checkCustomAllergens } from './allergen-check'
 import { convertToGrams } from './unit-conversion'
-import { EQUIPMENT_IDS } from './registries'
+import { CUISINE_IDS, EQUIPMENT_IDS } from './registries'
 import type {
   AllergenId,
+  CuisineId,
   EquipmentId,
   MealPlanGenerateRequest,
   StudentBudgetPresetId,
@@ -28,6 +29,23 @@ export interface StudentProfile {
   customWeeklyBudget: number
   equipment: EquipmentId[]
   experience: StudentExperienceLevel
+  /**
+   * Preferred cuisine for suggestions and student weeks.
+   * Optional so profiles saved before the cuisine picker stay valid; a
+   * missing value means "any cuisine" — the previous behaviour.
+   */
+  cuisine?: CuisineId
+  /**
+   * Free-text allergies beyond the allergen registry. Filtered by
+   * conservative ingredient-name matching, exactly like the generator.
+   */
+  customAllergies?: string[]
+  /**
+   * Free-text kitchen equipment beyond the equipment registry.
+   * Informational: passed to the AI prompt for student weeks; the
+   * deterministic ranking cannot verify untagged appliances.
+   */
+  customEquipment?: string[]
   /** Maximum total (prep + cook) minutes per meal. */
   maxCookTimeMinutes: number
   allergies: AllergenId[]
@@ -72,6 +90,12 @@ export interface StudentRecipeLike {
   equipment?: EquipmentId[]
   /** Hand-authored one-pot tag (fallback library only). */
   onePot?: boolean
+  /**
+   * Cuisine label or registry id, when known. Used to honour the profile's
+   * cuisine preference in suggestions; recipes without one are filtered out
+   * whenever a specific cuisine is selected.
+   */
+  cuisine?: string
 }
 
 /** Default profile used before the user saves anything. */
@@ -83,6 +107,9 @@ export function createDefaultStudentProfile(): StudentProfile {
     experience: 'beginner',
     maxCookTimeMinutes: 30,
     allergies: [],
+    cuisine: 'any',
+    customAllergies: [],
+    customEquipment: [],
   }
 }
 
@@ -159,11 +186,13 @@ export function buildStudentMealPlanRequest(
     country: 'MY',
     servings: 2,
     goal: 'budget_focused',
-    cuisine: 'any',
+    cuisine: profile.cuisine ?? 'any',
     allergies: [...profile.allergies],
+    customAllergies: [...(profile.customAllergies ?? [])],
     mealsPerDay: 3,
     dietaryPreferences: [],
     equipment: [...profile.equipment],
+    customEquipment: [...(profile.customEquipment ?? [])],
     seed,
   }
 }
@@ -177,8 +206,30 @@ export interface StudentSuggestion<T extends StudentRecipeLike> {
 }
 
 /**
+ * True when a recipe matches the profile's cuisine preference. Matching is
+ * label-based and case-insensitive: a saved AI recipe tagged "West African"
+ * matches the `african` preference, "Chinese" matches `chinese`. Recipes
+ * without any cuisine never match a specific preference.
+ */
+export function matchesStudentCuisine(
+  recipeCuisine: string | undefined,
+  cuisine: CuisineId,
+): boolean {
+  if (cuisine === 'any') {
+    return true
+  }
+  if (!recipeCuisine) {
+    return false
+  }
+  const wanted = cuisine.replace(/_/g, ' ').toLowerCase().trim()
+  const have = recipeCuisine.replace(/_/g, ' ').toLowerCase().trim()
+  return have.includes(wanted)
+}
+
+/**
  * Rank recipes for a student profile: HARD filters first (equipment,
- * maximum time, allergies, vegetarian/vegan), then a deterministic score.
+ * maximum time, allergies — registry and free-text — cuisine preference,
+ * vegetarian/vegan), then a deterministic score.
  *
  * Score (lower = better): cost per serving dominates, then total time and
  * step count. One-pot and batch-friendly recipes get a flat boost, and the
@@ -191,12 +242,17 @@ export function rankStudentRecipes<T extends StudentRecipeLike & { title: string
   ingredientNames: (recipe: T) => string[] = () => [],
 ): StudentSuggestion<T>[] {
   const suggestions: StudentSuggestion<T>[] = []
+  const cuisine = profile.cuisine ?? 'any'
+  const customAllergies = profile.customAllergies ?? []
 
   for (const recipe of recipes) {
     if (!isRecipeCookableWith(recipe, profile.equipment)) {
       continue
     }
     if (!isWithinMaxCookTime(recipe, profile.maxCookTimeMinutes)) {
+      continue
+    }
+    if (!matchesStudentCuisine(recipe.cuisine, cuisine)) {
       continue
     }
     const names = ingredientNames(recipe)
@@ -206,6 +262,12 @@ export function rankStudentRecipes<T extends StudentRecipeLike & { title: string
         profile.allergies,
       )
       if (allergenCheck.conflicts.length > 0) {
+        continue
+      }
+      if (checkCustomAllergens(
+        names.map((name) => ({ name, quantity: 1, unit: 'g' })),
+        customAllergies,
+      ).length > 0) {
         continue
       }
     }
@@ -291,4 +353,22 @@ export function equipmentLabel(id: EquipmentId): string {
 /** Validate an unknown persisted value as an EquipmentId (storage guard). */
 export function isEquipmentId(value: unknown): value is EquipmentId {
   return typeof value === 'string' && (EQUIPMENT_IDS as readonly string[]).includes(value)
+}
+
+/** Validate an unknown persisted value as a CuisineId (storage guard). */
+export function isCuisineId(value: unknown): value is CuisineId {
+  return typeof value === 'string' && (CUISINE_IDS as readonly string[]).includes(value)
+}
+
+/**
+ * Validate a persisted free-text list (custom allergies / equipment).
+ * Storage guard only — API-level validation lives in request-schema.
+ */
+export function isCleanCustomEntry(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.trim().length > 0 &&
+    value.trim().length <= 40 &&
+    /^[a-zA-Z0-9\s\-'()]+$/.test(value.trim())
+  )
 }

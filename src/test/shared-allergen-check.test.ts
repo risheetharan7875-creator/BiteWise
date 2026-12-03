@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { checkAllergens } from '@shared/allergen-check'
+import { checkAllergens, checkCustomAllergens } from '@shared/allergen-check'
 import { findIngredientMeta } from '@shared/ingredient-data'
 
 describe('allergen-check', () => {
@@ -106,6 +106,37 @@ describe('allergen-check', () => {
       const result = checkAllergens([{ name: 'kicap', quantity: 1, unit: 'tbsp' }], [])
       expect(result.presentAllergenLabels).toContain('Soy')
       expect(result.presentAllergenLabels).toContain('Wheat / gluten')
+    })
+  })
+
+  describe('checkCustomAllergens (free-text allergies)', () => {
+    const ingredients = (names: string[]) =>
+      names.map((name) => ({ name, quantity: 1, unit: 'g' }))
+
+    it('matches ingredient names case-insensitively', () => {
+      expect(checkCustomAllergens(ingredients(['Banana']), ['banana'])).toEqual(['banana'])
+    })
+
+    it('matches conservatively by substring — "corn" disqualifies "corn flour"', () => {
+      expect(checkCustomAllergens(ingredients(['corn flour', 'egg']), ['corn'])).toEqual([
+        'corn',
+      ])
+    })
+
+    it('returns no conflicts for unrelated terms', () => {
+      expect(checkCustomAllergens(ingredients(['egg', 'white rice']), ['banana'])).toEqual([])
+    })
+
+    it('checks every custom term independently', () => {
+      const conflicts = checkCustomAllergens(
+        ingredients(['banana', 'avocado', 'egg']),
+        ['banana', 'avocado'],
+      )
+      expect(conflicts).toEqual(['banana', 'avocado'])
+    })
+
+    it('returns empty for an empty custom list', () => {
+      expect(checkCustomAllergens(ingredients(['egg']), [])).toEqual([])
     })
   })
 })
