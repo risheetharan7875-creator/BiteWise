@@ -174,9 +174,6 @@ export default function WelcomePage() {
               </div>
             </div>
           </div>
-          <p className="mt-4 text-center text-caption text-charcoal/45">
-            Phase 1 foundation preview — these capabilities are planned, not yet active.
-          </p>
         </div>
       </section>
 
@@ -247,39 +244,6 @@ export default function WelcomePage() {
             imageAlt="Fresh groceries and produce in a market setting"
             visual={<BudgetPreview />}
           />
-        </div>
-      </section>
-
-      <section className="px-5 pb-16 sm:px-8 lg:pb-24">
-        <div className="relative mx-auto max-w-[1320px] overflow-hidden rounded-[2.5rem] bg-charcoal px-6 py-14 text-white shadow-editorial sm:px-10 lg:px-14 lg:py-16">
-          <div
-            aria-hidden="true"
-            className="absolute -right-24 -top-28 size-96 rounded-organic bg-forest/10"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute -bottom-32 left-1/4 size-80 rounded-organic-alt bg-sage/10"
-          />
-
-          <div className="relative z-10 grid gap-6 md:gap-8 lg:grid-cols-3 lg:gap-12">
-            <div>
-              <p className="text-caption font-semibold uppercase tracking-[0.2em] text-terracotta">
-                Colour contrast
-              </p>
-              <h2 className="mt-4 max-w-md font-display text-section font-semibold text-white">
-                Forest, charcoal, cream.
-              </h2>
-              <p className="mt-4 text-body-sm leading-relaxed text-white/70">
-                A deliberate palette that keeps food photography centre stage.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-4">
-              <span className="flex size-12 shrink-0 rounded-full bg-forest" aria-label="Forest green" />
-              <span className="flex size-12 shrink-0 rounded-full bg-charcoal" aria-label="Charcoal" />
-              <span className="flex size-12 shrink-0 rounded-full bg-ivory" aria-label="Ivory" />
-              <span className="flex size-12 shrink-0 rounded-full bg-terracotta" aria-label="Terracotta" />
-            </div>
-          </div>
         </div>
       </section>
 

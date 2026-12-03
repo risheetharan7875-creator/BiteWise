@@ -70,7 +70,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Cook With Me step checklist, timer and persistent sessions | Implemented |
 | Cook With Me guided flow (checkable ingredients, guided step navigation + keyboard, timer pre-fill, cooking tips, measurement guide, log-this-meal) | Implemented (Phase 6 B) |
 | Recipe editor with user-picked ingredient substitution (role + replacement chosen by the user, catalogue recompute, substitution records, budget deep-link) | Implemented (Phase 6 C) |
-| Shared-logic, service and component tests | 119 tests passing at Phase 3 completion (426 total today: 170 after Phase 4, 29 added by the Groq rung, 63 added by Phase 5, 18 added by the fallback-library expansion, 5 added by grocery line pricing, 37 added by Phase 6 A, 30 added by Phase 6 B, 29 added by Phase 6 C, 5 added by the 2026-12-03 bug hunt, 30 added by the guest-to-account migration, 3 added by the header/guest-entry UI simplification, 7 added by the session-aware public header/hero CTAs) |
+| Shared-logic, service and component tests | 119 tests passing at Phase 3 completion (427 total today: 170 after Phase 4, 29 added by the Groq rung, 63 added by Phase 5, 18 added by the fallback-library expansion, 5 added by grocery line pricing, 37 added by Phase 6 A, 30 added by Phase 6 B, 29 added by Phase 6 C, 5 added by the 2026-12-03 bug hunt, 30 added by the guest-to-account migration, 3 added by the header/guest-entry UI simplification, 8 added by the session-aware public header/hero CTAs) |
 | Real Gemini call verified in production | Verified (2026-12-02, manual test on production URL) |
 | Signed-in persistence to Firestore verified | Verified (2026-12-02, save + reload on production URL) |
 
@@ -96,7 +96,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Grocery list built from the current week's plan | Implemented |
 | Actual purchase recording, purchased marking and purchase history | Implemented |
 | Cost per serving, weekly estimate and per-day nutrition estimates | Implemented |
-| Phase 4 unit tests (budget, grocery, meal-plan generation, planner persistence) | 170 Phase 4 tests plus 29 Groq-rung tests — 426 total passing across 38 suites after the fallback-library expansion, grocery line pricing, Phases 6 A/B/C, the 2026-12-03 bug hunt and the guest-to-account migration |
+| Phase 4 unit tests (budget, grocery, meal-plan generation, planner persistence) | 170 Phase 4 tests plus 29 Groq-rung tests — 427 total passing across 38 suites after the fallback-library expansion, grocery line pricing, Phases 6 A/B/C, the 2026-12-03 bug hunt and the guest-to-account migration |
 
 ### Phase 5 — Nutrition Tracker and Progress Dashboard (Complete)
 
@@ -236,7 +236,7 @@ SmartBite/
 │   │                              # meal-plan-api, budget-service, grocery-store,
 │   │                              # nutrition-service, cooking-session,
 │   │                              # firestore, guest-storage, auth
-│   ├── test/                      # Vitest suites (426 tests)
+│   ├── test/                      # Vitest suites (427 tests)
 │   ├── lib/                       # cn helper and brand constants
 │   └── types/                     # recipe, firestore, guest types
 ├── .env.example / .dev.vars.example
@@ -342,7 +342,7 @@ Executed on 2026-12-02 in this repository.
 |---|---|---|
 | `npm run typecheck` | Verified | No TypeScript errors across `src/`, `shared/` and `functions/` |
 | `npm run lint` | Verified | 0 ESLint errors (3 non-blocking warnings) |
-| `npm run test` | Verified | 426 Vitest tests passing across 38 suites (170 Phase 4 + 29 Groq rung + 63 Phase 5 + 18 fallback-library expansion + 5 grocery line pricing + 37 Phase 6 A + 30 Phase 6 B + 29 Phase 6 C + 5 bug hunt 2026-12-03 + 30 guest-to-account migration + 7 public-header/hero CTAs) |
+| `npm run test` | Verified | 427 Vitest tests passing across 38 suites (170 Phase 4 + 29 Groq rung + 63 Phase 5 + 18 fallback-library expansion + 5 grocery line pricing + 37 Phase 6 A + 30 Phase 6 B + 29 Phase 6 C + 5 bug hunt 2026-12-03 + 30 guest-to-account migration + 8 public-header/hero CTAs) |
 | `npm run build` | Verified | Vite build completed; `dist/index.html` created |
 | `dist/_redirects` | Verified | Contains `/* /index.html 200` |
 | Request validation | Verified | Zod schemas reject invalid dates, durations, budgets, servings, registries |
@@ -425,6 +425,10 @@ Three UX decisions from the same day: the login page's **Continue as guest** but
 ### Session-aware welcome page and public header (2026-12-03)
 
 Returning visitors now see who is browsing and can jump straight to any workspace page from the homepage. The public header (welcome/login/signup pages) for **authenticated sessions** — guest or account — replaced its Dashboard and Sign-in links with a profile chip (user icon, display name, "Account session"/"Guest session" caption, mirroring the app sidebar's session section) plus a 3-line **workspace menu button** that drops the full navigation list (Dashboard, Recipe generator, Budget planner, Nutrition tracker, Weekly meal planner, Student survival mode, Cook With Me) so any page is one click away — no forced Dashboard detour; account users keep the Sign out button, guests get neither sign-in nor sign-out in the header. Fresh visitors still see Sign in / Create account. The welcome hero CTAs follow the session too: a fresh visitor gets Continue as guest / Create account, an **active guest** gets **Sign in** as the primary CTA (the upgrade path that also migrates their guest data), and a **signed-in account** gets neither — only the "See how it connects" anchor. The app sidebar's redundant "Guest mode"/"Signed in" badge pill was removed (the "Guest session"/"Account session" caption under the name remains the single source of the session type). 7 new Vitest cases cover the public header (fresh-visitor links, guest profile chip + workspace menu with all destinations and menu-close behaviour, account profile + sign out) and the hero CTAs per session state. Production verification: done (2026-12-03) after the deployment of commit `1998050` (bundle `index-BymTqFEz.js`). Fresh visitor: the hero still offers Continue as guest / Create account. Entering as a guest, using the app, and returning to the homepage: the public header showed the profile chip ("Guest user / Guest session") with the workspace menu button and no Dashboard, Sign in or Sign out links, and the hero's primary CTA became **Sign in** (no "Continue as guest"); the workspace menu listed all seven pages and clicking "Weekly meal planner" navigated directly to `/meal-planner` — no dashboard detour. Signed-in account returning to the homepage: the header showed "BiteWise Test Account / Account session" with the workspace menu and Sign out, and the hero offered no Continue-as-guest, Create-account or Sign-in CTAs. The app sidebar shows the session caption without the removed Guest-mode/Signed-in badge pill. Zero console errors throughout.
+
+### Homepage header de-clutter and honest-content cleanup (2026-12-03)
+
+Following the session-aware header, the public header was re-arranged to keep it calm: the **workspace menu (3-line) button moved to the left, directly beside the BiteWise logo** (for guest and account sessions alike), and the **profile chip (icon + name + Account/Guest session caption) moved to the far right**; the profile chip is now **pressable** — it opens a small menu holding the session action (**Sign out** for accounts, **Sign in** for guests) instead of showing a sign-out button in the open, so nothing crowds the header. The welcome page's stale preview copy was removed as dishonest in a shipped product: the hero's "Phase 1 foundation preview — these capabilities are planned, not yet active." note, the three "Planned workflow — no feature data is loaded or saved." notes under the editorial features, the dark "Colour contrast / Forest, charcoal, cream." design-system panel (with its colour swatches), and the footer's "App shell" and "Sign in" links (the footer now holds only the brand mark) — the features they previewed have all been real since Phase 5/6. 1 new Vitest case (guest profile chip reveals Sign in; account chip reveals Sign out — 1 test replaced by 2), and the workspace-menu assertions were re-scoped to the menu container since the menu moved beside the brand. Production verification: pending the next deployment.
 
 ---
 

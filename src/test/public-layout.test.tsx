@@ -88,18 +88,39 @@ describe('PublicLayout header', () => {
       getHeader().getByRole('button', { name: /open workspace menu/i }),
     )
 
-    const menu = getHeader().getByRole('navigation', {
-      name: /account navigation/i,
-    })
+    const menu = document.getElementById('workspace-menu')
+    expect(menu).not.toBeNull()
     for (const item of PRIMARY_NAV_ITEMS) {
       expect(menu).toHaveTextContent(item.label)
     }
-    expect(
-      getHeader().getByRole('link', { name: /weekly meal planner/i }),
-    ).toHaveAttribute('href', '/meal-planner')
+    const planner = within(menu as HTMLElement).getByRole('link', {
+      name: /weekly meal planner/i,
+    })
+    expect(planner).toHaveAttribute('href', '/meal-planner')
   })
 
-  it('shows the account profile and sign out for signed-in users', () => {
+  it('reveals the sign-in action when a guest presses the profile chip', async () => {
+    setAuth({ isGuest: true })
+    renderLayout()
+
+    // Hidden until the chip is pressed — the header stays uncluttered.
+    expect(
+      getHeader().queryByRole('link', { name: 'Sign in' }),
+    ).not.toBeInTheDocument()
+
+    await userEvent.click(
+      getHeader().getByRole('button', { name: /open account menu/i }),
+    )
+
+    expect(
+      getHeader().getByRole('link', { name: 'Sign in' }),
+    ).toHaveAttribute('href', '/login')
+    expect(
+      getHeader().queryByRole('button', { name: 'Sign out' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('reveals sign out when a signed-in user presses the profile chip', async () => {
     setAuth({
       user: {
         uid: 'u1',
@@ -112,10 +133,15 @@ describe('PublicLayout header', () => {
     expect(getHeader().getByText('Test User')).toBeInTheDocument()
     expect(getHeader().getByText('Account session')).toBeInTheDocument()
     expect(
-      getHeader().getByRole('button', { name: 'Sign out' }),
-    ).toBeInTheDocument()
+      getHeader().queryByRole('button', { name: 'Sign out' }),
+    ).not.toBeInTheDocument()
+
+    await userEvent.click(
+      getHeader().getByRole('button', { name: /open account menu/i }),
+    )
+
     expect(
-      getHeader().getByRole('button', { name: /open workspace menu/i }),
+      getHeader().getByRole('button', { name: 'Sign out' }),
     ).toBeInTheDocument()
   })
 

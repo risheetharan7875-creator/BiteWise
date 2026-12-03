@@ -73,9 +73,6 @@ export function EditorialFeature({
             </li>
           ))}
         </ul>
-        <p className="mt-6 border-t border-forest/10 pt-4 text-caption text-charcoal/55">
-          Planned workflow — no feature data is loaded or saved.
-        </p>
       </div>
     </article>
   )
