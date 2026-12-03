@@ -1,7 +1,7 @@
 # BiteWise Documentation Index
 
 Last reviewed: 2026-12-03  
-Repository snapshot reviewed: `main` at the 2026-12-03 UX expansion commit (Phases 1–6 plus the guest-to-account migration and the 2026-12-03 UX expansion, pushed and production-verified)  
+Repository snapshot reviewed: `main` at the 2026-12-03 natural-copy and mobile-drawer pass (Phases 1–6 plus the guest-to-account migration, the 2026-12-03 UX expansion and the equipment-completeness / UI-cleanup pass, pushed and production-verified)  
 Product: **BiteWise — Eat Smart. Spend Less.**
 
 This directory is the authoritative documentation space for BiteWise. It translates the BiteWise Master Prompt into actionable product, architecture, API, database, security, testing and deployment documentation.
@@ -22,11 +22,11 @@ Use these labels consistently in every document.
 
 ## Current repository state
 
-At the time of the 2026-12-03 equipment-completeness and UI-cleanup pass:
+At the time of the 2026-12-03 natural-copy and mobile-drawer pass:
 
-- **Implemented**: React + Vite + TypeScript application, editorial landing page, Firebase Authentication (email/password + Google), guest mode with versioned localStorage, guest-to-account migration, Firestore service layer, Firestore Security Rules, protected routes, AI recipe generation (Gemini → Groq → labelled 132-recipe fallback library with explicit equipment tags on every recipe), free-text custom allergies, seven-day meal planner, Smart Budget Planner, grocery lists with price estimates and purchase tracking, Nutrition Tracker, progress dashboard, Cook With Me guided flow, recipe editor ingredient substitution (inline flow), Student Survival Mode (cuisine preference, custom equipment, custom allergies, suggestions regenerate, seven-appliance registry incl. oven) and Vitest tests.
+- **Implemented**: React + Vite + TypeScript application, editorial landing page, Firebase Authentication (email/password + Google), guest mode with versioned localStorage, guest-to-account migration, Firestore service layer, Firestore Security Rules, protected routes, AI recipe generation (Gemini → Groq → labelled 132-recipe fallback library with explicit equipment tags on every recipe), free-text custom allergies, seven-day meal planner, Smart Budget Planner, grocery lists with price estimates and purchase tracking, Nutrition Tracker, progress dashboard, Cook With Me guided flow, recipe editor ingredient substitution (inline flow), Student Survival Mode (cuisine preference, custom equipment, custom allergies, suggestions regenerate, seven-appliance registry incl. oven), em-dash-free user-visible copy (AI prompts forbid em-dashes too), mobile workspace drawer fixed under the header and Vitest tests.
 - **Deployed**: Cloudflare Pages at `https://bitewise-7v0.pages.dev`; the Phase 6 + 2026-12-03 builds verified live (all routes, API happy/error paths, Firestore rules published).
-- **Verified locally**: `npm run typecheck`, `npm run lint` (0 errors), `npm run test` (474 tests across 42 suites) and `npm run build`.
+- **Verified locally**: `npm run typecheck`, `npm run lint` (0 errors), `npm run test` (481 tests across 44 suites) and `npm run build`.
 - **Not implemented**: Playwright browser tests.
 - **Firebase configured**: project `bitewise-b88f5`, Firestore in `asia-southeast1`, Email/Password and Google auth enabled.
 - **Firestore rules**: `firestore.rules` is published with all Phase 4 rules; signed-in price-override persistence verified (2026-12-02).
@@ -58,7 +58,7 @@ If a document conflicts with the Master Prompt, the Master Prompt wins. If a doc
 | [SECURITY_CHECKLIST.md](./SECURITY_CHECKLIST.md) | Authentication, secrets, Firestore, API, privacy and launch security controls. | Written; Phases 1–6 controls implemented and largely verified. |
 | [API_SPEC.md](./API_SPEC.md) | REST endpoint contracts, request/response examples, validation and errors. | Written; health, recipe and meal-plan endpoints implemented. |
 | [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md) | Firestore collections, fields, relationships, indexes, rules and migration design. | Written; Phase 4 budget, expense, plan and grocery-price shapes plus Phase 5 food-log and nutrition-goal shapes and the Phase 6 student profile (with 2026-12 expansion fields) implemented. |
-| [TEST_PLAN.md](./TEST_PLAN.md) | Test strategy, coverage goals, test cases, edge cases and completion criteria. | Written; 474 automated tests implemented; browser E2E planned. |
+| [TEST_PLAN.md](./TEST_PLAN.md) | Test strategy, coverage goals, test cases, edge cases and completion criteria. | Written; 481 automated tests implemented; browser E2E planned. |
 | [DEPLOY_GUIDE.md](./DEPLOY_GUIDE.md) | Local, preview and production environments; Cloudflare/Firebase setup; rollback. | Written; Phases 1–5 deployment implemented. |
 | [Root README](../README.md) | Project introduction, current state, documentation links and setup overview. | Updated. |
 

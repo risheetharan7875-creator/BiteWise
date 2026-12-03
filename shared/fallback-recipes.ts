@@ -1,5 +1,5 @@
 /**
- * BiteWise built-in recipe library — the labelled fallback dataset.
+ * BiteWise built-in recipe library. The labelled fallback dataset.
  *
  * These recipes are deterministic application content, NEVER AI-generated.
  * Every ingredient references the trusted catalogue by canonical name,
@@ -52,7 +52,7 @@ export interface FallbackRecipe {
   /**
    * Trusted equipment tags (Phase 6). Every library recipe declares its
    * appliances explicitly (2026-12): `[]` means a genuinely no-cook recipe.
-   * Saved AI recipes default to the stove baseline when unstated — see
+   * Saved AI recipes default to the stove baseline when unstated. See
    * `requiredEquipment` in student-mode.ts.
    */
   equipment: EquipmentId[]
@@ -142,7 +142,7 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
     steps: [
       'Beat the eggs with the salt until uniform.',
       'Cut the tomatoes into wedges and slice the spring onion.',
-      'Heat half the oil and scramble the eggs until just set — they should still look glossy. Remove them.',
+      'Heat half the oil and scramble the eggs until just set. They should still look glossy. Remove them.',
       'Add the rest of the oil and fry the garlic briefly, then add the tomato wedges.',
       'Cook the tomatoes for 2–3 minutes until they soften and release their juices.',
       'Stir in the sugar, then return the eggs and gently fold everything together.',
@@ -174,7 +174,7 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
       'Rinse the lentils until the water runs clear.',
       'Simmer the lentils with 2.5 cups of water and the turmeric for 15–20 minutes until soft, skimming any foam.',
       'Meanwhile, fry the sliced onion and minced garlic in the oil until golden.',
-      'Stir the curry powder into the fried onions for 30 seconds — this is the tadka.',
+      'Stir the curry powder into the fried onions for 30 seconds. This is the tadka.',
       'Pour the tadka into the lentils and season with salt.',
       'Simmer 2 more minutes until the dal is creamy; loosen with hot water if too thick.',
       'Scatter coriander leaves on top and serve with rice or bread.',
@@ -235,7 +235,7 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
       'Slice the garlic and cut the chilies diagonally.',
       'Heat the oil in a wok until smoking, then flash-fry the garlic and chili for 15 seconds.',
       'Add the kangkung stems first and stir-fry for 30 seconds.',
-      'Add the leaves, soy sauce and salt, and toss for another 30–45 seconds — the leaves should just wilt.',
+      'Add the leaves, soy sauce and salt, and toss for another 30–45 seconds. The leaves should just wilt.',
       'Serve immediately; kangkung overcooks very quickly.',
     ],
     prepTimeMinutes: 5,
@@ -264,7 +264,7 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
       'Drain the sardines and break them into large chunks.',
       'Fry the sliced onion and minced garlic until fragrant.',
       'Add the sambal and tomato sauce and fry for 30 seconds.',
-      'Gently fold in the sardines and simmer for 2 minutes — do not stir hard or they will break apart.',
+      'Gently fold in the sardines and simmer for 2 minutes. Do not stir hard or they will break apart.',
       'Squeeze in the lime juice and taste for seasoning.',
       'Serve hot over freshly steamed rice.',
     ],
@@ -337,7 +337,7 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
     title: 'Veggie Instant Noodle Soup',
     onePot: true,
     description:
-      'Instant noodles upgraded with egg and green vegetables — the honest student survival dinner in 10 minutes.',
+      'Instant noodles upgraded with egg and green vegetables. The honest student survival dinner in 10 minutes.',
     cuisine: 'malaysian',
     dietTags: ['budget', 'vegetarian', 'balanced'],
     ingredients: [
@@ -437,7 +437,7 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
  * Allergies (registry and free-text), vegetarian/vegan preferences and
  * (when provided) the user's equipment are HARD constraints. Cuisine and
  * cooking time are SOFT constraints: when nothing matches, the constraint
- * is relaxed with an explicit warning — never silently. Returns null when
+ * is relaxed with an explicit warning. Never silently. Returns null when
  * no recipe can satisfy the hard constraints.
  */
 export function selectFallbackRecipe(

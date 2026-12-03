@@ -3,7 +3,7 @@
 Status: **Written**. Phases 1–5 capabilities (frontend foundation, authentication/guest mode, AI recipe generation, Smart Budget Planner, Weekly Meal Planner, Cook With Me, Nutrition Tracker and Progress Dashboard) are **Implemented**; Phase 6 A (Student Survival Mode), Phase 6 B (guided Cook With Me flow) and Phase 6 C (recipe editor with user-picked ingredient substitution) are **Implemented**.  
 Last reviewed: 2026-12-02  
 Source of truth: BiteWise Master Prompt.  
-Implementation evidence: React + Vite + TypeScript application with 474 passing Vitest tests, Firebase Authentication, guest/Firestore persistence, Cloudflare Pages Functions for recipe and meal-plan generation, a 132-recipe labelled fallback library with explicit equipment tags on every recipe, a nutrition tracker with confirmed food logs, and a deployed production build at `https://bitewise-7v0.pages.dev`.
+Implementation evidence: React + Vite + TypeScript application with 481 passing Vitest tests, Firebase Authentication, guest/Firestore persistence, Cloudflare Pages Functions for recipe and meal-plan generation, a 132-recipe labelled fallback library with explicit equipment tags on every recipe, a nutrition tracker with confirmed food logs, and a deployed production build at `https://bitewise-7v0.pages.dev`.
 
 | Document control | Value |
 |---|---|
@@ -1444,5 +1444,14 @@ Status: **Implemented** (2026-12-03). Five user-reported issues shipped as one p
 4. **No source labels in the UI.** The recipe result, saved-recipes list, meal-planner "last generated" badge and student suggestions no longer show Gemini/Groq/BiteWise-library badges, and the nutrition page no longer shows Manual/Recipe badges on food-log entries. The `source` field stays in the API responses and persistence (labelled responses remain a project requirement) — only the visible provider labels are gone.
 5. **Editor substitution panel inline.** The "What role does X play" flow now renders directly below the ingredient row being replaced instead of at the bottom of the page.
 
-Test coverage: 474 tests / 42 suites (library-wide equipment completeness, oven registry id, AI equipment declaration/default/junk-collapse, inline editor placement, no-source-label regression; typecheck, lint and build pass).
+Test coverage: 481 tests / 44 suites (library-wide equipment completeness, oven registry id, AI equipment declaration/default/junk-collapse, inline editor placement, no-source-label regression; typecheck, lint and build pass).
+
+### 25.8 G — 2026-12-03 natural copy (no em-dashes) and mobile navigation drawer
+
+Status: **Implemented** (2026-12-03). Two user-reported issues shipped as one pass:
+
+1. **Em-dashes removed from all user-visible copy.** Heavy em-dash use reads as machine-written, so every user-visible sentence now uses plain full stops and commas. This covers all page copy in `src/features` and `src/components`, the shared copy strings (guided-cooking tips, budget preset labels, registry helper texts, nutrition-target notes, migration result strings), the whole 132-recipe fallback library (titles, descriptions and steps), `index.html` (title and description), and the AI prompts — which now explicitly instruct Gemini and Groq to never use em-dashes in generated names, descriptions and instructions, so future AI output stays clean too. Structural separators that were em-dashes became the app's existing middle-dot style ("Egg · 2 piece", "Tight · RM 30 / week", "1 · breakfast") or parentheses where that reads better; empty-value placeholders that rendered a bare "—" became honest words ("None", "No plan yet", "unpriced"). Code comments and en-dash numeric ranges ("8–10 minutes") are untouched.
+2. **Mobile workspace drawer.** On screens narrower than a laptop the workspace navigation lived in the page flow at the very top, so a user who had scrolled down and pressed the menu button saw nothing until scrolling back up. The drawer is now `fixed` directly under the sticky header (visible from any scroll position), with a dimmed scrim that closes it on tap, Escape-to-close, a scrollable max-height for short viewports, and the header's menu icon flipping to an X while open. Navigating from the drawer still closes it.
+
+Test coverage: 481 tests / 44 suites (fallback-library em-dash sweep, preset labels and cooking tips, copy-source file scan; drawer fixed placement, link/scrim/Escape close; typecheck, lint and build pass).
 

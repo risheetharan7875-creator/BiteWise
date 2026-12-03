@@ -205,7 +205,7 @@ export default function DashboardPage() {
     <section className="space-y-6">
       <PageHeader
         title="Progress dashboard"
-        description="Everything below is derived from your own records — no sample data."
+        description="Everything below is derived from your own records. No sample data."
         badgeLabel="Live"
       />
 
@@ -252,10 +252,10 @@ export default function DashboardPage() {
           </>
         ) : (
           <>
-            <StatTile label="Current budget" value="—" detail="No budget set yet" />
+            <StatTile label="Current budget" value="None" detail="No budget set yet" />
             <StatTile
               label="Remaining grocery budget"
-              value="—"
+              value="None"
               detail={<Link className="underline" to={ROUTES.budget}>Set up a budget</Link>}
             />
           </>
@@ -268,7 +268,7 @@ export default function DashboardPage() {
         <StatTile
           label="Weekly meal completion"
           value={
-            completion.plannedCount > 0 ? `${completion.percent}%` : '—'
+            completion.plannedCount > 0 ? `${completion.percent}%` : 'None'
           }
           detail={
             completion.plannedCount > 0
@@ -422,7 +422,7 @@ export default function DashboardPage() {
               </p>
             ) : (
               <p className="py-4 text-center text-body-sm text-muted-foreground">
-                Nothing logged today. Nothing is logged automatically — confirm meals in the{' '}
+                Nothing logged today. Nothing is logged automatically. Confirm meals in the{' '}
                 <Link className="underline" to={ROUTES.nutrition}>
                   nutrition tracker
                 </Link>
@@ -468,7 +468,7 @@ export default function DashboardPage() {
                 ))}
                 {purchases.length > 5 ? (
                   <li className="py-2 text-caption text-muted-foreground">
-                    + {purchases.length - 5} more — see the{' '}
+                    + {purchases.length - 5} more. See the{' '}
                     <Link className="underline" to={ROUTES.budget}>
                       budget planner
                     </Link>
@@ -524,7 +524,7 @@ export default function DashboardPage() {
         </p>
       ) : (
         <p className="text-caption text-muted-foreground">
-          Set up a budget, plan meals and log food — this dashboard fills in from your real records.
+          Set up a budget, plan meals and log food. This dashboard fills in from your real records.
           <Wallet className="ml-1 inline size-3" aria-hidden="true" />
         </p>
       )}

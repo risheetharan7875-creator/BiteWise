@@ -1,7 +1,7 @@
 /**
  * Malaysian-cuisine additions to the BiteWise fallback library.
  *
- * Hand-authored deterministic content — NEVER AI-generated. Every ingredient
+ * Hand-authored deterministic content. NEVER AI-generated. Every ingredient
  * references the trusted catalogue by canonical name, so allergens, nutrition
  * and cost are derived from reference data.
  *
@@ -19,7 +19,7 @@ export const MALAYSIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-char-kway-teow-egg-chicken',
     title: 'Char Kway Teow with Egg and Chicken',
     description:
-      'Smoky wok-fried flat rice noodles with egg, chicken and beansprouts — hawker-style without the queue.',
+      'Smoky wok-fried flat rice noodles with egg, chicken and beansprouts. Hawker-style without the queue.',
     cuisine: 'malaysian',
     dietTags: ['balanced', 'budget', 'halal', 'high_protein'],
     ingredients: [
@@ -36,11 +36,11 @@ export const MALAYSIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     steps: [
       'Soak the rice noodles in warm water until pliable, then drain well.',
       'Slice the chicken thinly.',
-      'Get the pan screaming hot — the smoky flavour of char kway teow comes from heat.',
+      'Get the pan screaming hot. The smoky flavour of char kway teow comes from heat.',
       'Fry the garlic and chicken in oil for 2 minutes, pushing everything constantly.',
       'Add the noodles with the soy and chili sauces and toss for 2 minutes.',
       'Push the noodles aside, crack the eggs into the space and scramble briefly before folding through.',
-      'Finish with beansprouts and spring onion — they should stay crunchy — and plate immediately.',
+      'Finish with beansprouts and spring onion (they should stay crunchy) and plate immediately.',
     ],
     prepTimeMinutes: 10,
     cookTimeMinutes: 8,
@@ -51,7 +51,7 @@ export const MALAYSIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-chicken-beehoon-soup',
     title: 'Chicken Beehoon Soup',
     description:
-      'A restorative bowl of silky rice noodles in clear gingery chicken broth with bok choy — gentle food for any hour.',
+      'A restorative bowl of silky rice noodles in clear gingery chicken broth with bok choy. Gentle food for any hour.',
     cuisine: 'malaysian',
     dietTags: ['balanced', 'budget', 'halal', 'high_protein'],
     ingredients: [
@@ -131,7 +131,7 @@ export const MALAYSIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
       'Fry the peanuts in the same oil for 1–2 minutes until lightly golden.',
       'Fry the eggs sunny-side up until the edges are crisp.',
       'Fluff the coconut rice and plate with the egg, anchovies, peanuts, chili sauce and sliced cucumber.',
-      'Everything should be arranged in small piles around the rice — that is what makes it nasi lemak.',
+      'Everything should be arranged in small piles around the rice. That is what makes it nasi lemak.',
     ],
     prepTimeMinutes: 10,
     cookTimeMinutes: 25,
@@ -159,7 +159,7 @@ export const MALAYSIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
       'Fry the sliced onion and garlic in oil until soft and just browning.',
       'Add the sambal paste and palm sugar and fry for 2 minutes until the oil turns red.',
       'Tip in the prawns and toss for 3–4 minutes until they curl and turn opaque.',
-      'Squeeze over the lime, toss once and take off the heat immediately — prawns toughen fast.',
+      'Squeeze over the lime, toss once and take off the heat immediately. Prawns toughen fast.',
       'Serve with rice, mopping up the sambal.',
     ],
     prepTimeMinutes: 10,
@@ -171,7 +171,7 @@ export const MALAYSIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-ayam-masak-kicap',
     title: 'Soy Sauce Chicken (Ayam Masak Kicap)',
     description:
-      'Chicken braised in sweet dark soy with ginger and palm sugar — glossy, sticky and endlessly good with rice.',
+      'Chicken braised in sweet dark soy with ginger and palm sugar. Glossy, sticky and endlessly good with rice.',
     cuisine: 'malaysian',
     dietTags: ['balanced', 'budget', 'halal', 'high_protein'],
     ingredients: [
@@ -215,7 +215,7 @@ export const MALAYSIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
       { name: 'cooking oil', quantity: 2, unit: 'tbsp' },
     ],
     steps: [
-      'Boil the instant noodles for barely 2 minutes — they will keep cooking in the wok — and drain.',
+      'Boil the instant noodles for barely 2 minutes. They will keep cooking in the wok. And drain.',
       'Toss the noodles immediately with a splash of oil so they do not clump.',
       'Fry the garlic and onion until fragrant, then add the shredded cabbage and stir-fry for a minute.',
       'Push the vegetables aside, crack in the egg and scramble.',
@@ -231,7 +231,7 @@ export const MALAYSIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-roti-telur-bowl',
     title: 'Roti Canai with Egg Curry Dip',
     description:
-      'Flaky pan-frozen roti canai with a quick turmeric egg curry for dipping — the breakfast of champions at home.',
+      'Flaky pan-frozen roti canai with a quick turmeric egg curry for dipping. The breakfast of champions at home.',
     cuisine: 'malaysian',
     dietTags: ['balanced', 'budget', 'vegetarian', 'halal'],
     ingredients: [

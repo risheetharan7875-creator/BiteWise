@@ -1,7 +1,7 @@
 /**
  * Japanese-cuisine additions to the BiteWise fallback library.
  *
- * Hand-authored deterministic content — NEVER AI-generated. Every ingredient
+ * Hand-authored deterministic content. NEVER AI-generated. Every ingredient
  * references the trusted catalogue by canonical name, so allergens, nutrition
  * and cost are derived from reference data. Egg noodles stand in for udon —
  * the catalogue contains no other thick noodle.
@@ -37,7 +37,7 @@ export const JAPANESE_FALLBACK_RECIPES: FallbackRecipe[] = [
       'Slice the onion thinly and cut the chicken into bite-sized pieces.',
       'Simmer the onion with the soy sauce, sugar and half a cup of water in a shallow pan for 5 minutes until translucent.',
       'Lay the chicken in the broth in a single layer and simmer for 4 minutes until cooked.',
-      'Beat the eggs only roughly — streaks of white and yolk are the point — and pour over the chicken.',
+      'Beat the eggs only roughly (streaks of white and yolk are the point) and pour over the chicken.',
       'Count to 20: the egg should set in ribbons but stay glossy on top.',
       'Slide the whole thing over hot rice and finish with spring onion.',
     ],
@@ -82,7 +82,7 @@ export const JAPANESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     title: 'Japanese-Style Chicken Curry',
     onePot: true,
     description:
-      'Mild, thick, faintly sweet curry gravy over rice — the comforting taste of every Japanese home and station cafeteria.',
+      'Mild, thick, faintly sweet curry gravy over rice. The comforting taste of every Japanese home and station cafeteria.',
     cuisine: 'japanese',
     dietTags: ['balanced', 'budget', 'halal', 'high_protein'],
     ingredients: [
@@ -101,7 +101,7 @@ export const JAPANESE_FALLBACK_RECIPES: FallbackRecipe[] = [
       'Cook the rice first.',
       'Dice the chicken, potato, carrot and onion into equal chunks.',
       'Fry the onion in oil until golden, then add the chicken and brown lightly.',
-      'Stir in the curry powder and flour and fry for 1 minute — this makes the gravy taste cooked, not dusty.',
+      'Stir in the curry powder and flour and fry for 1 minute. This makes the gravy taste cooked, not dusty.',
       'Add the water, potato and carrot with the sugar and simmer for 20 minutes until thick and glossy.',
       'The curry is right when a spoon leaves a trail on the bottom of the pot.',
       'Serve over rice, curry on one side, rice on the other.',
@@ -115,7 +115,7 @@ export const JAPANESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-teriyaki-chicken',
     title: 'Teriyaki Chicken',
     description:
-      'Chicken glazed in a shiny soy-sugar sauce that needs no bottling — four pantry ingredients and a hot pan.',
+      'Chicken glazed in a shiny soy-sugar sauce that needs no bottling. Four pantry ingredients and a hot pan.',
     cuisine: 'japanese',
     dietTags: ['balanced', 'budget', 'halal', 'high_protein'],
     ingredients: [
@@ -131,7 +131,7 @@ export const JAPANESE_FALLBACK_RECIPES: FallbackRecipe[] = [
       'Mix the soy sauce and sugar with 3 tablespoons of water and the grated ginger and garlic.',
       'Pan-fry the chicken in a dry non-stick pan, 4–5 minutes per side, until golden and cooked.',
       'Pour the sauce into the pan and let it bubble around the chicken.',
-      'Turn the chicken in the glaze as it thickens — the sauce is ready when it coats the back of a spoon.',
+      'Turn the chicken in the glaze as it thickens. The sauce is ready when it coats the back of a spoon.',
       'Slice the chicken, pour over every last drop of glaze, and serve with rice.',
     ],
     prepTimeMinutes: 8,
@@ -153,7 +153,7 @@ export const JAPANESE_FALLBACK_RECIPES: FallbackRecipe[] = [
       { name: 'cooking oil', quantity: 2, unit: 'tsp' },
     ],
     steps: [
-      'Beat the eggs with the sugar and soy sauce until completely smooth — no streaks.',
+      'Beat the eggs with the sugar and soy sauce until completely smooth. No streaks.',
       'Heat a lightly oiled pan over medium-low heat.',
       'Pour in a thin layer of egg and tilt to cover the pan.',
       'When it is barely set, roll it to one side of the pan with a spatula.',
@@ -170,7 +170,7 @@ export const JAPANESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-tuna-rice-bowl',
     title: 'Canned Tuna Rice Bowl (Seafood Don)',
     description:
-      'Pantry tuna fluffed with sweet onion over hot rice, glossed with soy — a two-minute topping that eats like a meal.',
+      'Pantry tuna fluffed with sweet onion over hot rice, glossed with soy. A two-minute topping that eats like a meal.',
     cuisine: 'japanese',
     dietTags: ['balanced', 'budget', 'high_protein'],
     ingredients: [
@@ -226,7 +226,7 @@ export const JAPANESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-udon-style-noodle-soup',
     title: 'Udon-Style Noodle Soup with Egg',
     description:
-      'Thick noodles in a clear ginger-soy broth with bok choy and a softly poached egg — gentle, restorative, ten minutes.',
+      'Thick noodles in a clear ginger-soy broth with bok choy and a softly poached egg. Gentle, restorative, ten minutes.',
     cuisine: 'japanese',
     dietTags: ['balanced', 'budget', 'vegetarian'],
     ingredients: [

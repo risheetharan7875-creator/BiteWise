@@ -3,7 +3,7 @@
  * ARCHITECTURE §15).
  *
  * The migration itself runs automatically when a guest signs in or
- * signs up — no permission prompt (2026-12-03 product decision). This
+ * signs up. No permission prompt (2026-12-03 product decision). This
  * card only reports the honest outcome: success (with skipped /
  * replaced counts), an in-progress indicator, or a failure that kept
  * the guest data in this browser with a retry.
@@ -66,7 +66,7 @@ export function GuestMigrationResult() {
             <p className="text-body-sm text-muted-foreground">
               Skipped {migrationResult.skipped.length} record
               {migrationResult.skipped.length === 1 ? '' : 's'} that already
-              existed in your account — nothing was overwritten.
+              existed in your account. Nothing was overwritten.
             </p>
           ) : null}
           <div>
@@ -92,7 +92,7 @@ export function GuestMigrationResult() {
           Your guest data could not be imported.
         </div>
         <p className="text-body-sm text-muted-foreground">
-          Your guest data is safe in this browser — nothing was lost. You can
+          Your guest data is safe in this browser. Nothing was lost. You can
           try again below or the next time you sign in.
         </p>
         {migrationResult.error ? (

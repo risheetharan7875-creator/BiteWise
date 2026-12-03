@@ -32,7 +32,7 @@ interface RecipeResultProps {
  * Display a generated recipe with every output field:
  * identity, ingredients with prices, instructions, nutrition, cost,
  * allergens and warnings. The generation source is deliberately NOT shown
- * (2026-12) — the API response keeps the `source` field for honesty in the
+ * (2026-12). The API response keeps the `source` field for honesty in the
  * data layer, but the UI never labels recipes by provider.
  */
 export function RecipeResult({
@@ -94,7 +94,7 @@ export function RecipeResult({
               >
                 <span className="text-ink">
                   <span className="font-medium">{ingredient.name}</span>
-                  {' — '}
+                  {' · '}
                   {ingredient.quantity} {ingredient.unit}
                 </span>
                 <span className="flex items-center gap-2">
@@ -149,7 +149,7 @@ export function RecipeResult({
             <p className="mt-1 text-caption text-subtle">
               {recipe.nutritionPerServing.basis === 'reference-data'
                 ? 'Estimated from MyFCD/USDA reference data.'
-                : 'Partial estimate — some ingredients were not in reference data.'}
+                : 'Partial estimate. Some ingredients were not in reference data.'}
             </p>
           </section>
 

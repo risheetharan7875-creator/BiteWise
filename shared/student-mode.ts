@@ -7,7 +7,7 @@
  * no AI, no network, no storage.
  *
  * Imported by the frontend AND (via meal-plan-generation) the Cloudflare
- * Functions — keep it pure.
+ * Functions. Keep it pure.
  */
 
 import { checkAllergens, checkCustomAllergens } from './allergen-check'
@@ -32,7 +32,7 @@ export interface StudentProfile {
   /**
    * Preferred cuisine for suggestions and student weeks.
    * Optional so profiles saved before the cuisine picker stay valid; a
-   * missing value means "any cuisine" — the previous behaviour.
+   * missing value means "any cuisine". The previous behaviour.
    */
   cuisine?: CuisineId
   /**
@@ -59,9 +59,9 @@ export interface StudentBudgetPreset {
 
 /** Weekly budget presets in MYR. Estimates, never presented as limits of fact. */
 export const STUDENT_BUDGET_PRESETS: StudentBudgetPreset[] = [
-  { id: 'tight', label: 'Tight — RM 30 / week', weeklyAmount: 30 },
-  { id: 'standard', label: 'Standard — RM 50 / week', weeklyAmount: 50 },
-  { id: 'comfortable', label: 'Comfortable — RM 75 / week', weeklyAmount: 75 },
+  { id: 'tight', label: 'Tight · RM 30 / week', weeklyAmount: 30 },
+  { id: 'standard', label: 'Standard · RM 50 / week', weeklyAmount: 50 },
+  { id: 'comfortable', label: 'Comfortable · RM 75 / week', weeklyAmount: 75 },
   { id: 'custom', label: 'Custom amount', weeklyAmount: null },
 ]
 
@@ -114,8 +114,8 @@ export function createDefaultStudentProfile(): StudentProfile {
 }
 
 /**
- * Equipment a recipe requires. Untagged recipes default to the stove — the
- * baseline of home cooking — and the UI must say so. `equipment: []` means
+ * Equipment a recipe requires. Untagged recipes default to the stove. The
+ * baseline of home cooking. And the UI must say so. `equipment: []` means
  * a genuinely no-cook recipe (nothing required).
  */
 export function requiredEquipment(recipe: StudentRecipeLike): EquipmentId[] {
@@ -171,7 +171,7 @@ export function studentWeeklyBudget(profile: StudentProfile): number {
 /**
  * Map a student profile onto the EXISTING meal-plan generation request.
  * Student plans reuse the same pipeline, budget-aware fallback and safety
- * review — only the inputs change.
+ * review. Only the inputs change.
  */
 export function buildStudentMealPlanRequest(
   profile: StudentProfile,
@@ -228,7 +228,7 @@ export function matchesStudentCuisine(
 
 /**
  * Rank recipes for a student profile: HARD filters first (equipment,
- * maximum time, allergies — registry and free-text — cuisine preference,
+ * maximum time, allergies. Registry and free-text. Cuisine preference,
  * vegetarian/vegan), then a deterministic score.
  *
  * Score (lower = better): cost per serving dominates, then total time and
@@ -310,7 +310,7 @@ export function rankStudentRecipes<T extends StudentRecipeLike & { title: string
 
 /**
  * Catalogue-based cost estimate per serving for ranking suggestions.
- * Returns null when any ingredient is outside the trusted catalogue — an
+ * Returns null when any ingredient is outside the trusted catalogue. An
  * unknown item must never look artificially cheap. Callers fall back to the
  * recipe's own saved cost estimate in that case.
  */
@@ -364,7 +364,7 @@ export function isCuisineId(value: unknown): value is CuisineId {
 
 /**
  * Validate a persisted free-text list (custom allergies / equipment).
- * Storage guard only — API-level validation lives in request-schema.
+ * Storage guard only. API-level validation lives in request-schema.
  */
 export function isCleanCustomEntry(value: unknown): value is string {
   return (

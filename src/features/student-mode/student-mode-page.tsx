@@ -1,7 +1,7 @@
 /**
  * Student Survival Mode page (Phase 6, PRD §25.1).
  *
- * A LENS over the existing modules — never a parallel system:
+ * A LENS over the existing modules. Never a parallel system:
  * - the profile maps onto the existing meal-plan generation request;
  * - suggestions are ranked from the user's saved recipes and the trusted
  *   fallback library with deterministic equipment/time/allergen filters;
@@ -168,7 +168,7 @@ export default function StudentModePage() {
       setError('Your student data could not be loaded. Please try again.')
     } else if (failedParts.length > 0) {
       setError(
-        `Your ${failedParts.join(', ')} could not be loaded — the rest of the page is up to date. Please try again.`,
+        `Your ${failedParts.join(', ')} could not be loaded. The rest of the page is up to date. Please try again.`,
       )
     }
     setLoading(false)
@@ -337,7 +337,7 @@ export default function StudentModePage() {
     <section className="space-y-6">
       <PageHeader
         title="Student survival mode"
-        description="Affordable, beginner-friendly meals that fit your equipment, budget and time. Costs are BiteWise catalogue estimates in MYR — never live supermarket prices."
+        description="Affordable, beginner-friendly meals that fit your equipment, budget and time. Costs are BiteWise catalogue estimates in MYR. Never live supermarket prices."
         badgeLabel="Live"
       />
 
@@ -434,7 +434,7 @@ export default function StudentModePage() {
                 Plan estimate this week
               </dt>
               <dd className="mt-1 text-h2 font-bold text-ink">
-                {plan ? formatMyr(planCost) : '—'}
+                {plan ? formatMyr(planCost) : 'No plan yet'}
               </dd>
               <p className="mt-1 text-caption text-muted-foreground">
                 {plan
@@ -550,7 +550,7 @@ export default function StudentModePage() {
           )}
           <p className="mt-4 text-caption text-muted-foreground">
             Library recipes carry trusted equipment tags; a saved AI recipe
-            without a tag is assumed to need a stove — BiteWise never invents
+            without a tag is assumed to need a stove. BiteWise never invents
             appliance data.
           </p>
         </CardContent>

@@ -558,7 +558,7 @@ export default function BudgetPage() {
                             )}
                           </td>
                           <td className="py-3 pr-3 text-caption text-muted-foreground">
-                            {line.priceSource ?? '—'}
+                            {line.priceSource ?? 'unpriced'}
                             {line.priceLastUpdated ? (
                               <span className="block">Updated {line.priceLastUpdated}</span>
                             ) : null}
@@ -749,7 +749,7 @@ export default function BudgetPage() {
                                 ) : (
                                   alternatives.map((alternative) => (
                                     <p key={alternative.ingredientId} className="text-caption text-ink">
-                                      {alternative.name} — {formatMoney(alternative.pricePer100g)} / 100 g
+                                      {alternative.name} · {formatMoney(alternative.pricePer100g)} / 100 g
                                       <span className="text-success">
                                         {' '}
                                         (save {alternative.savingsPercent}%)
@@ -769,7 +769,7 @@ export default function BudgetPage() {
               <div className="flex flex-col gap-2 border-t border-border-soft pt-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-body-sm text-muted-foreground">
                   {grocery.unknownItemCount > 0
-                    ? `${grocery.unknownItemCount} item(s) have no price yet — set your own estimate to include them.`
+                    ? `${grocery.unknownItemCount} item(s) have no price yet. Set your own estimate to include them.`
                     : 'Every grocery item is priced.'}
                 </p>
                 <p className="text-number-md text-ink">

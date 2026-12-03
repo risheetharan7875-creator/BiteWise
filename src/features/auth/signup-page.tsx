@@ -195,7 +195,7 @@ export default function SignupPage() {
             </Link>
           </p>
 
-          {/* Same immediate guest entry as the login page — no detour
+          {/* Same immediate guest entry as the login page. No detour
               back to the welcome page (2026-12-03 product decision). */}
           <Button
             type="button"

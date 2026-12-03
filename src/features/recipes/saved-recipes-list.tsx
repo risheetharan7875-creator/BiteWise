@@ -29,7 +29,7 @@ export function SavedRecipesList({
       <Card>
         <CardContent className="py-8 text-center">
           <p className="text-body-sm text-muted-foreground">
-            No saved recipes yet. Generate a recipe above and save it — it stays
+            No saved recipes yet. Generate a recipe above and save it. It stays
             on this device while you are a guest, and in your account once you
             sign in.
           </p>
@@ -55,7 +55,7 @@ export function SavedRecipesList({
                 <div className="min-w-0">
                   <h3 className="text-h4 font-semibold text-ink">{recipe.title}</h3>
                   <p className="mt-1 text-body-sm text-muted-foreground">
-                    {recipe.cuisine ?? '—'} · {recipe.prepTimeMinutes + recipe.cookTimeMinutes} min ·{' '}
+                    {recipe.cuisine ? `${recipe.cuisine} · ` : ''}{recipe.prepTimeMinutes + recipe.cookTimeMinutes} min ·{' '}
                     {recipe.servings} servings · RM {recipe.costPerServing.toFixed(2)}/serving ·{' '}
                     {recipe.calories} kcal/serving
                   </p>
@@ -129,7 +129,7 @@ function RecipeDetail({ recipe }: { recipe: RecipeRecord }) {
         <ul className="mt-1 space-y-1">
           {recipe.ingredients.map((ingredient) => (
             <li key={ingredient.name} className="text-body-sm text-muted-foreground">
-              {ingredient.name} — {ingredient.quantity} {ingredient.unit}
+              {ingredient.name} · {ingredient.quantity} {ingredient.unit}
             </li>
           ))}
         </ul>
@@ -145,7 +145,7 @@ function RecipeDetail({ recipe }: { recipe: RecipeRecord }) {
                 className="text-body-sm text-muted-foreground"
               >
                 {substitution.from} → {substitution.to} ({substitution.quantity}{' '}
-                {substitution.unit}) — your choice, not an equivalence claim
+                {substitution.unit}). Your choice, not an equivalence claim
               </li>
             ))}
           </ul>

@@ -1,10 +1,10 @@
 /**
  * Italian-cuisine additions to the BiteWise fallback library.
  *
- * Hand-authored deterministic content — NEVER AI-generated. Every ingredient
+ * Hand-authored deterministic content. NEVER AI-generated. Every ingredient
  * references the trusted catalogue by canonical name, so allergens, nutrition
  * and cost are derived from reference data. Egg noodles stand in for dried
- * spaghetti — the catalogue contains no other long pasta.
+ * spaghetti. The catalogue contains no other long pasta.
  *
  * Labelling rules applied here (enforced by shared-fallback-recipes.test.ts):
  * - `vegetarian`/`vegan` tags never appear on recipes containing catalogue
@@ -32,9 +32,9 @@ export const ITALIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     steps: [
       'Boil the noodles in well-salted water until just short of done, reserving a cup of the water.',
       'Meanwhile slice the garlic as thinly as you can and slice the chilies.',
-      'Warm the oil in a wide pan over low heat with the garlic and chilies — it should barely bubble, never sizzle hard, until the garlic turns pale gold.',
+      'Warm the oil in a wide pan over low heat with the garlic and chilies. It should barely bubble, never sizzle hard, until the garlic turns pale gold.',
       'Add the drained noodles to the pan with a splash of the reserved water.',
-      'Toss vigorously over low heat — the starch and oil will emulsify into a creamy sauce that clings to the strands.',
+      'Toss vigorously over low heat. The starch and oil will emulsify into a creamy sauce that clings to the strands.',
       'Season with white pepper and serve immediately; the sauce waits for no one.',
     ],
     prepTimeMinutes: 5,
@@ -46,7 +46,7 @@ export const ITALIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-simple-tomato-pasta',
     title: 'Simple Tomato Pasta',
     description:
-      'Soft onions, sweet tinned-style tomato sauce and a pinch of sugar — the honest red sauce that every budget cook masters first.',
+      'Soft onions, sweet tinned-style tomato sauce and a pinch of sugar. The honest red sauce that every budget cook masters first.',
     cuisine: 'italian',
     dietTags: ['balanced', 'budget', 'vegetarian'],
     ingredients: [
@@ -75,7 +75,7 @@ export const ITALIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-chicken-tomato-pasta',
     title: 'Chicken and Tomato Pasta',
     description:
-      'Seared chicken strips folded through a quick garlicky tomato sauce — dinner from one pan in twenty minutes.',
+      'Seared chicken strips folded through a quick garlicky tomato sauce. Dinner from one pan in twenty minutes.',
     cuisine: 'italian',
     dietTags: ['balanced', 'budget', 'high_protein'],
     ingredients: [
@@ -132,7 +132,7 @@ export const ITALIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-minestrone-soup',
     title: 'Chickpea Minestrone',
     description:
-      'A thick, hearty vegetable soup with chickpeas and tomato — vegan, cheap, and better on day two.',
+      'A thick, hearty vegetable soup with chickpeas and tomato. Vegan, cheap, and better on day two.',
     cuisine: 'italian',
     dietTags: ['balanced', 'budget', 'vegetarian', 'vegan'],
     ingredients: [
@@ -153,7 +153,7 @@ export const ITALIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
       'Add the carrot and potato and stir for 2 minutes.',
       'Pour in the water with the tomatoes, tomato sauce and salt, and simmer for 15 minutes.',
       'Add the chickpeas and cabbage and cook for 10 minutes more, until everything is tender.',
-      'Taste, adjust the salt, and serve — with bread if you have it.',
+      'Taste, adjust the salt, and serve. With bread if you have it.',
     ],
     prepTimeMinutes: 10,
     cookTimeMinutes: 25,
@@ -164,7 +164,7 @@ export const ITALIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-pea-risotto',
     title: 'Pea Risotto',
     description:
-      'Creamy stovetop rice with sweet green peas and a final handful of cheese — constant stirring, big reward.',
+      'Creamy stovetop rice with sweet green peas and a final handful of cheese. Constant stirring, big reward.',
     cuisine: 'italian',
     dietTags: ['balanced', 'budget', 'vegetarian'],
     ingredients: [
@@ -183,7 +183,7 @@ export const ITALIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
       'Pour in a ladle of hot water and stir until it is absorbed; keep adding water a ladle at a time.',
       'After 12 minutes, stir in the peas.',
       'Continue until the rice is creamy but still has a slight bite, about 18 minutes total.',
-      'Beat in the remaining butter and the cheese off the heat — this is what makes it glossy.',
+      'Beat in the remaining butter and the cheese off the heat. This is what makes it glossy.',
     ],
     prepTimeMinutes: 10,
     cookTimeMinutes: 20,
@@ -194,7 +194,7 @@ export const ITALIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-eggplant-parmesan-stacks',
     title: 'Baked Eggplant Parmesan Stacks',
     description:
-      'Battered eggplant slices layered with tomato sauce and melted cheese — a lighter, faster parmigiana.',
+      'Battered eggplant slices layered with tomato sauce and melted cheese. A lighter, faster parmigiana.',
     cuisine: 'italian',
     dietTags: ['balanced', 'budget', 'vegetarian'],
     ingredients: [
@@ -223,7 +223,7 @@ export const ITALIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-meatballs-tomato-pasta',
     title: 'Spaghetti and Meatballs',
     description:
-      'Hand-rolled beef meatballs in tomato sauce over noodles — Sunday-dinner energy for a weekday budget.',
+      'Hand-rolled beef meatballs in tomato sauce over noodles. Sunday-dinner energy for a weekday budget.',
     cuisine: 'italian',
     dietTags: ['balanced', 'budget', 'high_protein'],
     ingredients: [
@@ -240,7 +240,7 @@ export const ITALIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     steps: [
       'Mix the minced beef with the egg, half the flour, half the garlic and a pinch of salt.',
       'Roll the mixture into walnut-sized balls.',
-      'Fry the meatballs in oil until browned all over — they do not need to cook through yet.',
+      'Fry the meatballs in oil until browned all over. They do not need to cook through yet.',
       'Add the onion and remaining garlic to the pan, then the chopped tomatoes and tomato sauce.',
       'Simmer for 15 minutes until the meatballs are cooked and the sauce is thick.',
       'Boil the noodles, drain, and serve the meatballs and sauce over the top.',

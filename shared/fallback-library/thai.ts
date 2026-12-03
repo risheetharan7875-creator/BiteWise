@@ -1,7 +1,7 @@
 /**
  * Thai-cuisine additions to the BiteWise fallback library.
  *
- * Hand-authored deterministic content — NEVER AI-generated. Every ingredient
+ * Hand-authored deterministic content. NEVER AI-generated. Every ingredient
  * references the trusted catalogue by canonical name, so allergens, nutrition
  * and cost are derived from reference data.
  *
@@ -35,7 +35,7 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
     steps: [
       'Cook the rice first so everything else can be lightning-fast.',
       'Pound the garlic and chilies into a rough paste.',
-      'Fry the paste in very hot oil for 20 seconds — the smell should hit you immediately.',
+      'Fry the paste in very hot oil for 20 seconds. The smell should hit you immediately.',
       'Add the minced chicken and stir-fry, breaking it up, until cooked through.',
       'Season with soy sauce and palm sugar, toss once and take off the heat.',
       'Fry the eggs in a little more oil until the edges are lacy and crisp.',
@@ -50,7 +50,7 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-thai-fried-rice',
     title: 'Thai Fried Rice (Khao Pad)',
     description:
-      'Day-old rice wok-fried with chicken, tomato and a palm-sugar balance, served with cucumber — Thai comfort in 15 minutes.',
+      'Day-old rice wok-fried with chicken, tomato and a palm-sugar balance, served with cucumber. Thai comfort in 15 minutes.',
     cuisine: 'thai',
     dietTags: ['balanced', 'budget', 'halal'],
     ingredients: [
@@ -66,7 +66,7 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
       { name: 'cooking oil', quantity: 2, unit: 'tbsp' },
     ],
     steps: [
-      'Use cold day-old rice if you have it — fresh rice turns soggy.',
+      'Use cold day-old rice if you have it. Fresh rice turns soggy.',
       'Dice the chicken and chop the tomato into wedges.',
       'Fry the garlic and chili in hot oil for 20 seconds.',
       'Add the chicken and stir-fry until just cooked, about 3 minutes.',
@@ -84,7 +84,7 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
     title: 'Tom Yum Soup with Prawns',
     onePot: true,
     description:
-      'Hot and sour Thai soup with lemongrass, lime and plump prawns — clean, bright and restorative.',
+      'Hot and sour Thai soup with lemongrass, lime and plump prawns. Clean, bright and restorative.',
     cuisine: 'thai',
     dietTags: ['balanced', 'budget', 'high_protein'],
     ingredients: [
@@ -98,12 +98,12 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
       { name: 'tomato', quantity: 1, unit: 'piece' },
     ],
     steps: [
-      'Crush the lemongrass stalks with the back of a knife and tear the chili — this releases the aromatics.',
+      'Crush the lemongrass stalks with the back of a knife and tear the chili. This releases the aromatics.',
       'Simmer the lemongrass, chili and garlic in 500 ml of water for 5 minutes to make the broth.',
       'Add the tomato wedges and simmer for 2 minutes more.',
       'Slip in the prawns and poach for 3 minutes until they curl and turn pink.',
       'Season with fish sauce and palm sugar, then turn off the heat.',
-      'Squeeze in the lime juice at the end — boiling kills its brightness — and serve at once.',
+      'Squeeze in the lime juice at the end. Boiling kills its brightness. And serve at once.',
     ],
     prepTimeMinutes: 10,
     cookTimeMinutes: 10,
@@ -163,7 +163,7 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
     ],
     steps: [
       'Soak the rice noodles in warm water until pliable but still firm, then drain.',
-      'Dissolve the palm sugar with the vinegar and soy sauce in a small bowl — that is the pad thai soul.',
+      'Dissolve the palm sugar with the vinegar and soy sauce in a small bowl. That is the pad thai soul.',
       'Fry the tofu cubes until golden, then push aside and scramble the eggs in the same pan.',
       'Add the noodles and the sauce and toss over high heat until the noodles absorb it all.',
       'Fold in the beansprouts and spring onion for the final 30 seconds.',
@@ -178,7 +178,7 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-thai-cucumber-salad',
     title: 'Thai Cucumber Salad',
     description:
-      'Crunchy cucumber rounds in a sweet, sour, gently hot dressing with crushed peanuts — the fastest Thai side there is.',
+      'Crunchy cucumber rounds in a sweet, sour, gently hot dressing with crushed peanuts. The fastest Thai side there is.',
     cuisine: 'thai',
     dietTags: ['balanced', 'budget', 'vegetarian', 'vegan'],
     ingredients: [
@@ -208,7 +208,7 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
     title: 'Thai Coconut Chicken Soup (Tom Kha Style)',
     onePot: true,
     description:
-      'Coconut milk soup with chicken, lemongrass and lime — creamy, fragrant and milder than its tom yum cousin.',
+      'Coconut milk soup with chicken, lemongrass and lime. Creamy, fragrant and milder than its tom yum cousin.',
     cuisine: 'thai',
     dietTags: ['balanced', 'budget', 'halal', 'high_protein'],
     ingredients: [
@@ -225,7 +225,7 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
     steps: [
       'Crush the lemongrass and slice the ginger; slice the chicken thinly.',
       'Simmer the lemongrass and ginger in 200 ml of water for 5 minutes.',
-      'Add the coconut milk and bring back to a bare simmer — do not boil hard.',
+      'Add the coconut milk and bring back to a bare simmer. Do not boil hard.',
       'Poach the chicken slices in the soup for 5 minutes until opaque.',
       'Add the bok choy and cook for 2 minutes until wilted but green.',
       'Season with fish sauce, palm sugar and the lime juice, and serve.',
@@ -240,7 +240,7 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
     title: 'Mackerel Red Curry (Chu Chee Style)',
     onePot: true,
     description:
-      'Rich coconut curry with seared mackerel and long beans, finished with lime — a southern Thai fish classic.',
+      'Rich coconut curry with seared mackerel and long beans, finished with lime. A southern Thai fish classic.',
     cuisine: 'thai',
     dietTags: ['balanced', 'budget', 'halal', 'high_protein'],
     ingredients: [
@@ -272,7 +272,7 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
     title: 'Massaman-Style Tofu Curry',
     onePot: true,
     description:
-      'A mild, gently sweet potato-and-peanut coconut curry with tofu — Thai comfort food that happens to be vegan.',
+      'A mild, gently sweet potato-and-peanut coconut curry with tofu. Thai comfort food that happens to be vegan.',
     cuisine: 'thai',
     dietTags: ['balanced', 'budget', 'vegetarian', 'vegan'],
     ingredients: [

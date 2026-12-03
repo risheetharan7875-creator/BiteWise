@@ -63,7 +63,7 @@ export function HeroVisual() {
         className="absolute inset-[8%_7%_9%_12%] h-[83%] w-[81%] rounded-organic object-cover shadow-editorial"
       />
 
-      {/* Floating ingredient cutouts — arranged naturally */}
+      {/* Floating ingredient cutouts. Arranged naturally */}
       <img
         src="/images/ingredients/tomato.svg"
         alt=""

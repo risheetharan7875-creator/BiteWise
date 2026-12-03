@@ -220,4 +220,4 @@ export const CROSS_CONTAMINATION_WARNING =
 
 /** Warning shown whenever free-text (non-registry) allergies are active. */
 export const CUSTOM_ALLERGY_WARNING =
-  'Your custom allergies are matched against recipe ingredient names and passed to the AI as strict requirements. BiteWise cannot detect hidden sources of an ingredient — always check product packaging before cooking.'
+  'Your custom allergies are matched against recipe ingredient names and passed to the AI as strict requirements. BiteWise cannot detect hidden sources of an ingredient. Always check product packaging before cooking.'

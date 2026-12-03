@@ -118,7 +118,7 @@ export function MealPlanGeneratorForm({
         <CardTitle>Generate a seven-day plan</CardTitle>
         <p className="text-body-sm text-muted-foreground">
           The week starting {startDate} will be replaced. Costs use BiteWise
-          catalogue estimates — never live supermarket prices.
+          catalogue estimates. Never live supermarket prices.
         </p>
       </CardHeader>
       <CardContent>
@@ -172,10 +172,10 @@ export function MealPlanGeneratorForm({
                 {...register('mealsPerDay')}
                 className="h-10 w-full rounded-lg border border-input bg-white px-3 text-body-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
               >
-                <option value={1}>1 — breakfast</option>
-                <option value={2}>2 — breakfast + lunch</option>
-                <option value={3}>3 — breakfast, lunch, dinner</option>
-                <option value={4}>4 — all slots (includes snack)</option>
+                <option value={1}>1 · breakfast</option>
+                <option value={2}>2 · breakfast + lunch</option>
+                <option value={3}>3 · breakfast, lunch, dinner</option>
+                <option value={4}>4 · all slots (includes snack)</option>
               </select>
             </div>
 

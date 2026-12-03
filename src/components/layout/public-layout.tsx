@@ -57,7 +57,7 @@ export function PublicLayout() {
             className="ml-auto flex items-center gap-1 sm:gap-2"
           >
             {isAuthenticated ? (
-              /* Who is browsing — mirrors the sidebar's session section;
+              /* Who is browsing. Mirrors the sidebar's session section;
                  pressing it reveals the session action (sign out for
                  accounts, sign in for guests) so the header stays
                  uncluttered. */
@@ -126,7 +126,7 @@ export function PublicLayout() {
                 ) : null}
               </div>
 
-              {/* Workspace menu next to the profile chip — direct access
+              {/* Workspace menu next to the profile chip. Direct access
                   to every page, no forced dashboard detour. */}
               <div className="relative">
                 <Button

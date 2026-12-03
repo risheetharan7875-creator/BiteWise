@@ -75,7 +75,7 @@ function CookIndex() {
         <Card>
           <CardContent className="space-y-3 py-8 text-center">
             <p className="text-body-sm text-muted-foreground">
-              You have no saved recipes to cook yet. Generate a recipe first — then
+              You have no saved recipes to cook yet. Generate a recipe first. Then
               save it and start Cook With Me from the recipe page.
             </p>
             <Button asChild variant="outline">

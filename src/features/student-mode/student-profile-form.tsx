@@ -4,7 +4,7 @@
  * The profile is a LENS over the existing modules: budget presets seed the
  * meal-plan request, equipment restricts which recipes are ever suggested,
  * experience and maximum time shape ranking. Everything maps onto existing
- * downstream state — no parallel budget or planner.
+ * downstream state. No parallel budget or planner.
  */
 
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -88,7 +88,7 @@ const formSchema = z.object({
     .max(1000, 'A custom budget must be at most RM 1000.'),
   equipment: z
     .array(z.enum(EQUIPMENT_ENUM))
-    .min(1, 'Select at least one item you own — it powers the filters.'),
+    .min(1, 'Select at least one item you own. It powers the filters.'),
   customEquipment: z
     .array(customEquipmentName)
     .max(CUSTOM_EQUIPMENT_MAX, `At most ${CUSTOM_EQUIPMENT_MAX} custom items.`),

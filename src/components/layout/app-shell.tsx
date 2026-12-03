@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 
 import { GuestMigrationResult } from '@/features/auth/guest-migration-result'
@@ -8,6 +8,19 @@ import { AppSidebar } from './app-sidebar'
 /** Responsive application shell with desktop sidebar and mobile navigation. */
 export function AppShell() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+
+  // Escape closes the mobile drawer, mirroring the scrim click. The
+  // header's own toggle button remains the keyboard path.
+  useEffect(() => {
+    if (!mobileNavOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileNavOpen(false)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [mobileNavOpen])
 
   return (
     <div className="min-h-screen bg-cream">
@@ -24,8 +37,25 @@ export function AppShell() {
       />
 
       {mobileNavOpen ? (
-        <div id="mobile-navigation" className="border-b border-border-soft bg-surface lg:hidden">
-          <AppSidebar onNavigate={() => setMobileNavOpen(false)} />
+        <div className="lg:hidden">
+          {/*
+            The drawer is FIXED directly under the sticky header (not in the
+            page flow), so pressing the menu button shows the workspace list
+            immediately no matter how far down the page the user has
+            scrolled. The scrim sits below the header's z-30 so the close
+            button stays reachable; clicking it dismisses the drawer.
+          */}
+          <div
+            aria-hidden="true"
+            className="fixed inset-0 z-20 bg-charcoal/40"
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <div
+            id="mobile-navigation"
+            className="fixed left-0 right-0 top-16 z-30 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-border-soft bg-surface shadow-raised"
+          >
+            <AppSidebar onNavigate={() => setMobileNavOpen(false)} />
+          </div>
         </div>
       ) : null}
 

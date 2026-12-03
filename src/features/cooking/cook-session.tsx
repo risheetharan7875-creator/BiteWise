@@ -103,7 +103,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
         await saveCookingSession(storeUser, next)
         refreshGuestData()
       } catch {
-        setError('Progress could not be saved — it will be lost if you leave this page.')
+        setError('Progress could not be saved. It will be lost if you leave this page.')
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -209,7 +209,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewMode, focusedIndex, isComplete, totalSteps, session])
 
-  /** Explicit "log this meal" confirmation — the existing food-log flow. */
+  /** Explicit "log this meal" confirmation. The existing food-log flow. */
   const logMeal = async () => {
     if (!recipe) {
       return
@@ -239,8 +239,8 @@ export function CookSession({ recipeId }: { recipeId: string }) {
       }
       setLogNotice(
         result.status === 'duplicate'
-          ? `${recipe.title} is already logged for that ${MEAL_SLOT_LABELS[logSlot].toLowerCase()} — it was not added twice.`
-          : `${recipe.title} logged as eaten — about ${result.log?.calories ?? 0} kcal added to your food log.`,
+          ? `${recipe.title} is already logged for that ${MEAL_SLOT_LABELS[logSlot].toLowerCase()}. It was not added twice.`
+          : `${recipe.title} logged as eaten. About ${result.log?.calories ?? 0} kcal added to your food log.`,
       )
     } catch {
       setError('The meal could not be logged. Please try again.')
@@ -320,7 +320,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
           <div>
             <h3 className="text-label text-ink">Ingredients</h3>
             <p className="text-caption text-muted-foreground">
-              Tap each ingredient once you have it ready — the checklist is saved
+              Tap each ingredient once you have it ready. The checklist is saved
               with your progress.
             </p>
             <ul className="mt-2 grid gap-1 sm:grid-cols-2">
@@ -351,7 +351,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
                             : 'text-body-sm text-ink'
                         }
                       >
-                        {ingredient.name} — {ingredient.quantity} {ingredient.unit}
+                        {ingredient.name} · {ingredient.quantity} {ingredient.unit}
                       </span>
                     </button>
                   </li>
@@ -371,7 +371,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
           {completedBanner || isComplete ? (
             <div className="space-y-3 rounded-md bg-success-bg p-3">
               <p className="text-body-sm text-success">
-                All steps completed — enjoy your meal!
+                All steps completed. Enjoy your meal!
               </p>
               {recipe.substitutions && recipe.substitutions.length > 0 ? (
                 <p className="text-caption text-success">
@@ -528,7 +528,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
                       ? 'Mark step done'
                       : session?.completedSteps.includes(focusedIndex)
                         ? 'Next step'
-                        : 'Done — next step'}
+                        : 'Done: next step'}
                   </Button>
                   <Button
                     type="button"
@@ -587,7 +587,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
           <div className="rounded-md border border-border-soft bg-canvas p-4">
             <h3 className="text-label text-ink">Measurement guide</h3>
             <p className="text-caption text-muted-foreground">
-              Reference conversions from the trusted BiteWise catalogue — estimates,
+              Reference conversions from the trusted BiteWise catalogue. Estimates,
               not live data.
             </p>
             <ul className="mt-2 space-y-2">
@@ -595,7 +595,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
                 <li key={entry.name} className="text-caption text-muted-foreground">
                   <span className="font-medium text-ink">{entry.name}</span>
                   {!entry.inCatalogue ? (
-                    <span> — not in the BiteWise catalogue</span>
+                    <span> (not in the BiteWise catalogue)</span>
                   ) : (
                     <>
                       {entry.recipeGrams !== null ? (

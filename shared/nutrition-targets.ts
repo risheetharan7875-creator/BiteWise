@@ -3,7 +3,7 @@
  *
  * Targets are computed deterministically from user-entered profile values
  * using the Mifflin-St Jeor resting metabolic rate equation and standard
- * activity multipliers. This is application-owned arithmetic — Gemini is
+ * activity multipliers. This is application-owned arithmetic. Gemini is
  * never asked for nutritional values.
  *
  * The results are ESTIMATES for guidance only, not medical advice, and
@@ -215,7 +215,7 @@ export function calculateNutritionTargets(input: NutritionProfileInput): Nutriti
 
 /** Label shown wherever targets appear, so estimates are never silent. */
 export const NUTRITION_ESTIMATE_DISCLAIMER =
-  'Targets are rough estimates from the Mifflin-St Jeor formula using your profile values. They are general guidance, not medical advice — consult a professional for personal dietary needs.'
+  'Targets are rough estimates from the Mifflin-St Jeor formula using your profile values. They are general guidance, not medical advice. Consult a professional for personal dietary needs.'
 
 /** Data source label for food log nutrition estimates. */
 export const FOOD_LOG_DATA_SOURCE =

@@ -1,4 +1,4 @@
-import { Home, Menu } from 'lucide-react'
+import { Home, Menu, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { ROUTES } from '@/app/routes'
@@ -19,7 +19,7 @@ export function AppHeader({ mobileNavOpen, onToggleMobileNav }: AppHeaderProps) 
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
           {/* The session type is already shown at the bottom of the
               sidebar, and the active workspace item shows the current
-              page — the header only keeps the permanent way back to
+              page. The header only keeps the permanent way back to
               the welcome page. */}
           <Button
             asChild
@@ -41,7 +41,11 @@ export function AppHeader({ mobileNavOpen, onToggleMobileNav }: AppHeaderProps) 
             aria-controls="mobile-navigation"
             onClick={onToggleMobileNav}
           >
-            <Menu className="size-5" aria-hidden="true" />
+            {mobileNavOpen ? (
+              <X className="size-5" aria-hidden="true" />
+            ) : (
+              <Menu className="size-5" aria-hidden="true" />
+            )}
           </Button>
         </div>
       </div>

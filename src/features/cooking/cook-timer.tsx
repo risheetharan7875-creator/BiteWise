@@ -70,7 +70,7 @@ export function CookTimer({ suggestedMinutes }: { suggestedMinutes?: number | nu
         {remainingSeconds > 0 || isRunning ? display : `${preset}:00`}
       </p>
       {finished ? (
-        <p className="text-caption text-warning">Time is up — check your food.</p>
+        <p className="text-caption text-warning">Time is up. Check your food.</p>
       ) : null}
 
       <div className="mt-3 flex flex-wrap gap-1.5">

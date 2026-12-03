@@ -1,7 +1,7 @@
 /**
  * Malay-cuisine additions to the BiteWise fallback library.
  *
- * Hand-authored deterministic content — NEVER AI-generated. Every ingredient
+ * Hand-authored deterministic content. NEVER AI-generated. Every ingredient
  * references the trusted catalogue by canonical name, so allergens, nutrition
  * and cost are derived from reference data.
  *
@@ -125,7 +125,7 @@ export const MALAY_FALLBACK_RECIPES: FallbackRecipe[] = [
     steps: [
       'Cut the cabbage into wedges, the carrot into coins, the long beans into short lengths and the eggplant into chunks.',
       'Pound the onion, garlic and chilies into a rough paste.',
-      'Simmer the paste with the coconut milk and turmeric for 3 minutes — do not let it boil hard or the milk may split.',
+      'Simmer the paste with the coconut milk and turmeric for 3 minutes. Do not let it boil hard or the milk may split.',
       'Add the carrot and long beans first and cook for 5 minutes, then the cabbage and eggplant for another 5.',
       'Season with salt and take off the heat once the vegetables are tender but not mushy.',
       'Serve on its own or with rice.',
@@ -140,7 +140,7 @@ export const MALAY_FALLBACK_RECIPES: FallbackRecipe[] = [
     title: 'Sour Spicy Fish Stew (Ikan Asam Pedas)',
     onePot: true,
     description:
-      'Malay-style mackerel stew with chilies, turmeric and lime. Hot, sour and punchy — best mopped up with rice.',
+      'Malay-style mackerel stew with chilies, turmeric and lime. Hot, sour and punchy. Best mopped up with rice.',
     cuisine: 'malay',
     dietTags: ['balanced', 'budget', 'halal', 'high_protein'],
     ingredients: [
@@ -158,7 +158,7 @@ export const MALAY_FALLBACK_RECIPES: FallbackRecipe[] = [
       'Blend the chilies, onion and garlic into a paste with the remaining turmeric.',
       'Fry the paste in a pot until the oil separates at the edges.',
       'Add the coconut milk and 100 ml of water, then bring to a gentle simmer.',
-      'Slip in the fish and poach for 8–10 minutes — turn the pieces only once, carefully.',
+      'Slip in the fish and poach for 8–10 minutes. Turn the pieces only once, carefully.',
       'Squeeze in the lime juice, check the salt, and serve with rice.',
     ],
     prepTimeMinutes: 12,
@@ -198,7 +198,7 @@ export const MALAY_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-telur-masak-merah',
     title: 'Eggs in Tomato Chilli Gravy (Telur Masak Merah)',
     description:
-      'Fried eggs simmered in a sweet tomato and chilli gravy — a cheap Malaysian classic that turns two eggs into a full meal with rice.',
+      'Fried eggs simmered in a sweet tomato and chilli gravy. A cheap Malaysian classic that turns two eggs into a full meal with rice.',
     cuisine: 'malay',
     dietTags: ['balanced', 'budget', 'vegetarian', 'halal'],
     ingredients: [

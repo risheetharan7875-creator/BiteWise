@@ -1,7 +1,7 @@
 /**
  * African-cuisine additions to the BiteWise fallback library.
  *
- * Hand-authored deterministic content — NEVER AI-generated. Every ingredient
+ * Hand-authored deterministic content. NEVER AI-generated. Every ingredient
  * references the trusted catalogue by canonical name, so allergens,
  * nutrition and cost are derived from reference data. Spices stand in for
  * their African originals (curry powder for suya/berbere/peri-peri spice,
@@ -38,11 +38,11 @@ export const AFRICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     ],
     steps: [
       'Blend or finely chop the tomatoes, chili, half the onion and the garlic into a rough paste.',
-      'Fry the sliced remaining onion in the oil until soft, then add the paste and fry hard for 8–10 minutes until it darkens and smells jammy — this base is the whole flavour of the dish.',
+      'Fry the sliced remaining onion in the oil until soft, then add the paste and fry hard for 8–10 minutes until it darkens and smells jammy. This base is the whole flavour of the dish.',
       'Stir in the curry powder, tomato sauce and salt, then add 2.5 cups of water and bring to a boil.',
       'Wash the rice until the water runs clear, stir it into the pot, and simmer covered on the lowest heat for 20 minutes without lifting the lid.',
       'Turn off the heat and let it steam another 5 minutes, then fork through gently so the grains stay separate.',
-      'Taste and add salt; a slightly smoky, toasted bottom layer is traditional — enjoy it, do not scrape it away in shame.',
+      'Taste and add salt; a slightly smoky, toasted bottom layer is traditional. Enjoy it, do not scrape it away in shame.',
     ],
     prepTimeMinutes: 10,
     cookTimeMinutes: 35,
@@ -72,7 +72,7 @@ export const AFRICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
       'Cut the chicken into chunks and the sweet potato into thick bite-sized pieces; chop the tomatoes and slice the onion.',
       'Brown the chicken in the oil over medium-high heat, about 4 minutes, then remove it from the pot.',
       'Fry the onion and garlic in the same pot until soft, then add the curry powder and tomatoes and cook 5 minutes until saucy.',
-      'Crush or finely chop the peanuts and stir them in with 500 ml of water — the sauce should turn creamy and thick.',
+      'Crush or finely chop the peanuts and stir them in with 500 ml of water. The sauce should turn creamy and thick.',
       'Return the chicken with the sweet potato and salt, cover, and simmer gently for 25 minutes until the potato is tender and the sauce has thickened.',
       'Taste for salt and serve over rice or with bread.',
     ],
@@ -100,7 +100,7 @@ export const AFRICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
       { name: 'salt', quantity: 0.75, unit: 'tsp' },
     ],
     steps: [
-      'Dice the onions finely — a real berbere-style base is mostly onion, cooked slowly.',
+      'Dice the onions finely. A real berbere-style base is mostly onion, cooked slowly.',
       'Cook the onions in the oil over medium-low heat for 10–12 minutes until deeply golden and sweet; do not rush this step.',
       'Add the garlic, curry powder and turmeric and fry for 1 minute until the oil turns colour.',
       'Stir in the chopped tomato and cook 3 minutes until it melts into the base.',
@@ -117,7 +117,7 @@ export const AFRICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     title: 'North African Chickpea and Spinach Stew',
     onePot: true,
     description:
-      'Chickpeas simmered with tomato, warming spice and wilted spinach — a couscous-top stew from the Mediterranean side of the continent. Weeknight-fast and vegan.',
+      'Chickpeas simmered with tomato, warming spice and wilted spinach. A couscous-top stew from the Mediterranean side of the continent. Weeknight-fast and vegan.',
     cuisine: 'african',
     dietTags: ['balanced', 'budget', 'vegetarian', 'vegan'],
     ingredients: [
@@ -148,7 +148,7 @@ export const AFRICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-sukuma-wiki',
     title: 'Sukuma Wiki (Greens with Tomato)',
     description:
-      'East African everyday greens: cabbage and spinach braised with tomato and onion until silky. The name literally means "stretch the week" — it exists to make little food go far.',
+      'East African everyday greens: cabbage and spinach braised with tomato and onion until silky. The name literally means "stretch the week". It exists to make little food go far.',
     cuisine: 'african',
     dietTags: ['balanced', 'budget', 'vegetarian', 'vegan'],
     ingredients: [
@@ -190,7 +190,7 @@ export const AFRICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     steps: [
       'Mix the flour and salt, then rub in 1 tablespoon of the oil until the flour looks sandy.',
       'Add the warm water bit by bit and knead for 8 minutes into a soft, elastic dough; cover and rest 30 minutes.',
-      'Divide into 6 balls. Roll each thin, brush with oil, and roll it up into a log, then coil the log into a snail — this is what makes the layers.',
+      'Divide into 6 balls. Roll each thin, brush with oil, and roll it up into a log, then coil the log into a snail. This is what makes the layers.',
       'Flatten each coil gently and roll it out to a rough circle about 15 cm wide.',
       'Fry in a lightly oiled hot pan for 1–2 minutes per side, pressing lightly, until golden spots appear and it puffs.',
       'Stack the finished chapati under a clean towel to stay soft, and serve with stew or beans.',
@@ -222,7 +222,7 @@ export const AFRICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
       'Crush the peanuts into a coarse powder with the curry powder and salt.',
       'Chop the chili, garlic and ginger into a paste and mix it with the peanut spice.',
       'Slice the beef as thin as you can across the grain and toss it with the spice paste and the oil; let it sit 15 minutes.',
-      'Heat a heavy pan until very hot and sear the beef in a single layer for about 1 minute per side — you want char, not steam, so work in batches.',
+      'Heat a heavy pan until very hot and sear the beef in a single layer for about 1 minute per side. You want char, not steam, so work in batches.',
       'Pile onto a plate, squeeze the lime over, and shower with any leftover peanut spice.',
       'Eat hot, traditionally wrapped in bread with sliced onion.',
     ],
@@ -265,7 +265,7 @@ export const AFRICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-banana-fritters',
     title: 'West African Banana Fritters',
     description:
-      'Overripe bananas mashed into a simple batter and fried into golden pillows — the sweet street snack of Dakar to Lagos. Ripened bananas that shops sell cheap are the whole point.',
+      'Overripe bananas mashed into a simple batter and fried into golden pillows. The sweet street snack of Dakar to Lagos. Ripened bananas that shops sell cheap are the whole point.',
     cuisine: 'african',
     dietTags: ['balanced', 'budget', 'vegetarian'],
     ingredients: [
@@ -277,12 +277,12 @@ export const AFRICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
       { name: 'cooking oil', quantity: 3, unit: 'tbsp' },
     ],
     steps: [
-      'Mash the bananas in a bowl until mostly smooth — a few lumps are fine.',
+      'Mash the bananas in a bowl until mostly smooth. A few lumps are fine.',
       'Whisk in the egg, milk and sugar, then fold in the flour to a thick, dropable batter; rest 10 minutes.',
       'Heat the oil in a pan over medium heat until a drop of batter sizzles at once.',
       'Drop spoonfuls of batter into the oil, flattening slightly, and fry 2–3 minutes per side until deep golden.',
       'Drain briefly on kitchen paper and dust with a little more sugar.',
-      'Eat warm — they go soft as they cool, which is also not a bad thing.',
+      'Eat warm. They go soft as they cool, which is also not a bad thing.',
     ],
     prepTimeMinutes: 10,
     cookTimeMinutes: 15,

@@ -1,10 +1,10 @@
 /**
  * Mexican-cuisine additions to the BiteWise fallback library.
  *
- * Hand-authored deterministic content — NEVER AI-generated. Every ingredient
+ * Hand-authored deterministic content. NEVER AI-generated. Every ingredient
  * references the trusted catalogue by canonical name, so allergens, nutrition
  * and cost are derived from reference data. Simple flour tortillas are made
- * from wheat flour and water where needed — the catalogue has none ready-made.
+ * from wheat flour and water where needed. The catalogue has none ready-made.
  *
  * Labelling rules applied here (enforced by shared-fallback-recipes.test.ts):
  * - `vegetarian`/`vegan` tags never appear on recipes containing catalogue
@@ -18,7 +18,7 @@ export const MEXICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-chicken-fajita-rice-bowl',
     title: 'Chicken Fajita Rice Bowl',
     description:
-      'Chili-and-lime chicken with charred onions and peppers over rice — deconstructed fajitas without the tortillas.',
+      'Chili-and-lime chicken with charred onions and peppers over rice. Deconstructed fajitas without the tortillas.',
     cuisine: 'mexican',
     dietTags: ['balanced', 'budget', 'halal', 'high_protein'],
     ingredients: [
@@ -36,7 +36,7 @@ export const MEXICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
       'Slice the chicken into strips and toss with the minced garlic, a squeeze of lime and a pinch of salt.',
       'Slice the onion into thick wedges and the chilies into strips.',
       'Get the pan very hot and sear the chicken for 3 minutes without moving it, then toss once more until cooked.',
-      'Add the onion and chili and let them char in spots — the black bits are the flavour.',
+      'Add the onion and chili and let them char in spots. The black bits are the flavour.',
       'Stir in the chopped tomatoes for a final minute.',
       'Pile everything over rice with the remaining lime squeezed on top.',
     ],
@@ -112,7 +112,7 @@ export const MEXICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-cheese-bean-quesadilla',
     title: 'Cheese and Bean Quesadillas',
     description:
-      'Crisp griddled tortillas molten with cheese and mashed spiced chickpeas — the after-school classic grown up.',
+      'Crisp griddled tortillas molten with cheese and mashed spiced chickpeas. The after-school classic grown up.',
     cuisine: 'mexican',
     dietTags: ['balanced', 'budget', 'vegetarian'],
     ingredients: [
@@ -142,7 +142,7 @@ export const MEXICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-mexican-rice',
     title: 'Mexican Red Rice',
     description:
-      'Rice toasted in oil then simmered with tomato, onion and chili — fluffy, faintly smoky, the perfect side that steals the show.',
+      'Rice toasted in oil then simmered with tomato, onion and chili. Fluffy, faintly smoky, the perfect side that steals the show.',
     cuisine: 'mexican',
     dietTags: ['balanced', 'budget', 'vegetarian', 'vegan'],
     ingredients: [
@@ -173,7 +173,7 @@ export const MEXICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-loaded-nacho-plate',
     title: 'Loaded Nacho Plate',
     description:
-      'Crisp fried tortilla wedges buried under warm chili beans and melted cheese — a whole plate of party for two.',
+      'Crisp fried tortilla wedges buried under warm chili beans and melted cheese. A whole plate of party for two.',
     cuisine: 'mexican',
     dietTags: ['balanced', 'budget', 'vegetarian'],
     ingredients: [
@@ -204,7 +204,7 @@ export const MEXICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-breakfast-egg-burrito',
     title: 'Breakfast Egg Burrito',
     description:
-      'Soft scrambled eggs with tomato and chili wrapped in a warm flour tortilla with cheese — morning fuel in ten minutes.',
+      'Soft scrambled eggs with tomato and chili wrapped in a warm flour tortilla with cheese. Morning fuel in ten minutes.',
     cuisine: 'mexican',
     dietTags: ['balanced', 'budget', 'vegetarian'],
     ingredients: [
@@ -221,7 +221,7 @@ export const MEXICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
       'Make a soft tortilla dough with the flour, salt and water; rest 10 minutes while you prep the filling.',
       'Roll into two thin rounds and griddle about 40 seconds per side; keep warm.',
       'Fry the onion and chili in a little oil until soft, then add the chopped tomato for 2 minutes.',
-      'Beat the eggs with salt and pour in, stirring gently over low heat until just set — they keep cooking off the heat.',
+      'Beat the eggs with salt and pour in, stirring gently over low heat until just set. They keep cooking off the heat.',
       'Pile the eggs onto the tortillas with the grated cheese.',
       'Fold in the sides, roll up tight, and halve on the diagonal.',
     ],

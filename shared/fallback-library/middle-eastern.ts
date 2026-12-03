@@ -1,10 +1,10 @@
 /**
  * Middle-Eastern-cuisine additions to the BiteWise fallback library.
  *
- * Hand-authored deterministic content — NEVER AI-generated. Every ingredient
+ * Hand-authored deterministic content. NEVER AI-generated. Every ingredient
  * references the trusted catalogue by canonical name, so allergens, nutrition
  * and cost are derived from reference data. Sesame oil stands in for tahini
- * in the dips — the catalogue contains none.
+ * in the dips. The catalogue contains none.
  *
  * Labelling rules applied here (enforced by shared-fallback-recipes.test.ts):
  * - `vegetarian`/`vegan` tags never appear on recipes containing catalogue
@@ -20,7 +20,7 @@ export const MIDDLE_EASTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-shakshuka',
     title: 'Shakshuka',
     description:
-      'Eggs poached in a smoky chili-tomato sauce, scooped up with bread — the Middle East\u2019s gift to breakfast and lazy dinners.',
+      'Eggs poached in a smoky chili-tomato sauce, scooped up with bread. The Middle East\u2019s gift to breakfast and lazy dinners.',
     cuisine: 'middle_eastern',
     dietTags: ['balanced', 'budget', 'vegetarian', 'halal'],
     ingredients: [
@@ -95,7 +95,7 @@ export const MIDDLE_EASTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
       { name: 'salt', quantity: 0.5, unit: 'tsp' },
     ],
     steps: [
-      'Blend the chickpeas with the sesame oil, garlic, lime juice, salt and cold water until completely smooth — scrape down and blend again; patience makes it creamy.',
+      'Blend the chickpeas with the sesame oil, garlic, lime juice, salt and cold water until completely smooth. Scrape down and blend again; patience makes it creamy.',
       'Warm a dry pan and toast the bread until it blisters and puffs.',
       'Spread the hummus in a wide bowl and drag a spoon through the middle to make a channel.',
       'Drizzle a little more sesame oil into the channel.',
@@ -110,7 +110,7 @@ export const MIDDLE_EASTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-lentil-rice-mujadara',
     title: 'Lentils and Rice with Crispy Onions (Mujadara)',
     description:
-      'Red lentils and rice cooked together and buried under a heap of crispy fried onions — legendary peasant food for good reason.',
+      'Red lentils and rice cooked together and buried under a heap of crispy fried onions. Legendary peasant food for good reason.',
     cuisine: 'middle_eastern',
     dietTags: ['balanced', 'budget', 'vegetarian', 'vegan'],
     ingredients: [
@@ -139,7 +139,7 @@ export const MIDDLE_EASTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-pan-fried-falafel',
     title: 'Pan-Fried Falafel',
     description:
-      'Herby chickpea patties fried until crusty outside and green-tinged within — vegan, and better than any takeaway bucket.',
+      'Herby chickpea patties fried until crusty outside and green-tinged within. Vegan, and better than any takeaway bucket.',
     cuisine: 'middle_eastern',
     dietTags: ['balanced', 'budget', 'vegetarian', 'vegan'],
     ingredients: [
@@ -154,7 +154,7 @@ export const MIDDLE_EASTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
       { name: 'cooking oil', quantity: 3, unit: 'tbsp' },
     ],
     steps: [
-      'Pulse the chickpeas with the onion, garlic, chili, coriander and salt in a blender or chop very finely — the mix should hold together when pinched, not be a purée.',
+      'Pulse the chickpeas with the onion, garlic, chili, coriander and salt in a blender or chop very finely. The mix should hold together when pinched, not be a purée.',
       'Stir in the flour and a squeeze of lime and chill for 15 minutes.',
       'Shape into round, flattened patties.',
       'Shallow-fry for 3–4 minutes per side until dark golden and crusty.',
@@ -170,7 +170,7 @@ export const MIDDLE_EASTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-beef-kofta-tomato',
     title: 'Beef Kofta in Tomato Sauce',
     description:
-      'Spiced beef meatballs simmered in a simple tomato sauce until they give their flavour to the gravy — made for rice or bread.',
+      'Spiced beef meatballs simmered in a simple tomato sauce until they give their flavour to the gravy. Made for rice or bread.',
     cuisine: 'middle_eastern',
     dietTags: ['balanced', 'budget', 'halal', 'high_protein'],
     ingredients: [
@@ -201,7 +201,7 @@ export const MIDDLE_EASTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-baba-ghanoush',
     title: 'Baba Ghanoush',
     description:
-      'Smoky charred eggplant whipped with sesame and lime into a silky dip — the sophisticated sibling of hummus.',
+      'Smoky charred eggplant whipped with sesame and lime into a silky dip. The sophisticated sibling of hummus.',
     cuisine: 'middle_eastern',
     dietTags: ['balanced', 'budget', 'vegetarian', 'vegan'],
     ingredients: [
@@ -216,8 +216,8 @@ export const MIDDLE_EASTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     steps: [
       'Prick the eggplants and char them whole in a dry hot pan, turning, until the skin blackens and the flesh collapses, about 15 minutes.',
       'Split them open and scoop the flesh into a bowl, discarding the skins.',
-      'Mash the flesh with the sesame oil, crushed garlic, lime juice and salt — a fork gives a rustic texture, which is traditional.',
-      'Taste and add more lime — it should be smoky, nutty and sharp at once.',
+      'Mash the flesh with the sesame oil, crushed garlic, lime juice and salt. A fork gives a rustic texture, which is traditional.',
+      'Taste and add more lime. It should be smoky, nutty and sharp at once.',
       'Warm the bread in the same pan.',
       'Spread the dip into a shallow plate, scatter with coriander, and serve with the warm bread.',
     ],

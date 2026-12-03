@@ -225,7 +225,7 @@ export default function MealPlannerPage() {
       })
       if (result.status === 'duplicate') {
         setNotice(
-          `${recipe.title} is already logged for that ${MEAL_SLOT_LABELS[cell.slot].toLowerCase()} — it was not added twice.`,
+          `${recipe.title} is already logged for that ${MEAL_SLOT_LABELS[cell.slot].toLowerCase()}. It was not added twice.`,
         )
         return
       }
@@ -236,7 +236,7 @@ export default function MealPlannerPage() {
         refreshGuestData()
       }
       setNotice(
-        `${recipe.title} logged as eaten — about ${result.log?.calories ?? 0} kcal added to your food log.`,
+        `${recipe.title} logged as eaten. About ${result.log?.calories ?? 0} kcal added to your food log.`,
       )
     } catch {
       setError('The meal could not be logged. Please try again.')
@@ -305,7 +305,7 @@ export default function MealPlannerPage() {
     <section className="space-y-6">
       <PageHeader
         title="Weekly meal planner"
-        description="Plan seven days of breakfast, lunch, dinner and snacks. Costs are BiteWise estimates, not live supermarket prices. Planning a meal never logs it as eaten — confirm with “I ate this”."
+        description="Plan seven days of breakfast, lunch, dinner and snacks. Costs are BiteWise estimates, not live supermarket prices. Planning a meal never logs it as eaten. Confirm with “I ate this”."
         badgeLabel="Live"
       />
 
@@ -451,7 +451,7 @@ export default function MealPlannerPage() {
                         <div className="flex flex-wrap gap-1">
                           {meal ? (
                             /* Jump straight into Cook With Me for this
-                                meal — no manual lookup on the /cook
+                                meal. No manual lookup on the /cook
                                 index. */
                             <Button
                               asChild

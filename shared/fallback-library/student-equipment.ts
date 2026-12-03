@@ -1,7 +1,7 @@
 /**
  * Equipment-specific additions to the BiteWise fallback library (Phase 6).
  *
- * Hand-authored deterministic content — NEVER AI-generated. Every ingredient
+ * Hand-authored deterministic content. NEVER AI-generated. Every ingredient
  * references the trusted catalogue by canonical name.
  *
  * These recipes exist so students WITHOUT a stove still get real, cookable
@@ -20,7 +20,7 @@ export const STUDENT_EQUIPMENT_RECIPES: FallbackRecipe[] = [
     id: 'fallback-rice-cooker-chicken-rice',
     title: 'Rice Cooker Chicken Rice',
     description:
-      'The student classic: chicken, rice and aromatics cooked together in one rice cooker — no stove, no watching, dinner in one pot.',
+      'The student classic: chicken, rice and aromatics cooked together in one rice cooker. No stove, no watching, dinner in one pot.',
     cuisine: 'malaysian',
     dietTags: ['balanced', 'budget', 'halal', 'high_protein'],
     ingredients: [
@@ -49,7 +49,7 @@ export const STUDENT_EQUIPMENT_RECIPES: FallbackRecipe[] = [
     id: 'fallback-rice-cooker-tomato-egg-rice',
     title: 'Rice Cooker Tomato Egg Rice',
     description:
-      'Juicy tomatoes melt into rice while it cooks, then fluffy egg is folded through at the end — a vegetarian one-pot meal from a rice cooker.',
+      'Juicy tomatoes melt into rice while it cooks, then fluffy egg is folded through at the end. A vegetarian one-pot meal from a rice cooker.',
     cuisine: 'chinese',
     dietTags: ['balanced', 'budget', 'vegetarian'],
     ingredients: [
@@ -95,7 +95,7 @@ export const STUDENT_EQUIPMENT_RECIPES: FallbackRecipe[] = [
       'Rinse the rice, then add it to the rice cooker with the water, sliced ginger and smashed garlic.',
       'Add the whole chicken breast and salt, then start the cook cycle.',
       'When the cycle ends, lift the chicken out, shred it with two forks and return it to the pot.',
-      'Stir the congee well — it should be soft and soupy; add a splash of hot water if it is too thick.',
+      'Stir the congee well. It should be soft and soupy; add a splash of hot water if it is too thick.',
       'Season with white pepper, top with spring onion and serve.',
     ],
     prepTimeMinutes: 8,
@@ -108,7 +108,7 @@ export const STUDENT_EQUIPMENT_RECIPES: FallbackRecipe[] = [
     id: 'fallback-microwave-mug-omelette',
     title: 'Microwave Mug Omelette',
     description:
-      'A fluffy two-minute omelette cooked in a mug — the classic no-stove breakfast for a student room.',
+      'A fluffy two-minute omelette cooked in a mug. The classic no-stove breakfast for a student room.',
     cuisine: 'western',
     dietTags: ['balanced', 'budget', 'vegetarian', 'high_protein'],
     ingredients: [
@@ -123,7 +123,7 @@ export const STUDENT_EQUIPMENT_RECIPES: FallbackRecipe[] = [
       'Crack the eggs into a large microwave-safe mug, add the milk, salt and pepper, and beat well.',
       'Dice the tomato finely and slice the spring onion, then stir them into the eggs.',
       'Microwave on high for 60 seconds, then pause and stir gently.',
-      'Microwave for another 30–45 seconds until the omelette is just set and puffed — do not overcook.',
+      'Microwave for another 30–45 seconds until the omelette is just set and puffed. Do not overcook.',
       'Rest for one minute, then eat straight from the mug.',
     ],
     prepTimeMinutes: 3,
@@ -135,7 +135,7 @@ export const STUDENT_EQUIPMENT_RECIPES: FallbackRecipe[] = [
     id: 'fallback-microwave-steamed-egg-custard',
     title: 'Microwave Steamed Egg Custard',
     description:
-      'Silky Japanese-style steamed egg made in the microwave — soft, savoury and ready in minutes without a stove.',
+      'Silky Japanese-style steamed egg made in the microwave. Soft, savoury and ready in minutes without a stove.',
     cuisine: 'japanese',
     dietTags: ['balanced', 'budget', 'vegetarian'],
     ingredients: [
@@ -146,10 +146,10 @@ export const STUDENT_EQUIPMENT_RECIPES: FallbackRecipe[] = [
       { name: 'white pepper', quantity: 0.25, unit: 'tsp' },
     ],
     steps: [
-      'Beat the eggs gently with the water — try not to make foam, so the custard stays silky.',
+      'Beat the eggs gently with the water. Try not to make foam, so the custard stays silky.',
       'Strain the mixture into a microwave-safe bowl and cover it with a small plate.',
       'Microwave at 600 W for 90 seconds, then rest with the door closed for 2 minutes.',
-      'Microwave again for 30 seconds if the centre is still liquid — the custard should barely wobble.',
+      'Microwave again for 30 seconds if the centre is still liquid. The custard should barely wobble.',
       'Season with soy sauce and white pepper, top with sliced spring onion and serve warm.',
     ],
     prepTimeMinutes: 5,
@@ -161,7 +161,7 @@ export const STUDENT_EQUIPMENT_RECIPES: FallbackRecipe[] = [
     id: 'fallback-kettle-noodle-bowl',
     title: 'Kettle Instant Noodle Bowl',
     description:
-      'Instant noodles upgraded with real vegetables and egg using nothing but a kettle — steeped bowl-style like premium cup noodles.',
+      'Instant noodles upgraded with real vegetables and egg using nothing but a kettle. Steeped bowl-style like premium cup noodles.',
     cuisine: 'malaysian',
     dietTags: ['balanced', 'budget', 'vegetarian'],
     ingredients: [
@@ -189,7 +189,7 @@ export const STUDENT_EQUIPMENT_RECIPES: FallbackRecipe[] = [
     id: 'fallback-kettle-rice-noodle-soup',
     title: 'Kettle Rice Noodle Soup with Spinach and Egg',
     description:
-      'Thin rice noodles steeped to perfect softness in kettle-boiled water with wilted spinach and egg ribbons — a real bowl of soup with no stove.',
+      'Thin rice noodles steeped to perfect softness in kettle-boiled water with wilted spinach and egg ribbons. A real bowl of soup with no stove.',
     cuisine: 'chinese',
     dietTags: ['balanced', 'budget', 'vegetarian'],
     ingredients: [
@@ -216,7 +216,7 @@ export const STUDENT_EQUIPMENT_RECIPES: FallbackRecipe[] = [
     id: 'fallback-air-fryer-soy-chicken-bites',
     title: 'Air Fryer Soy Chicken Bites',
     description:
-      'Sticky soy-and-garlic chicken thigh bites crispied in an air fryer — no stove, no deep frying, minimal washing up.',
+      'Sticky soy-and-garlic chicken thigh bites crispied in an air fryer. No stove, no deep frying, minimal washing up.',
     cuisine: 'chinese',
     dietTags: ['balanced', 'budget', 'halal', 'high_protein'],
     ingredients: [
@@ -243,7 +243,7 @@ export const STUDENT_EQUIPMENT_RECIPES: FallbackRecipe[] = [
     id: 'fallback-air-fryer-crispy-tofu',
     title: 'Air Fryer Crispy Tofu',
     description:
-      'Golden cornflour-dusted tofu bites from the air fryer, tossed in a quick soy-chili glaze — a cheap vegetarian protein that actually crisps.',
+      'Golden cornflour-dusted tofu bites from the air fryer, tossed in a quick soy-chili glaze. A cheap vegetarian protein that actually crisps.',
     cuisine: 'chinese',
     dietTags: ['balanced', 'budget', 'vegetarian', 'high_protein'],
     ingredients: [
@@ -270,7 +270,7 @@ export const STUDENT_EQUIPMENT_RECIPES: FallbackRecipe[] = [
     id: 'fallback-pressure-cooker-dal',
     title: 'Pressure Cooker Dal',
     description:
-      'Soft red lentils cooked down with tomato, onion and curry spices in a pressure cooker — an inexpensive vegan one-pot that reheats all week.',
+      'Soft red lentils cooked down with tomato, onion and curry spices in a pressure cooker. An inexpensive vegan one-pot that reheats all week.',
     cuisine: 'indian',
     dietTags: ['balanced', 'budget', 'vegan', 'vegetarian'],
     ingredients: [
@@ -288,7 +288,7 @@ export const STUDENT_EQUIPMENT_RECIPES: FallbackRecipe[] = [
       'Dice the onion and tomato, and grate or finely chop the garlic and ginger.',
       'Add everything to the pressure cooker with the curry powder, water and salt.',
       'Cook at high pressure for 8 minutes, then let the pressure release naturally for 10 minutes.',
-      'Stir well — the lentils should have broken into a soft stew — and adjust the salt before serving.',
+      'Stir well (the lentils should have broken into a soft stew) and adjust the salt before serving.',
     ],
     prepTimeMinutes: 10,
     cookTimeMinutes: 20,
@@ -300,7 +300,7 @@ export const STUDENT_EQUIPMENT_RECIPES: FallbackRecipe[] = [
     id: 'fallback-pressure-cooker-potato-curry',
     title: 'Pressure Cooker Potato Curry',
     description:
-      'Tender potato chunks in a quick coconut-quiet curry — a vegetarian pressure-cooker one-pot that costs almost nothing per serving.',
+      'Tender potato chunks in a quick coconut-quiet curry. A vegetarian pressure-cooker one-pot that costs almost nothing per serving.',
     cuisine: 'indian',
     dietTags: ['balanced', 'budget', 'vegetarian'],
     ingredients: [
@@ -330,7 +330,7 @@ export const STUDENT_EQUIPMENT_RECIPES: FallbackRecipe[] = [
     id: 'fallback-oven-roasted-chickpea-tray',
     title: 'Oven-Roasted Chickpea and Sweet Potato Tray',
     description:
-      'Crisp chickpeas and caramelised sweet potato roasted together on one tray with curry spice — a hearty vegan bake from a toaster oven, no stove needed.',
+      'Crisp chickpeas and caramelised sweet potato roasted together on one tray with curry spice. A hearty vegan bake from a toaster oven, no stove needed.',
     cuisine: 'middle_eastern',
     dietTags: ['balanced', 'budget', 'vegetarian', 'vegan'],
     ingredients: [
@@ -359,7 +359,7 @@ export const STUDENT_EQUIPMENT_RECIPES: FallbackRecipe[] = [
     id: 'fallback-oven-chicken-potato-tray',
     title: 'Oven-Baked Chicken and Potato Tray',
     description:
-      'Juicy chicken thigh pieces and potato wedges roasted in one tray with garlic and curry spice — a full halal dinner from a toaster oven alone.',
+      'Juicy chicken thigh pieces and potato wedges roasted in one tray with garlic and curry spice. A full halal dinner from a toaster oven alone.',
     cuisine: 'western',
     dietTags: ['balanced', 'budget', 'halal', 'high_protein'],
     ingredients: [

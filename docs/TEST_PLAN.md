@@ -1,6 +1,6 @@
 # BiteWise Test Plan
 
-Status: **Written**. Testing is **Implemented** for the automated suite. As of 2026-12-03, `npm run test` executes 474 Vitest tests across 42 suites and all pass; `npm run typecheck`, `npm run lint` and `npm run build` also pass. Browser E2E and Firebase emulator tests remain planned.  
+Status: **Written**. Testing is **Implemented** for the automated suite. As of 2026-12-03, `npm run test` executes 481 Vitest tests across 44 suites and all pass; `npm run typecheck`, `npm run lint` and `npm run build` also pass. Browser E2E and Firebase emulator tests remain planned.  
 Last reviewed: 2026-12-03  
 Source of truth: [PRD.md](./PRD.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [API_SPEC.md](./API_SPEC.md), [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md), [SECURITY_CHECKLIST.md](./SECURITY_CHECKLIST.md) and [AI_AGENT_RULES.md](./AI_AGENT_RULES.md).
 
@@ -97,6 +97,8 @@ Deterministic coverage in `src/test/shared-recipe-substitution.test.ts`, `src/te
 | Editor placement | The substitution role/candidate flow lives inside the same list item as the ingredient being replaced |
 | Library equipment completeness | Every library recipe declares an explicit equipment array; oven-only recipes exist for the `oven` registry id |
 | Class merging (`cn`) | The custom font-size utilities (`text-body-sm`, `text-caption`, …) are registered as font sizes so they never strip a variant text colour (`text-white` survives on small primary buttons); explicit colour overrides still win; real colour conflicts still dedupe |
+| Natural copy (2026-12-03) | No em-dash anywhere in the fallback library titles/descriptions/steps, the student preset labels, the cooking tips or the copy source files of `src/features`, `src/components` and the shared copy modules |
+| Mobile navigation drawer (2026-12-03) | The workspace drawer renders fixed under the sticky header (visible from any scroll position), closes on link navigation, scrim tap and Escape |
 
 ---
 

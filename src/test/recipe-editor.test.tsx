@@ -136,7 +136,7 @@ describe('RecipeEditor substitution flow (Phase 6 C)', () => {
     const roleLabel = await screen.findByText(/What role does quail eggs play\?/i)
     // The panel must live inside the same list item as the ingredient row
     // being replaced — never appended at the bottom of the page.
-    const row = screen.getByText('4 piece — quail eggs').closest('li')
+    const row = screen.getByText('4 piece · quail eggs').closest('li')
     expect(row).toContainElement(roleLabel)
   })
 
@@ -166,7 +166,7 @@ describe('RecipeEditor substitution flow (Phase 6 C)', () => {
     // Tofu is safe; choosing it shows a live preview.
     await userEvent.click(screen.getByRole('button', { name: /Firm tofu.*per 100 g/i }))
     expect(
-      await screen.findByText(/Preview — recomputed from the BiteWise catalogue/i),
+      await screen.findByText(/Preview, recomputed from the BiteWise catalogue/i),
     ).toBeInTheDocument()
 
     // Quantities are clamped by validation: zero blocks the substitution.
@@ -236,7 +236,7 @@ describe('RecipeEditor substitution flow (Phase 6 C)', () => {
 
     expect(
       await screen.findByText(
-        /quail eggs replaced with Egg — cost, nutrition and allergens recomputed/i,
+        /quail eggs replaced with Egg. Cost, nutrition and allergens recomputed/i,
       ),
     ).toBeInTheDocument()
     expect(

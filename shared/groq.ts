@@ -1,5 +1,5 @@
 /**
- * Groq API client for Cloudflare Pages Functions — the secondary AI rung.
+ * Groq API client for Cloudflare Pages Functions. The secondary AI rung.
  *
  * The chain is Gemini (primary) → Groq (secondary) → BiteWise library
  * fallback. The API key lives ONLY in the Cloudflare secret GROQ_API_KEY
@@ -35,7 +35,7 @@ export interface GroqEnv {
 /**
  * Free-tier-friendly default: `openai/gpt-oss-120b` is a production Groq
  * model (30 requests/min, 1,000 requests/day on the free tier) with
- * reliable instruction following on long structured outputs — the smaller
+ * reliable instruction following on long structured outputs. The smaller
  * 20b model was observed producing malformed meal-plan JSON.
  */
 export const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-120b'
@@ -57,22 +57,23 @@ export type GroqMealPlanResult = {
 /** System prompt describing the exact JSON contract for a single recipe. */
 const RECIPE_SYSTEM_PROMPT = [
   'You are a home-cooking assistant for an app that generates affordable recipes.',
-  'Reply with ONLY a single JSON object and nothing else — no markdown fences, no explanation.',
+  'Reply with ONLY a single JSON object and nothing else. No markdown fences, no explanation.',
   'The JSON object must have exactly this shape:',
   '{"recipeName": string, "description": string, "cuisine": string,',
   '"dietTags": string[], "ingredients": [{"name": string, "quantity": number, "unit": string}],',
   '"instructions": string[], "preparationTime": integer minutes,',
   '"cookingTime": integer minutes, "servings": integer}.',
   '"instructions" MUST be a JSON ARRAY of separate step strings, for example',
-  '["Chop the onion.", "Fry the egg.", "Serve with rice."] — never one long string.',
+  '["Chop the onion.", "Fry the egg.", "Serve with rice."]. Never one long string.',
   'Quantities must be realistic. Units must be simple (g, ml, piece, cup, tbsp, tsp).',
-  'Every ingredient must have a specific measurable quantity — never "to taste", "a pinch" or "as needed".',
+  'Every ingredient must have a specific measurable quantity. Never "to taste", "a pinch" or "as needed".',
+  'Write the name, description and instructions as plain natural sentences. Never use em-dashes (—) anywhere; use full stops or commas instead.',
 ].join(' ')
 
 /** System prompt describing the exact JSON contract for a meal plan. */
 const MEAL_PLAN_SYSTEM_PROMPT = [
   'You are a meal-planning assistant for an app that generates affordable weekly plans.',
-  'Reply with ONLY a single JSON object and nothing else — no markdown fences, no explanation.',
+  'Reply with ONLY a single JSON object and nothing else. No markdown fences, no explanation.',
   'The JSON object must have exactly this shape:',
   '{"planName": string, "recipes": [recipe objects], "days": [{"dayIndex": integer,',
   '"meals": [{"slot": "breakfast"|"lunch"|"dinner"|"snack", "recipeIndex": integer,',
@@ -82,13 +83,14 @@ const MEAL_PLAN_SYSTEM_PROMPT = [
   '"cookingTime", "servings"}. recipeIndex refers to the zero-based index in "recipes".',
   '"dayIndex" is ZERO-BASED: the first day is 0 and the last day is days-1.',
   '"instructions" in every recipe MUST be a JSON ARRAY of separate step strings,',
-  'for example ["Chop the onion.", "Fry the egg."] — never one long string.',
+  'for example ["Chop the onion.", "Fry the egg."]. Never one long string.',
   'The top-level reply MUST be a single JSON OBJECT with exactly the keys',
-  '"planName", "recipes" and "days" — not an array.',
+  '"planName", "recipes" and "days". Not an array.',
   'Every recipe MUST include ALL fields: recipeName, description, cuisine,',
   'dietTags, ingredients, instructions, preparationTime, cookingTime, servings.',
   'Quantities must be realistic. Units must be simple (g, ml, piece, cup, tbsp, tsp).',
-  'Every ingredient must have a specific measurable quantity — never "to taste", "a pinch" or "as needed".',
+  'Every ingredient must have a specific measurable quantity. Never "to taste", "a pinch" or "as needed".',
+  'Write every recipe name, description and instruction as plain natural sentences. Never use em-dashes (—) anywhere; use full stops or commas instead.',
 ].join(' ')
 
 /**
@@ -270,7 +272,7 @@ async function extractText(response: Response): Promise<string | null> {
     return null
   }
   if (!response.ok) {
-    // 4xx other than 429: bad request/model — treat as invalid response.
+    // 4xx other than 429: bad request/model. Treat as invalid response.
     return null
   }
 

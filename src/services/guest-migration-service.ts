@@ -522,7 +522,7 @@ export async function executeGuestMigration(
   if (extraGoals > 0) {
     skipped.push({
       group: 'nutritionGoals',
-      path: `${extraGoals} older goal(s) not migrated — the account keeps a single goal`,
+      path: `${extraGoals} older goal(s) not migrated. The account keeps a single goal`,
     })
   }
 
@@ -534,6 +534,6 @@ export async function executeGuestMigration(
     replaced,
     error: verified
       ? null
-      : 'Import verification failed. Your guest data was kept — please try again.',
+      : 'Import verification failed. Your guest data was kept, so please try again.',
   }
 }

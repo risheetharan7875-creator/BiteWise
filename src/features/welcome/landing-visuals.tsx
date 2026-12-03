@@ -32,7 +32,7 @@ export function MealPlanPreview() {
         ))}
       </div>
       <p className="mt-3 text-[10px] leading-snug text-charcoal/50">
-        Illustrative layout — no meals are saved yet.
+        Illustrative layout. No meals are saved yet.
       </p>
     </div>
   )
@@ -69,7 +69,7 @@ export function BudgetPreview() {
         </div>
       </div>
       <p className="mt-4 text-[10px] leading-snug text-charcoal/50">
-        Visual only — no purchases are recorded yet.
+        Visual only. No purchases are recorded yet.
       </p>
     </div>
   )

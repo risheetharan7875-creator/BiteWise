@@ -1,10 +1,10 @@
 /**
  * Korean-cuisine additions to the BiteWise fallback library.
  *
- * Hand-authored deterministic content — NEVER AI-generated. Every ingredient
+ * Hand-authored deterministic content. NEVER AI-generated. Every ingredient
  * references the trusted catalogue by canonical name, so allergens, nutrition
  * and cost are derived from reference data. The kimchi-style fried rice uses
- * a quick vinegar-chili cabbage instead of fermented kimchi — the catalogue
+ * a quick vinegar-chili cabbage instead of fermented kimchi. The catalogue
  * contains none.
  *
  * Labelling rules applied here (enforced by shared-fallback-recipes.test.ts):
@@ -37,7 +37,7 @@ export const KOREAN_FALLBACK_RECIPES: FallbackRecipe[] = [
       { name: 'cooking oil', quantity: 2, unit: 'tbsp' },
     ],
     steps: [
-      'Shred the cabbage and toss with the vinegar, half the chili, the ginger and a pinch of salt; let it sit for 10 minutes — it will pickle lightly while you cook.',
+      'Shred the cabbage and toss with the vinegar, half the chili, the ginger and a pinch of salt; let it sit for 10 minutes. It will pickle lightly while you cook.',
       'Use cold day-old rice if you have it.',
       'Fry the garlic in hot oil for 20 seconds.',
       'Add the pickled cabbage with its liquid and the chili sauce and stir-fry for 2 minutes.',
@@ -53,7 +53,7 @@ export const KOREAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-bulgogi-beef',
     title: 'Bulgogi Beef',
     description:
-      'Thin beef slices marinated in sweet soy, garlic and sesame, flash-fried and eaten over rice — Korean barbecue energy at home.',
+      'Thin beef slices marinated in sweet soy, garlic and sesame, flash-fried and eaten over rice. Korean barbecue energy at home.',
     cuisine: 'korean',
     dietTags: ['balanced', 'budget', 'high_protein'],
     ingredients: [
@@ -68,11 +68,11 @@ export const KOREAN_FALLBACK_RECIPES: FallbackRecipe[] = [
       { name: 'white pepper', quantity: 0.25, unit: 'tsp' },
     ],
     steps: [
-      'Slice the beef as thinly as possible — half-frozen beef slices easiest.',
+      'Slice the beef as thinly as possible. Half-frozen beef slices easiest.',
       'Marinate the beef in the soy sauce, sugar, grated garlic and ginger, sesame oil and white pepper for 15 minutes.',
       'Cook the rice while the beef marinates.',
       'Get a pan very hot and sear the onion first for 1 minute.',
-      'Add the beef with all its marinade and cook in a single layer for 1–2 minutes, flipping once — thin slices cook in moments.',
+      'Add the beef with all its marinade and cook in a single layer for 1–2 minutes, flipping once. Thin slices cook in moments.',
       'Pile over rice and drizzle over the pan juices.',
     ],
     prepTimeMinutes: 20,
@@ -84,7 +84,7 @@ export const KOREAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-dak-galbi-chicken',
     title: 'Spicy Chicken Stir Fry (Dak Galbi Style)',
     description:
-      'Chicken and cabbage tossed in a sweet-hot chili glaze — the crowd-pleasing one-pan dish of Korean student dinners.',
+      'Chicken and cabbage tossed in a sweet-hot chili glaze. The crowd-pleasing one-pan dish of Korean student dinners.',
     cuisine: 'korean',
     dietTags: ['balanced', 'budget', 'halal', 'high_protein'],
     ingredients: [
@@ -117,7 +117,7 @@ export const KOREAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     title: 'Soft Tofu Chili Stew (Sundubu Style)',
     onePot: true,
     description:
-      'Bubbling chili broth with spoon-soft tofu and a just-set egg stirred in at the table — Korean comfort in a pot.',
+      'Bubbling chili broth with spoon-soft tofu and a just-set egg stirred in at the table. Korean comfort in a pot.',
     cuisine: 'korean',
     dietTags: ['balanced', 'budget', 'vegetarian'],
     ingredients: [
@@ -134,7 +134,7 @@ export const KOREAN_FALLBACK_RECIPES: FallbackRecipe[] = [
       'Blend the chilies and garlic with the soy sauce into a rough paste.',
       'Fry the paste in the sesame oil in a small pot for 1 minute.',
       'Add 500 ml of water and bring to a boil.',
-      'Slide in the tofu, broken into big spoonfuls rather than cut — it should look rustic.',
+      'Slide in the tofu, broken into big spoonfuls rather than cut. It should look rustic.',
       'Simmer for 5 minutes, then season with white pepper.',
       'Crack the egg straight into the bubbling stew and let it set for 1 minute without stirring.',
       'Finish with spring onion and serve bubbling hot.',
@@ -148,7 +148,7 @@ export const KOREAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-japchae-noodles',
     title: 'Japchae-Style Glass Noodles',
     description:
-      'Slippery rice noodles stir-fried with spinach, carrot and sesame — glossy, savoury and naturally vegan.',
+      'Slippery rice noodles stir-fried with spinach, carrot and sesame. Glossy, savoury and naturally vegan.',
     cuisine: 'korean',
     dietTags: ['balanced', 'budget', 'vegetarian', 'vegan'],
     ingredients: [
@@ -165,7 +165,7 @@ export const KOREAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     steps: [
       'Soak the rice noodles in hot water until pliable, then drain and cut roughly with scissors into shorter lengths.',
       'Blanch the spinach for 30 seconds, squeeze dry, and season with a little soy sauce.',
-      'Stir-fry the julienned carrot and onion separately for 1–2 minutes each — japchae is about distinct pieces, not a heap.',
+      'Stir-fry the julienned carrot and onion separately for 1–2 minutes each. Japchae is about distinct pieces, not a heap.',
       'Fry the garlic and chili for 20 seconds, then add the noodles with the soy sauce and palm sugar.',
       'Toss over medium heat until the noodles turn glossy and drink up the sauce.',
       'Fold in the spinach, drizzle with sesame oil, and serve warm or at room temperature.',
@@ -194,7 +194,7 @@ export const KOREAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     ],
     steps: [
       'Cut the spring onions into finger-length batons and slice the chili.',
-      'Whisk the flour, egg, salt and water into a thin batter — it should pour like heavy cream.',
+      'Whisk the flour, egg, salt and water into a thin batter. It should pour like heavy cream.',
       'Fold the spring onion and chili through the batter.',
       'Heat a generous layer of oil in a flat pan until it shimmers.',
       'Pour in half the batter and flatten the vegetables into an even layer.',
@@ -211,7 +211,7 @@ export const KOREAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     title: 'Chicken Rice Porridge (Juk)',
     onePot: true,
     description:
-      'Rice simmered into a soft, silky porridge with shredded chicken and ginger — the Korean answer to feeling under the weather.',
+      'Rice simmered into a soft, silky porridge with shredded chicken and ginger. The Korean answer to feeling under the weather.',
     cuisine: 'korean',
     dietTags: ['balanced', 'budget', 'halal', 'high_protein'],
     ingredients: [
@@ -227,7 +227,7 @@ export const KOREAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     steps: [
       'Rinse the rice, then simmer it with the water, sliced ginger and smashed garlic for 25 minutes, stirring now and then.',
       'Poach the chicken breast in the porridge for the last 12 minutes, then lift out and shred.',
-      'Keep simmering until the rice grains burst and the porridge turns creamy — add hot water if it gets too thick.',
+      'Keep simmering until the rice grains burst and the porridge turns creamy. Add hot water if it gets too thick.',
       'Return the shredded chicken and season with salt.',
       'Finish with sesame oil and sliced spring onion, and eat while it steams.',
     ],
@@ -240,7 +240,7 @@ export const KOREAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-bibimbap-style-bowl',
     title: 'Bibimbap-Style Rice Bowl',
     description:
-      'Rice topped with seasoned vegetables and a fried egg — mix it all together so every spoonful carries the whole bowl.',
+      'Rice topped with seasoned vegetables and a fried egg. Mix it all together so every spoonful carries the whole bowl.',
     cuisine: 'korean',
     dietTags: ['balanced', 'budget', 'vegetarian'],
     ingredients: [
@@ -261,7 +261,7 @@ export const KOREAN_FALLBACK_RECIPES: FallbackRecipe[] = [
       'Fry the eggs until the whites are set but the yolks still run.',
       'Pile the rice into a bowl and arrange the vegetables in separate wedges like a colour wheel.',
       'Place the eggs in the centre with a stripe of chili sauce.',
-      'Add a drop more sesame oil, then mix everything vigorously before the first bite — that is the ritual.',
+      'Add a drop more sesame oil, then mix everything vigorously before the first bite. That is the ritual.',
     ],
     prepTimeMinutes: 15,
     cookTimeMinutes: 10,

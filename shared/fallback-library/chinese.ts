@@ -1,7 +1,7 @@
 /**
  * Chinese-cuisine additions to the BiteWise fallback library.
  *
- * Hand-authored deterministic content — NEVER AI-generated. Every ingredient
+ * Hand-authored deterministic content. NEVER AI-generated. Every ingredient
  * references the trusted catalogue by canonical name, so allergens, nutrition
  * and cost are derived from reference data.
  *
@@ -37,7 +37,7 @@ export const CHINESE_FALLBACK_RECIPES: FallbackRecipe[] = [
       'Dice the chicken and toss it with half the corn flour and a pinch of salt.',
       'Mix the soy sauce, vinegar and sugar in a small bowl to make the glaze.',
       'Stir-fry the chicken in hot oil for 3–4 minutes until just cooked, then remove.',
-      'Fry the sliced chilies and garlic in the same pan for 30 seconds — do not let the garlic burn.',
+      'Fry the sliced chilies and garlic in the same pan for 30 seconds. Do not let the garlic burn.',
       'Return the chicken, pour in the glaze and toss until everything is glossy.',
       'Stir the remaining corn flour into 2 tablespoons of water, add to the pan and cook until the sauce thickens.',
       'Finish with the peanuts and serve immediately with rice.',
@@ -93,7 +93,7 @@ export const CHINESE_FALLBACK_RECIPES: FallbackRecipe[] = [
       { name: 'cooking oil', quantity: 2, unit: 'tbsp' },
     ],
     steps: [
-      'Slice the beef as thinly as you can and mix with the corn flour and a splash of water — this keeps it tender.',
+      'Slice the beef as thinly as you can and mix with the corn flour and a splash of water. This keeps it tender.',
       'Cut the broccoli into florets and julienne the ginger.',
       'Sear the beef in a very hot wok for 1–2 minutes only, then set aside.',
       'Stir-fry the ginger and garlic for 20 seconds, then add the broccoli and 3 tablespoons of water.',
@@ -109,7 +109,7 @@ export const CHINESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-mapo-tofu-beef',
     title: 'Mapo Tofu with Beef',
     description:
-      'Soft tofu cubes in a chilli-soy minced beef sauce — warming, budget-friendly and ready in under 30 minutes.',
+      'Soft tofu cubes in a chilli-soy minced beef sauce. Warming, budget-friendly and ready in under 30 minutes.',
     cuisine: 'chinese',
     dietTags: ['balanced', 'budget', 'high_protein'],
     ingredients: [
@@ -154,7 +154,7 @@ export const CHINESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     steps: [
       'Wash the bok choy thoroughly and halve lengthways.',
       'Slice the garlic thinly.',
-      'Heat the oil in a wok until very hot and throw in the garlic — stir for 10 seconds only.',
+      'Heat the oil in a wok until very hot and throw in the garlic. Stir for 10 seconds only.',
       'Add the bok choy and toss over high heat for 1–2 minutes until the leaves just wilt.',
       'Splash in the soy sauce and sugar, toss once and take off the heat.',
       'Drizzle the sesame oil over and serve straight away.',
@@ -217,7 +217,7 @@ export const CHINESE_FALLBACK_RECIPES: FallbackRecipe[] = [
       'Cut the tomatoes into wedges.',
       'Bring the water to a boil and add the tomatoes; simmer for 5 minutes until soft.',
       'Season with salt and white pepper.',
-      'Slurry the corn flour in a little cold water and stir it in — the soup should turn slightly silky.',
+      'Slurry the corn flour in a little cold water and stir it in. The soup should turn slightly silky.',
       'Beat the eggs and trickle them into the simmering soup while stirring gently to form ribbons.',
       'Finish with sliced spring onion and serve hot.',
     ],
@@ -230,7 +230,7 @@ export const CHINESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-steamed-egg-custard',
     title: 'Chinese Steamed Egg Custard',
     description:
-      'Silky-smooth savoury egg custard steamed like chawanmushi — three ingredients, zero technique, total comfort.',
+      'Silky-smooth savoury egg custard steamed like chawanmushi. Three ingredients, zero technique, total comfort.',
     cuisine: 'chinese',
     dietTags: ['balanced', 'budget', 'vegetarian'],
     ingredients: [
@@ -241,7 +241,7 @@ export const CHINESE_FALLBACK_RECIPES: FallbackRecipe[] = [
       { name: 'spring onion', quantity: 1, unit: 'piece' },
     ],
     steps: [
-      'Beat the eggs gently with the water and a pinch of salt — do not whip air in.',
+      'Beat the eggs gently with the water and a pinch of salt. Do not whip air in.',
       'Strain the mixture into a heatproof bowl for the smoothest texture.',
       'Cover the bowl with a plate and steam over medium heat for 10–12 minutes, until just set.',
       'Test with a skewer: it should come out clean.',
@@ -256,7 +256,7 @@ export const CHINESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-cashew-chicken',
     title: 'Cashew Chicken',
     description:
-      'Chicken stir-fried with onions and roasted cashews in a soy glaze — crunchy, savoury and quick.',
+      'Chicken stir-fried with onions and roasted cashews in a soy glaze. Crunchy, savoury and quick.',
     cuisine: 'chinese',
     dietTags: ['balanced', 'budget', 'high_protein'],
     ingredients: [

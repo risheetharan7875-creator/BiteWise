@@ -83,7 +83,7 @@ export default function WelcomePage() {
 
             <p className="mt-6 max-w-xl text-body leading-relaxed text-charcoal/75 sm:text-lg sm:leading-8">
               BiteWise brings recipes, a weekly plan, grocery estimates and nutrition awareness into
-              one calm place — built around the food you already have and the budget you actually
+              one calm place. Built around the food you already have and the budget you actually
               live with.
             </p>
 
@@ -91,7 +91,7 @@ export default function WelcomePage() {
               {/* CTAs match the session: a fresh visitor can start as a
                   guest or create an account; an active guest is offered
                   the sign-in (which also migrates their guest data);
-                  a signed-in account sees neither — the header's
+                  a signed-in account sees neither. The header's
                   workspace menu takes them straight to any page. */}
               {user ? null : isGuest ? (
                 <Button
@@ -218,7 +218,7 @@ export default function WelcomePage() {
             index="02"
             eyebrow="Plan a full week"
             title="Seven days, one clear view."
-            description="Move from a single meal to a complete week of breakfast, lunch, dinner and snacks — with servings and quantities handled consistently."
+            description="Move from a single meal to a complete week of breakfast, lunch, dinner and snacks. With servings and quantities handled consistently."
             points={[
               'A simple seven-day grid with four meal slots',
               'Recipes referenced once instead of duplicated',
@@ -266,7 +266,7 @@ export default function WelcomePage() {
               From what is in your fridge to what you actually know.
             </h2>
             <p className="mt-4 max-w-2xl text-body-sm leading-relaxed text-white/70">
-              Every part of BiteWise is intended to feed the next — without inventing data or
+              Every part of BiteWise is intended to feed the next. Without inventing data or
               quietly turning a plan into a consumed meal.
             </p>
 

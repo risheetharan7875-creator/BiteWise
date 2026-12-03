@@ -1,7 +1,7 @@
 /**
  * Western-cuisine additions to the BiteWise fallback library.
  *
- * Hand-authored deterministic content — NEVER AI-generated. Every ingredient
+ * Hand-authored deterministic content. NEVER AI-generated. Every ingredient
  * references the trusted catalogue by canonical name, so allergens, nutrition
  * and cost are derived from reference data.
  *
@@ -17,7 +17,7 @@ export const WESTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-simple-pancakes',
     title: 'Simple Breakfast Pancakes',
     description:
-      'Fat, golden, no-baking-powder-needed pancakes with a hint of butter — the first recipe every cook should own.',
+      'Fat, golden, no-baking-powder-needed pancakes with a hint of butter. The first recipe every cook should own.',
     cuisine: 'western',
     dietTags: ['balanced', 'budget', 'vegetarian'],
     ingredients: [
@@ -32,7 +32,7 @@ export const WESTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     steps: [
       'Whisk the flour, sugar and salt in a bowl.',
       'Beat the egg with the milk and melted butter.',
-      'Stir the wet into the dry until just combined — lumps are fine, over-mixing makes rubbery pancakes.',
+      'Stir the wet into the dry until just combined. Lumps are fine, over-mixing makes rubbery pancakes.',
       'Rest the batter for 10 minutes; it will thicken slightly.',
       'Drop ladlefuls into a buttered pan over medium heat and cook until bubbles pop on the surface, about 2 minutes.',
       'Flip and cook for 1 minute more until golden.',
@@ -47,7 +47,7 @@ export const WESTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-scrambled-eggs-toast',
     title: 'Soft Scrambled Eggs on Toast',
     description:
-      'Slow-scrambled, custardy eggs on buttered toast — five ingredients and five minutes to the best breakfast in the house.',
+      'Slow-scrambled, custardy eggs on buttered toast. Five ingredients and five minutes to the best breakfast in the house.',
     cuisine: 'western',
     dietTags: ['balanced', 'budget', 'vegetarian'],
     ingredients: [
@@ -63,7 +63,7 @@ export const WESTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
       'Beat the eggs with the milk, salt and white pepper until uniform.',
       'Melt the butter in a non-stick pan over the lowest heat you have.',
       'Pour in the eggs and stir slowly and constantly with a spatula.',
-      'Take the pan off the heat while the eggs are still slightly glossy — they finish cooking on the plate.',
+      'Take the pan off the heat while the eggs are still slightly glossy. They finish cooking on the plate.',
       'Pile onto the buttered toast and eat immediately.',
     ],
     prepTimeMinutes: 3,
@@ -75,7 +75,7 @@ export const WESTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-garlic-chicken-mash',
     title: 'Garlic Pan Chicken with Mashed Potato',
     description:
-      'Crisp-skinned pan chicken resting on buttery mashed potato — a pub dinner for a fraction of the bill.',
+      'Crisp-skinned pan chicken resting on buttery mashed potato. A pub dinner for a fraction of the bill.',
     cuisine: 'western',
     dietTags: ['balanced', 'budget', 'high_protein'],
     ingredients: [
@@ -105,7 +105,7 @@ export const WESTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-tuna-melt-sandwich',
     title: 'Tuna Melt Sandwich',
     description:
-      'Mustardy tuna and golden melted cheese between buttery griddled bread — lunch that beats any cafe.',
+      'Mustardy tuna and golden melted cheese between buttery griddled bread. Lunch that beats any cafe.',
     cuisine: 'western',
     dietTags: ['balanced', 'budget', 'high_protein'],
     ingredients: [
@@ -134,7 +134,7 @@ export const WESTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     title: 'Red Lentil and Vegetable Soup',
     onePot: true,
     description:
-      'A thick, vegan one-pot soup that costs almost nothing and freezes perfectly — lentils, carrot, potato and tomato.',
+      'A thick, vegan one-pot soup that costs almost nothing and freezes perfectly. Lentils, carrot, potato and tomato.',
     cuisine: 'western',
     dietTags: ['balanced', 'budget', 'vegetarian', 'vegan'],
     ingredients: [
@@ -195,7 +195,7 @@ export const WESTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-mac-and-cheese',
     title: 'Stovetop Mac and Cheese',
     description:
-      'Noodles folded through a real cheese sauce — butter, flour, milk, cheddar — no packet, no orange powder, no regrets.',
+      'Noodles folded through a real cheese sauce of butter, flour, milk and cheddar. No packet, no orange powder, no regrets.',
     cuisine: 'western',
     dietTags: ['balanced', 'budget', 'vegetarian'],
     ingredients: [
@@ -212,7 +212,7 @@ export const WESTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
       'Melt the butter in a saucepan and stir in the flour; cook for 1 minute to lose the raw flour taste.',
       'Pour in the milk a little at a time, whisking out each lump before adding more.',
       'Simmer until the sauce thickens enough to coat the whisk.',
-      'Take off the heat and stir in the grated cheddar until fully melted — off the heat keeps the sauce smooth.',
+      'Take off the heat and stir in the grated cheddar until fully melted. Off the heat keeps the sauce smooth.',
       'Season with salt and white pepper, fold in the noodles, and eat from the biggest bowl you own.',
     ],
     prepTimeMinutes: 5,
@@ -225,7 +225,7 @@ export const WESTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     title: 'Hearty Beef and Potato Stew',
     onePot: true,
     description:
-      'Beef simmered low and slow with potato, carrot and tomato until the gravy turns silky — weekend cooking that reheats even better.',
+      'Beef simmered low and slow with potato, carrot and tomato until the gravy turns silky. Weekend cooking that reheats even better.',
     cuisine: 'western',
     dietTags: ['balanced', 'budget', 'high_protein'],
     ingredients: [
@@ -242,7 +242,7 @@ export const WESTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     ],
     steps: [
       'Cut the beef into cubes and toss with the flour and salt.',
-      'Brown the beef hard in hot oil — the brown bits at the bottom of the pot are all the flavour.',
+      'Brown the beef hard in hot oil. The brown bits at the bottom of the pot are all the flavour.',
       'Add the onion and garlic and fry until soft.',
       'Pour in the water, scraping up everything stuck to the bottom, and add the chopped tomatoes.',
       'Cover and simmer gently for 1 hour.',
@@ -273,7 +273,7 @@ export const WESTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     ],
     steps: [
       'Quarter the tomatoes and simmer with the onion, garlic and 300 ml of water for 20 minutes.',
-      'Blend the soup until silky, then season with sugar and salt — the sugar balances the tomato acid.',
+      'Blend the soup until silky, then season with sugar and salt. The sugar balances the tomato acid.',
       'Butter the outside of each bread slice.',
       'Build cheese-heavy sandwiches and griddle over medium-low heat, 3 minutes per side, pressing flat.',
       'Cut the sandwiches into dunking strips.',

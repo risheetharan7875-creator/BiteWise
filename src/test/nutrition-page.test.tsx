@@ -102,7 +102,7 @@ describe('NutritionPage', () => {
     render(<NutritionPage />)
 
     // Default form: 100 g of the first catalogue food (Egg) → 143 kcal.
-    expect(await screen.findByText('Egg — 143 kcal')).toBeInTheDocument()
+    expect(await screen.findByText('Egg · 143 kcal')).toBeInTheDocument()
     expect(screen.getByText(/100 g · protein 12.6 g/i)).toBeInTheDocument()
   })
 

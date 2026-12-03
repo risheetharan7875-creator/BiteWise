@@ -69,14 +69,14 @@ interface StepTip {
 }
 
 /**
- * Curated static cooking tips. Shown "where available" — a step with
+ * Curated static cooking tips. Shown "where available". A step with
  * no keyword match gets an empty list and the UI omits the section.
  * Order is deliberate (safety and heat control first).
  */
 const STEP_TIPS: StepTip[] = [
   {
     keywords: ['chili', 'chilli', 'chilies', 'bird'],
-    tip: 'Chilies can sting eyes and skin — wash your hands after handling them and avoid touching your face.',
+    tip: 'Chilies can sting eyes and skin. Wash your hands after handling them and avoid touching your face.',
   },
   {
     keywords: ['chop', 'slice', 'mince', 'dice', 'knife'],
@@ -84,11 +84,11 @@ const STEP_TIPS: StepTip[] = [
   },
   {
     keywords: ['heat the oil', 'hot oil', 'heat oil', 'smoking'],
-    tip: 'Oil is hot enough when it shimmers and flows thinly — it should not smoke. If it smokes, lift the pan off the heat for a moment.',
+    tip: 'Oil is hot enough when it shimmers and flows thinly. It should not smoke. If it smokes, lift the pan off the heat for a moment.',
   },
   {
     keywords: ['stir-fry', 'stir fry', 'wok', 'high heat'],
-    tip: 'Stir-frying is fast cooking — keep everything moving, and have all ingredients prepped before the pan gets hot.',
+    tip: 'Stir-frying is fast cooking. Keep everything moving, and have all ingredients prepped before the pan gets hot.',
   },
   {
     keywords: ['garlic'],
@@ -96,7 +96,7 @@ const STEP_TIPS: StepTip[] = [
   },
   {
     keywords: ['simmer'],
-    tip: 'A simmer means small, gentle bubbles — not a rolling boil. Turn the heat down until the surface just trembles.',
+    tip: 'A simmer means small, gentle bubbles. Not a rolling boil. Turn the heat down until the surface just trembles.',
   },
   {
     keywords: ['boil'],
@@ -104,7 +104,7 @@ const STEP_TIPS: StepTip[] = [
   },
   {
     keywords: ['steam'],
-    tip: 'Keep the lid on while steaming — every lift lets the heat escape and slows the cooking.',
+    tip: 'Keep the lid on while steaming. Every lift lets the heat escape and slows the cooking.',
   },
   {
     keywords: ['marinat'],
@@ -112,15 +112,15 @@ const STEP_TIPS: StepTip[] = [
   },
   {
     keywords: ['egg'],
-    tip: 'Eggs toughen over high heat — cook them low and slow and take them off the heat just before they look done.',
+    tip: 'Eggs toughen over high heat. Cook them low and slow and take them off the heat just before they look done.',
   },
   {
     keywords: ['rice'],
-    tip: 'Let cooked rice rest off the heat for a few minutes before fluffing — it finishes steaming and separates better.',
+    tip: 'Let cooked rice rest off the heat for a few minutes before fluffing. It finishes steaming and separates better.',
   },
   {
     keywords: ['season', 'taste'],
-    tip: 'Taste before serving — a little salt or a squeeze of lime fixes most flat-tasting dishes.',
+    tip: 'Taste before serving. A little salt or a squeeze of lime fixes most flat-tasting dishes.',
   },
 ]
 

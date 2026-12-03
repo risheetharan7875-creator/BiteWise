@@ -118,7 +118,7 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
         )}
 
         {/* The session type appears once, as the "Guest session" /
-            "Account session" caption above — no extra badge pill. */}
+            "Account session" caption above. No extra badge pill. */}
       </div>
     </nav>
   )

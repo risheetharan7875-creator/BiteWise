@@ -108,7 +108,7 @@ describe('RecipeResult', () => {
 
     // The ingredient row text spans multiple nodes, so assert on the row.
     const availableRow = screen.getByText('Have it').closest('li')
-    expect(availableRow).toHaveTextContent('Egg — 2 piece')
+    expect(availableRow).toHaveTextContent('Egg · 2 piece')
     expect(screen.getByText(/est\. RM 1\.20/)).toBeInTheDocument()
   })
 

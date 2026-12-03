@@ -224,7 +224,7 @@ export function RecipeEditor({ recipeId }: RecipeEditorProps) {
       .then((saved) => {
         setRecipe({ ...saved, substitutions: saved.substitutions ?? [] })
         setSuccess(
-          `${result.substitution.from} replaced with ${result.substitution.to} — cost, nutrition and allergens recomputed from the BiteWise catalogue.`,
+          `${result.substitution.from} replaced with ${result.substitution.to}. Cost, nutrition and allergens recomputed from the BiteWise catalogue.`,
         )
         closePanel()
       })
@@ -318,7 +318,7 @@ export function RecipeEditor({ recipeId }: RecipeEditorProps) {
               ))}
             </select>
             <p className="mt-1 text-caption text-muted-foreground">
-              Your choice — BiteWise never guesses whether an ingredient is
+              Your choice. BiteWise never guesses whether an ingredient is
               the main protein or just a garnish.
             </p>
           </div>
@@ -421,7 +421,7 @@ export function RecipeEditor({ recipeId }: RecipeEditorProps) {
               </div>
               <p className="text-caption text-muted-foreground">
                 Original: {replacingIngredient.quantity}{' '}
-                {replacingIngredient.unit} (reference — pick what you will
+                {replacingIngredient.unit} (reference, pick what you will
                 actually cook)
               </p>
             </div>
@@ -431,7 +431,7 @@ export function RecipeEditor({ recipeId }: RecipeEditorProps) {
             preview.ok ? (
               <div className="rounded-md border border-border-soft p-3">
                 <p className="mb-2 font-medium text-ink">
-                  Preview — recomputed from the BiteWise catalogue
+                  Preview, recomputed from the BiteWise catalogue
                 </p>
                 <dl className="space-y-1 text-body-sm">
                   <div className="flex justify-between gap-2">
@@ -476,12 +476,12 @@ export function RecipeEditor({ recipeId }: RecipeEditorProps) {
                 {preview.unknownIngredients.length > 0 ? (
                   <p className="mt-2 text-body-sm text-warning">
                     Still not in the catalogue:{' '}
-                    {preview.unknownIngredients.join(', ')} — they stay
+                    {preview.unknownIngredients.join(', ')}. They stay
                     unpriced and unchecked.
                   </p>
                 ) : null}
                 <p className="mt-2 text-caption text-muted-foreground">
-                  Your substitution — BiteWise does not claim{' '}
+                  Your substitution. BiteWise does not claim{' '}
                   {preview.substitution.from} and {preview.substitution.to}{' '}
                   are equivalent.
                 </p>
@@ -568,7 +568,7 @@ export function RecipeEditor({ recipeId }: RecipeEditorProps) {
             <CardTitle>Your substitutions</CardTitle>
             <p className="text-body-sm text-muted-foreground">
               Replacements you picked. BiteWise does not claim the original and
-              the replacement are equivalent — cost, nutrition and allergens
+              the replacement are equivalent. Cost, nutrition and allergens
               are simply recomputed from the catalogue for your choice.
             </p>
           </CardHeader>
@@ -613,7 +613,7 @@ export function RecipeEditor({ recipeId }: RecipeEditorProps) {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-medium text-ink">
-                        {ingredient.quantity} {ingredient.unit} — {ingredient.name}
+                        {ingredient.quantity} {ingredient.unit} · {ingredient.name}
                       </p>
                       <div className="mt-1 flex flex-wrap gap-1">
                         {inCatalogue ? (

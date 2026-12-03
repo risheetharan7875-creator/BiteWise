@@ -131,7 +131,7 @@ describe('CookSession guided flow (Phase 6 B)', () => {
     render(<MemoryRouter><CookSession recipeId="recipe-guided-test" /></MemoryRouter>)
     await screen.findByText('Step 1 of 3')
 
-    const eggRow = screen.getByRole('button', { name: /egg — 2 piece/i })
+    const eggRow = screen.getByRole('button', { name: /egg · 2 piece/i })
     expect(eggRow).toHaveAttribute('aria-pressed', 'false')
     await user.click(eggRow)
 
@@ -150,7 +150,7 @@ describe('CookSession guided flow (Phase 6 B)', () => {
     render(<MemoryRouter><CookSession recipeId="recipe-guided-test" /></MemoryRouter>)
     await screen.findByText('Step 1 of 3')
 
-    await user.click(screen.getByRole('button', { name: 'Done — next step' }))
+    await user.click(screen.getByRole('button', { name: 'Done: next step' }))
 
     await screen.findByText('Step 2 of 3')
     expect(screen.getByText(/Cook the noodles for 2 minutes/i)).toBeInTheDocument()
@@ -245,13 +245,13 @@ describe('CookSession guided flow (Phase 6 B)', () => {
     await screen.findByText('Step 1 of 3')
 
     // Complete all three steps through the guided primary button.
-    await user.click(screen.getByRole('button', { name: 'Done — next step' }))
+    await user.click(screen.getByRole('button', { name: 'Done: next step' }))
     await screen.findByText('Step 2 of 3')
-    await user.click(screen.getByRole('button', { name: 'Done — next step' }))
+    await user.click(screen.getByRole('button', { name: 'Done: next step' }))
     await screen.findByText('Step 3 of 3')
     await user.click(screen.getByRole('button', { name: 'Mark step done' }))
 
-    expect(await screen.findByText('All steps completed — enjoy your meal!')).toBeInTheDocument()
+    expect(await screen.findByText('All steps completed. Enjoy your meal!')).toBeInTheDocument()
 
     // Default slot dinner, default 1 portion.
     await user.click(screen.getByRole('button', { name: 'Log this meal' }))
@@ -285,7 +285,7 @@ describe('CookSession guided flow (Phase 6 B)', () => {
     render(<MemoryRouter><CookSession recipeId="recipe-guided-test" /></MemoryRouter>)
 
     expect(await screen.findByText('Step 3 of 3')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /soy sauce — 1 tbsp/i })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /soy sauce · 1 tbsp/i })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
@@ -307,7 +307,7 @@ describe('CookSession guided flow (Phase 6 B)', () => {
 
     await screen.findByText('Step 1 of 3')
     expect(screen.getByText('0 of 3 gathered')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /egg — 2 piece/i })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /egg · 2 piece/i })).toHaveAttribute(
       'aria-pressed',
       'false',
     )

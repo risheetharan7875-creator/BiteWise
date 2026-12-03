@@ -1,7 +1,7 @@
 /**
  * Indian-cuisine additions to the BiteWise fallback library.
  *
- * Hand-authored deterministic content — NEVER AI-generated. Every ingredient
+ * Hand-authored deterministic content. NEVER AI-generated. Every ingredient
  * references the trusted catalogue by canonical name, so allergens, nutrition
  * and cost are derived from reference data.
  *
@@ -68,7 +68,7 @@ export const INDIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
       { name: 'cooking oil', quantity: 2, unit: 'tbsp' },
     ],
     steps: [
-      'Fry the diced onion in oil until deeply golden — this is where the flavour comes from.',
+      'Fry the diced onion in oil until deeply golden. This is where the flavour comes from.',
       'Add the garlic, ginger, chili and curry powder and fry for 1 minute.',
       'Tip in the chopped tomatoes and cook for 5 minutes until jammy.',
       'Add the chickpeas with half a cup of water and simmer for 10 minutes.',
@@ -85,7 +85,7 @@ export const INDIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     title: 'Spinach and Tofu Curry (Palak Paneer Style)',
     onePot: true,
     description:
-      'Tofu stands in for paneer in this iron-rich spinach curry — creamy without any cream.',
+      'Tofu stands in for paneer in this iron-rich spinach curry. Creamy without any cream.',
     cuisine: 'indian',
     dietTags: ['balanced', 'budget', 'vegetarian', 'vegan'],
     ingredients: [
@@ -135,7 +135,7 @@ export const INDIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
       'Simmer the lentils with the water and turmeric for 15–20 minutes, skimming any foam, until they collapse into a soft mush.',
       'In a separate pan, fry the onion and garlic in oil until golden.',
       'Add the curry powder and stir for 20 seconds.',
-      'Pour the fried onion mixture into the lentils — this tempering is what makes dal taste of dal.',
+      'Pour the fried onion mixture into the lentils. This tempering is what makes dal taste of dal.',
       'Stir in the spinach, season with salt, and simmer for 2 more minutes.',
     ],
     prepTimeMinutes: 5,
@@ -148,7 +148,7 @@ export const INDIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     title: 'Potato and Eggplant Curry (Aloo Baingan)',
     onePot: true,
     description:
-      'A homely dry curry of soft potato and eggplant with tomato and gentle spices — the kind that disappears fastest at dinner.',
+      'A homely dry curry of soft potato and eggplant with tomato and gentle spices. The kind that disappears fastest at dinner.',
     cuisine: 'indian',
     dietTags: ['balanced', 'budget', 'vegetarian', 'vegan'],
     ingredients: [
@@ -244,7 +244,7 @@ export const INDIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-beef-keema-peas',
     title: 'Beef Keema with Green Peas',
     description:
-      'Spiced minced beef with sweet green peas — fast, savoury and perfect with rice, bread or rolled in a flatbread.',
+      'Spiced minced beef with sweet green peas. Fast, savoury and perfect with rice, bread or rolled in a flatbread.',
     cuisine: 'indian',
     dietTags: ['balanced', 'budget', 'halal', 'high_protein'],
     ingredients: [
@@ -263,7 +263,7 @@ export const INDIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
       'Add the minced beef and break it up while frying until browned all over.',
       'Stir in the chopped tomatoes and cook for 5 minutes until pulpy.',
       'Add the peas with a splash of water, cover and simmer for 8 minutes.',
-      'Uncover and boil off excess liquid — keema should be moist but not runny.',
+      'Uncover and boil off excess liquid. Keema should be moist but not runny.',
       'Check the seasoning and serve.',
     ],
     prepTimeMinutes: 10,
@@ -289,7 +289,7 @@ export const INDIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
       { name: 'salt', quantity: 0.5, unit: 'tsp' },
     ],
     steps: [
-      'Boil the potatoes until soft, then drain well and mash — the drier the mash, the better the patty.',
+      'Boil the potatoes until soft, then drain well and mash. The drier the mash, the better the patty.',
       'Mash the peas coarsely and mix with the finely chopped onion, curry powder, coriander and salt.',
       'Flatten a ball of mash in your palm, place a spoonful of pea filling in the middle and close the potato around it.',
       'Shape into round patties and dust lightly with corn flour.',
@@ -305,7 +305,7 @@ export const INDIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-veg-korma',
     title: 'Vegetable Coconut Korma',
     description:
-      'A mild, creamy coconut curry loaded with potato, carrot and peas — gentle enough for the most spice-shy eater.',
+      'A mild, creamy coconut curry loaded with potato, carrot and peas. Gentle enough for the most spice-shy eater.',
     cuisine: 'indian',
     dietTags: ['balanced', 'budget', 'vegetarian', 'vegan'],
     ingredients: [

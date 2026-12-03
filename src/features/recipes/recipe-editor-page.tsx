@@ -13,7 +13,7 @@ export default function RecipeEditorPage() {
     <section className="space-y-6">
       <PageHeader
         title="Edit recipe"
-        description="Replace an ingredient BiteWise cannot price or nutrition-track with a catalogue ingredient of your choosing. You pick the role and the replacement — every recomputed value comes from the trusted catalogue, never AI."
+        description="Replace an ingredient BiteWise cannot price or nutrition-track with a catalogue ingredient of your choosing. You pick the role and the replacement. Every recomputed value comes from the trusted catalogue, never AI."
         badgeLabel="Live"
       />
       {recipeId ? (

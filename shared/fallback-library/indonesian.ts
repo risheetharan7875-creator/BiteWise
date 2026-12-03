@@ -1,7 +1,7 @@
 /**
  * Indonesian-cuisine additions to the BiteWise fallback library.
  *
- * Hand-authored deterministic content — NEVER AI-generated. Every ingredient
+ * Hand-authored deterministic content. NEVER AI-generated. Every ingredient
  * references the trusted catalogue by canonical name, so allergens, nutrition
  * and cost are derived from reference data.
  *
@@ -19,7 +19,7 @@ export const INDONESIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-nasi-goreng-kampung',
     title: 'Village Fried Rice (Nasi Goreng Kampung)',
     description:
-      'Indonesian village-style fried rice with crispy anchovies, chili and egg — sweet-savoury from kecap manis.',
+      'Indonesian village-style fried rice with crispy anchovies, chili and egg. Sweet-savoury from kecap manis.',
     cuisine: 'indonesian',
     dietTags: ['balanced', 'budget', 'halal'],
     ingredients: [
@@ -49,7 +49,7 @@ export const INDONESIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-tempeh-kecap',
     title: 'Sweet Soy Tempeh (Tempeh Kecap)',
     description:
-      'Golden fried tempeh glazed in sweet soy with garlic and chili — Indonesia\u2019s favourite way to eat protein for almost nothing.',
+      'Golden fried tempeh glazed in sweet soy with garlic and chili. Indonesia\u2019s favourite way to eat protein for almost nothing.',
     cuisine: 'indonesian',
     dietTags: ['balanced', 'budget', 'vegetarian', 'vegan'],
     ingredients: [
@@ -66,7 +66,7 @@ export const INDONESIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
       'Add the sliced garlic and chili and fry for 30 seconds more.',
       'Pour in the soy sauce with the palm sugar and 2 tablespoons of water.',
       'Toss over low heat until the glaze coats every piece and the pan is nearly dry.',
-      'Serve hot with rice — the glaze should be sticky, not soupy.',
+      'Serve hot with rice. The glaze should be sticky, not soupy.',
     ],
     prepTimeMinutes: 5,
     cookTimeMinutes: 10,
@@ -77,7 +77,7 @@ export const INDONESIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-gado-gado-plate',
     title: 'Gado Gado Salad with Peanut Sauce',
     description:
-      'Blanched vegetables and egg under a rich sweet-spicy peanut sauce — Indonesia\u2019s answer to the salad.',
+      'Blanched vegetables and egg under a rich sweet-spicy peanut sauce. Indonesia\u2019s answer to the salad.',
     cuisine: 'indonesian',
     dietTags: ['balanced', 'budget', 'vegetarian'],
     ingredients: [
@@ -95,7 +95,7 @@ export const INDONESIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     steps: [
       'Boil the eggs for 8 minutes, then peel and quarter.',
       'Blanch the long beans for 2 minutes, the spinach and beansprouts for just 30 seconds, then rinse under cold water.',
-      'Grind the peanuts with the garlic, chili, palm sugar and soy sauce — a rough paste with texture is right.',
+      'Grind the peanuts with the garlic, chili, palm sugar and soy sauce. A rough paste with texture is right.',
       'Loosen the peanut sauce with hot water, a spoonful at a time, until it pours thickly.',
       'Arrange the vegetables and egg on a plate.',
       'Spoon the sauce generously over everything and finish with a squeeze of lime.',
@@ -139,7 +139,7 @@ export const INDONESIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-soto-ayam-lite',
     title: 'Turmeric Chicken Noodle Soup (Soto Ayam Style)',
     description:
-      'Golden turmeric broth with rice noodles, shredded chicken and a bright squeeze of lime — Indonesia in a bowl.',
+      'Golden turmeric broth with rice noodles, shredded chicken and a bright squeeze of lime. Indonesia in a bowl.',
     cuisine: 'indonesian',
     dietTags: ['balanced', 'budget', 'halal', 'high_protein'],
     ingredients: [
@@ -171,7 +171,7 @@ export const INDONESIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-perkedel-kentang',
     title: 'Potato Fritters (Perkedel)',
     description:
-      'Fluffy mashed potato patties fried until crisp — the side dish every Indonesian meal is happy to see.',
+      'Fluffy mashed potato patties fried until crisp. The side dish every Indonesian meal is happy to see.',
     cuisine: 'indonesian',
     dietTags: ['balanced', 'budget', 'vegetarian'],
     ingredients: [
@@ -200,7 +200,7 @@ export const INDONESIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     id: 'fallback-sambal-terong',
     title: 'Eggplant in Chili Sauce (Terong Sambal)',
     description:
-      'Fried eggplant folded through a fresh tomato-chili sambal — smoky, spicy and completely vegan.',
+      'Fried eggplant folded through a fresh tomato-chili sambal. Smoky, spicy and completely vegan.',
     cuisine: 'indonesian',
     dietTags: ['balanced', 'budget', 'vegetarian', 'vegan'],
     ingredients: [

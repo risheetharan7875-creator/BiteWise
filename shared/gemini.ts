@@ -114,8 +114,9 @@ export function buildPrompt(request: RecipeGenerateRequest): string {
     `The total preparation plus cooking time must be at most ${request.maxCookingMinutes} minutes.`,
     `The recipe must serve exactly ${request.servings} people.`,
     'Quantities must be realistic and use simple units (g, ml, piece, cup, tbsp, tsp).',
-    'Every ingredient must have a specific measurable quantity — never "to taste", "a pinch" or "as needed".',
+    'Every ingredient must have a specific measurable quantity. Never "to taste", "a pinch" or "as needed".',
     'Use plain supermarket ingredient names an everyday cook would recognise.',
+    'Write the name, description and instructions as plain natural sentences. Never use em-dashes (—) anywhere; use full stops or commas instead.',
     'Instructions must be numbered steps of 1-3 sentences each, written for a beginner cook.',
     `EQUIPMENT DECLARATION: include an "equipment" array listing every kitchen appliance the recipe needs, using ONLY these exact values: ${EQUIPMENT_IDS.join(', ')}. A recipe cooked in a pot or pan on a hob is ["stove"]. A no-cook recipe is an empty array. Never invent other appliance names.`,
   )
@@ -215,7 +216,7 @@ export async function generateRecipeWithGemini(
     return { ok: false, failureReason: 'http-5xx' }
   }
   if (!response.ok) {
-    // 4xx other than 429: bad request/model — treat as invalid response.
+    // 4xx other than 429: bad request/model. Treat as invalid response.
     return { ok: false, failureReason: 'invalid-json' }
   }
 
@@ -285,7 +286,7 @@ export function describeDietaryPreference(pref: DietaryPreferenceId): string {
 //
 // Gemini proposes a pool of recipes and day/slot assignments. The Functions
 // layer then validates every assignment and recomputes allergens, nutrition
-// and cost from trusted data — Gemini never owns those numbers.
+// and cost from trusted data. Gemini never owns those numbers.
 // ---------------------------------------------------------------------------
 
 export const GEMINI_MEAL_PLAN_RECIPE_POOL_MAX = 10
@@ -355,7 +356,7 @@ export function buildMealPlanPrompt(request: MealPlanGenerateRequest): string {
     const extra = request.customEquipment ?? []
     const customLabels = extra.length > 0 ? `, ${extra.join(', ')}` : ''
     parts.push(
-      `STRICT EQUIPMENT REQUIREMENT: the user ONLY has a ${labels}${customLabels}. Every recipe must be cookable with nothing else — no blender and no appliance outside that list.`,
+      `STRICT EQUIPMENT REQUIREMENT: the user ONLY has a ${labels}${customLabels}. Every recipe must be cookable with nothing else. No blender and no appliance outside that list.`,
     )
   } else if (request.customEquipment && request.customEquipment.length > 0) {
     parts.push(
@@ -367,8 +368,9 @@ export function buildMealPlanPrompt(request: MealPlanGenerateRequest): string {
     `Number days with a zero-based dayIndex: the first day is 0 and the last day is ${request.days - 1}.`,
     `Every day must list exactly ${request.mealsPerDay} meal(s) with slots in this order: ${MEAL_SLOT_ENUM.slice(0, request.mealsPerDay).join(', ')}. Do not add any other slot.`,
     'Use simple units (g, ml, piece, cup, tbsp, tsp) and realistic quantities.',
-    'Every ingredient must have a specific measurable quantity — never "to taste", "a pinch" or "as needed".',
+    'Every ingredient must have a specific measurable quantity. Never "to taste", "a pinch" or "as needed".',
     'Use plain supermarket ingredient names an everyday cook would recognise.',
+    'Write every recipe name, description and instruction as plain natural sentences. Never use em-dashes (—) anywhere; use full stops or commas instead.',
     'Recipe instructions must be an array of numbered beginner-friendly steps.',
     `Each recipe MUST also declare an "equipment" array listing every kitchen appliance it needs, using ONLY these exact values: ${EQUIPMENT_IDS.join(', ')}. A recipe cooked in a pot or pan on a hob is ["stove"]. A no-cook recipe is an empty array. Never invent other appliance names.`,
   )
@@ -378,7 +380,7 @@ export function buildMealPlanPrompt(request: MealPlanGenerateRequest): string {
 /**
  * Shift purely 1-based dayIndex values down to the 0-based indices the
  * schema expects. Models frequently number days 1..N despite the prompt.
- * Anything that is not cleanly 1-based is left untouched — the strict
+ * Anything that is not cleanly 1-based is left untouched. The strict
  * schema and deterministic review then reject genuinely malformed plans.
  */
 export function normalizeMealPlanDayIndices(parsed: unknown, days: number): unknown {

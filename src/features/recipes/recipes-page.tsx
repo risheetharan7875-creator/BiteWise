@@ -275,7 +275,7 @@ export default function RecipesPage() {
         </div>
         <p className="text-body-sm text-muted-foreground">
           {user
-            ? 'Saved to your BiteWise account (Firestore) — available on every device you sign in on.'
+            ? 'Saved to your BiteWise account (Firestore). Available on every device you sign in on.'
             : 'Saved in this browser while you are in guest mode. Create an account to keep them forever.'}
         </p>
         {savedLoading ? (

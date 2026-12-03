@@ -295,7 +295,7 @@ export default function NutritionPage() {
       if (!user) {
         refreshGuestData()
       }
-      setNotice(`${result.log.description} logged — about ${result.log.calories} kcal.`)
+      setNotice(`${result.log.description} logged. About ${result.log.calories} kcal.`)
     } catch {
       setError('The food could not be logged. Please try again.')
     } finally {
@@ -347,7 +347,7 @@ export default function NutritionPage() {
       if (!user) {
         refreshGuestData()
       }
-      setNotice(`${selectedRecipe.title} logged — about ${result.log?.calories} kcal.`)
+      setNotice(`${selectedRecipe.title} logged. About ${result.log?.calories} kcal.`)
     } catch {
       setError('The recipe meal could not be logged. Please try again.')
     } finally {
@@ -398,7 +398,7 @@ export default function NutritionPage() {
     <section className="space-y-6">
       <PageHeader
         title="Nutrition tracker"
-        description="Log what you actually ate and track calories and macros. Values are estimates from BiteWise reference data — planned meals are only logged when you confirm them."
+        description="Log what you actually ate and track calories and macros. Values are estimates from BiteWise reference data. Planned meals are only logged when you confirm them."
         badgeLabel="Live"
       />
 
@@ -435,7 +435,7 @@ export default function NutritionPage() {
               </div>
             ) : (
               <p className="py-2 text-center text-body-sm text-muted-foreground">
-                No daily target yet — fill in your profile below to get an estimate.
+                No daily target yet. Fill in your profile below to get an estimate.
               </p>
             )}
             <p className="text-caption text-muted-foreground">{NUTRITION_ESTIMATE_DISCLAIMER}</p>
@@ -555,7 +555,7 @@ export default function NutritionPage() {
               <Flame className="size-4" aria-hidden="true" />
               Today
             </CardTitle>
-            <CardDescription>{formatDay(todayIso())} — from confirmed logs only.</CardDescription>
+            <CardDescription>{formatDay(todayIso())}. From confirmed logs only.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {progress && targets ? (
@@ -707,7 +707,7 @@ export default function NutritionPage() {
             {portionPreview?.found ? (
               <div className="rounded-lg border border-border-soft bg-surface p-3">
                 <p className="text-body-sm font-medium text-ink">
-                  {portionPreview.displayName} — {portionPreview.calories} kcal
+                  {portionPreview.displayName} · {portionPreview.calories} kcal
                 </p>
                 <p className="text-caption text-muted-foreground">
                   {portionPreview.grams} g · protein {portionPreview.protein} g · carbs{' '}
@@ -751,7 +751,7 @@ export default function NutritionPage() {
           <CardContent className="space-y-4">
             {recipes.length === 0 ? (
               <p className="py-2 text-center text-body-sm text-muted-foreground">
-                No saved recipes yet — generate or save a recipe first.
+                No saved recipes yet. Generate or save a recipe first.
               </p>
             ) : (
               <>
@@ -818,7 +818,7 @@ export default function NutritionPage() {
                 {recipePreview && selectedRecipe ? (
                   <div className="rounded-lg border border-border-soft bg-surface p-3">
                     <p className="text-body-sm font-medium text-ink">
-                      {selectedRecipe.title} — {recipePreview.calories} kcal
+                      {selectedRecipe.title} · {recipePreview.calories} kcal
                     </p>
                     <p className="text-caption text-muted-foreground">
                       protein {recipePreview.protein} g · carbs {recipePreview.carbs} g · fat{' '}
@@ -860,7 +860,7 @@ export default function NutritionPage() {
         <CardContent>
           {historyByDate.length === 0 ? (
             <p className="py-6 text-center text-body-sm text-muted-foreground">
-              No food logs yet — nothing is ever logged automatically, so add your first entry above.
+              No food logs yet. Nothing is ever logged automatically, so add your first entry above.
             </p>
           ) : (
             <ul className="divide-y divide-border-soft">

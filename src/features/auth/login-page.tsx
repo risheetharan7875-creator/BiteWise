@@ -199,7 +199,7 @@ export default function LoginPage() {
             </Link>
           </p>
 
-          {/* Enter the app as a guest immediately — no detour back to
+          {/* Enter the app as a guest immediately. No detour back to
               the welcome page (2026-12-03 product decision). */}
           <Button
             type="button"
