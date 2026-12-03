@@ -485,6 +485,8 @@ Two user-reported issues shipped as one pass:
 
 7 new Vitest cases (481 tests / 44 suites; typecheck, lint and build pass). Existing assertions that quoted the old em-dash copy were updated to the new wording.
 
+Production verification: done (2026-12-03) after the deployment of commit `20b8a97` (bundle `index-BYSssOcq.js`). On the live site: the page title and meta description now read "BiteWise: Eat Smart. Spend Less." and a text scan of the welcome page plus the signed-in dashboard, recipes, nutrition, budget, meal-planner and student-mode pages found zero em-dashes in the rendered copy (the fallback-library descriptions and the student-mode helper texts included). With a 912 px-wide viewport and the student-mode page scrolled to ~1962 px, pressing the header menu button opened the workspace drawer with computed `position: fixed` at `top: 64 px` (directly under the sticky header) and fully inside the viewport, over a scrim; the header icon flipped to an X; Escape closed the drawer; tapping the "Budget planner" link closed it and navigated to `/budget`. Zero console errors. No data was written during the check.
+
 ---
 
 ## Remaining configuration requirements
