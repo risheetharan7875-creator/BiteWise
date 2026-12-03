@@ -32,7 +32,6 @@ import {
 } from '@shared/food-log'
 import { buildCalorieTrend, buildMealCompletion, buildWeeklySpending } from '@shared/dashboard'
 import { NUTRITION_ESTIMATE_DISCLAIMER } from '@shared/nutrition-targets'
-import { MEAL_SLOT_LABELS } from '@shared/registries'
 import type { MealSlot } from '@shared/types'
 
 import { AppHeroHeader } from '@/components/common/app-hero-header'
@@ -577,44 +576,6 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
       </div>
-
-      {/* ---------- Upcoming meals ---------- */}
-      <Card className="rounded-2xl">
-        <CardHeader>
-          <CardTitle>Upcoming meals</CardTitle>
-          <CardDescription>Meals still ahead in this week's plan.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {upcomingMeals.length === 0 ? (
-            <p className="py-8 text-center text-body-sm text-muted-foreground">
-              No meals ahead in this week's plan. Use the meal planner to fill the coming days.
-            </p>
-          ) : (
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {upcomingMeals.map((meal) => (
-                <li
-                  key={`${meal.date}-${meal.slot}`}
-                  className="overflow-hidden rounded-xl border border-border-soft bg-canvas"
-                >
-                  <FoodImage
-                    recipeName={meal.name}
-                    alt={meal.name ?? `Planned ${MEAL_SLOT_LABELS[meal.slot].toLowerCase()}`}
-                    className="h-24 w-full rounded-t-xl object-cover sm:h-28"
-                  />
-                  <div className="p-3">
-                    <p className="truncate text-body-sm font-medium text-ink">
-                      {meal.name ?? MEAL_SLOT_LABELS[meal.slot]}
-                    </p>
-                    <p className="mt-0.5 text-caption text-muted-foreground">
-                      {MEAL_SLOT_LABELS[meal.slot]} · {formatDay(meal.date)} · {meal.servings} serving(s)
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
 
       {/* ---------- Quick shortcuts ---------- */}
       <Card className="rounded-2xl">

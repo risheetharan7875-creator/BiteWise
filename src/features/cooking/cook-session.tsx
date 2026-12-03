@@ -307,6 +307,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
       <div className="overflow-hidden rounded-2xl border border-border-soft bg-surface shadow-card">
         <FoodImage
           recipeName={recipe.title}
+          imageUrl={recipe.imageUrl}
           alt={`Photograph of ${recipe.title}`}
           className="h-44 w-full object-cover sm:h-56"
           eager
@@ -459,7 +460,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
                 <CardTitle>Steps</CardTitle>
                 <p className="text-body-sm text-muted-foreground">
                   {viewMode === 'guided'
-                    ? 'One step at a time. Next completes the step; the → key does the same and ← goes back.'
+                    ? 'One step at a time. Next completes the step.'
                     : 'Tap a step to mark it done. Progress is saved automatically.'}
                 </p>
               </div>
