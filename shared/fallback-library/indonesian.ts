@@ -43,6 +43,7 @@ export const INDONESIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 5,
     cookTimeMinutes: 8,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-tempeh-kecap',
@@ -70,6 +71,7 @@ export const INDONESIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 5,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-gado-gado-plate',
@@ -101,6 +103,7 @@ export const INDONESIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 15,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-ayam-kecap-manis',
@@ -130,6 +133,7 @@ export const INDONESIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 25,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-soto-ayam-lite',
@@ -161,6 +165,7 @@ export const INDONESIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 12,
     cookTimeMinutes: 18,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-perkedel-kentang',
@@ -189,6 +194,7 @@ export const INDONESIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 15,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-sambal-terong',
@@ -218,5 +224,6 @@ export const INDONESIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 15,
     cookTimeMinutes: 15,
     baseServings: 2,
+    equipment: ['stove'],
   },
 ]

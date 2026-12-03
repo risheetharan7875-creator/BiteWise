@@ -8,6 +8,7 @@
 
 import { z } from 'zod'
 
+import { EQUIPMENT_IDS } from './registries'
 import type {
   DietaryPreferenceId,
   MealPlanGenerateRequest,
@@ -49,6 +50,16 @@ export const geminiRecipeSchema = z.object({
   preparationTime: z.number().int().min(0).max(240),
   cookingTime: z.number().int().min(1).max(240),
   servings: z.number().int().min(1).max(12),
+  /**
+   * Appliances the recipe needs, stated by the model itself and validated
+   * against the registry (2026-12). Missing or junk values fall back to
+   * undefined, which the caller resolves to the honest stove default.
+   */
+  equipment: z
+    .array(z.enum(EQUIPMENT_IDS))
+    .max(4)
+    .optional()
+    .catch(undefined),
 })
 
 export type GeminiRecipe = z.infer<typeof geminiRecipeSchema>
@@ -106,6 +117,7 @@ export function buildPrompt(request: RecipeGenerateRequest): string {
     'Every ingredient must have a specific measurable quantity — never "to taste", "a pinch" or "as needed".',
     'Use plain supermarket ingredient names an everyday cook would recognise.',
     'Instructions must be numbered steps of 1-3 sentences each, written for a beginner cook.',
+    `EQUIPMENT DECLARATION: include an "equipment" array listing every kitchen appliance the recipe needs, using ONLY these exact values: ${EQUIPMENT_IDS.join(', ')}. A recipe cooked in a pot or pan on a hob is ["stove"]. A no-cook recipe is an empty array. Never invent other appliance names.`,
   )
   return parts.join(' ')
 }
@@ -167,6 +179,10 @@ export async function generateRecipeWithGemini(
               preparationTime: { type: 'INTEGER' },
               cookingTime: { type: 'INTEGER' },
               servings: { type: 'INTEGER' },
+              equipment: {
+                type: 'ARRAY',
+                items: { type: 'STRING', enum: [...EQUIPMENT_IDS] },
+              },
             },
             required: [
               'recipeName',
@@ -339,7 +355,7 @@ export function buildMealPlanPrompt(request: MealPlanGenerateRequest): string {
     const extra = request.customEquipment ?? []
     const customLabels = extra.length > 0 ? `, ${extra.join(', ')}` : ''
     parts.push(
-      `STRICT EQUIPMENT REQUIREMENT: the user ONLY has a ${labels}${customLabels}. Every recipe must be cookable with nothing else — no oven, no blender and no other appliance.`,
+      `STRICT EQUIPMENT REQUIREMENT: the user ONLY has a ${labels}${customLabels}. Every recipe must be cookable with nothing else — no blender and no appliance outside that list.`,
     )
   } else if (request.customEquipment && request.customEquipment.length > 0) {
     parts.push(
@@ -354,6 +370,7 @@ export function buildMealPlanPrompt(request: MealPlanGenerateRequest): string {
     'Every ingredient must have a specific measurable quantity — never "to taste", "a pinch" or "as needed".',
     'Use plain supermarket ingredient names an everyday cook would recognise.',
     'Recipe instructions must be an array of numbered beginner-friendly steps.',
+    `Each recipe MUST also declare an "equipment" array listing every kitchen appliance it needs, using ONLY these exact values: ${EQUIPMENT_IDS.join(', ')}. A recipe cooked in a pot or pan on a hob is ["stove"]. A no-cook recipe is an empty array. Never invent other appliance names.`,
   )
   return parts.join(' ')
 }
@@ -463,6 +480,10 @@ export async function generateMealPlanWithGemini(
                     preparationTime: { type: 'INTEGER' },
                     cookingTime: { type: 'INTEGER' },
                     servings: { type: 'INTEGER' },
+                    equipment: {
+                      type: 'ARRAY',
+                      items: { type: 'STRING', enum: [...EQUIPMENT_IDS] },
+                    },
                   },
                   required: [
                     'recipeName',

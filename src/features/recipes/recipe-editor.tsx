@@ -262,6 +262,270 @@ export function RecipeEditor({ recipeId }: RecipeEditorProps) {
     )
   }
 
+  /**
+   * Inline substitution flow, rendered directly below the ingredient row
+   * being replaced (2026-12) instead of at the bottom of the page.
+   */
+  const substitutionPanel = (index: number) => {
+    if (replacingIndex !== index || !replacingIngredient) {
+      return null
+    }
+    return (
+      <div className="rounded-md border border-primary-200 bg-canvas p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-medium text-ink">
+            Replace {replacingIngredient.name} ({replacingIngredient.quantity}{' '}
+            {replacingIngredient.unit})
+          </p>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            aria-label="Cancel substitution"
+            onClick={closePanel}
+          >
+            <X aria-hidden="true" />
+          </Button>
+        </div>
+        <form onSubmit={apply} className="mt-3 space-y-4" noValidate>
+          <div>
+            <label
+              htmlFor="substitution-role"
+              className="mb-1 block text-body-sm font-medium text-ink"
+            >
+              What role does {replacingIngredient.name} play?
+            </label>
+            <select
+              id="substitution-role"
+              className="h-9 w-full rounded-md border border-input bg-white px-3 text-body-sm text-ink"
+              value={role}
+              onChange={(event) => {
+                setRole(
+                  event.target.value === ''
+                    ? ''
+                    : (event.target.value as IngredientCategory),
+                )
+                setCandidateId(null)
+              }}
+            >
+              <option value="" disabled>
+                Choose a role…
+              </option>
+              {SUBSTITUTION_ROLES.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-caption text-muted-foreground">
+              Your choice — BiteWise never guesses whether an ingredient is
+              the main protein or just a garnish.
+            </p>
+          </div>
+
+          {role !== '' ? (
+            <div>
+              <p className="mb-1 text-body-sm font-medium text-ink">
+                Catalogue items in this role, cheapest first
+              </p>
+              <p className="mb-2 text-caption text-muted-foreground">
+                {references.length > 0
+                  ? "Filtered by the allergies and dietary preferences of the plans that cook this recipe."
+                  : 'No saved plan cooks this recipe yet, so nothing is filtered by allergies.'}
+              </p>
+              {candidates.length === 0 ? (
+                <p className="text-body-sm text-muted-foreground">
+                  No catalogue item in this role is safe for your plan's
+                  allergies and dietary preferences.
+                </p>
+              ) : (
+                <ul className="space-y-1">
+                  {candidates.map((candidate) => {
+                    const selected = candidateId === candidate.id
+                    return (
+                      <li key={candidate.id}>
+                        <button
+                          type="button"
+                          aria-pressed={selected}
+                          className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-left text-body-sm ${
+                            selected
+                              ? 'border-primary-600 bg-primary-50 text-ink'
+                              : 'border-border-soft bg-white text-ink hover:border-primary-400'
+                          }`}
+                          onClick={() => {
+                            setCandidateId(candidate.id)
+                            setSaveError(null)
+                          }}
+                        >
+                          <span className="font-medium">
+                            {candidate.displayName}
+                          </span>
+                          <span className="flex flex-wrap items-center gap-1">
+                            {candidate.allergens.map((allergen) => (
+                              <Badge key={allergen} variant="warning">
+                                {allergen}
+                              </Badge>
+                            ))}
+                            <span className="text-caption text-muted-foreground">
+                              {formatMoney(candidate.pricePer100g)} per 100 g
+                              (estimate)
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </div>
+          ) : null}
+
+          {candidateId ? (
+            <div className="flex flex-wrap items-end gap-2">
+              <div>
+                <label
+                  htmlFor="substitution-quantity"
+                  className="mb-1 block text-body-sm font-medium text-ink"
+                >
+                  Quantity
+                </label>
+                <Input
+                  id="substitution-quantity"
+                  type="number"
+                  min="0"
+                  step="any"
+                  className="w-28"
+                  value={quantity}
+                  onChange={(event) => setQuantity(event.target.value)}
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="substitution-unit"
+                  className="mb-1 block text-body-sm font-medium text-ink"
+                >
+                  Unit
+                </label>
+                <select
+                  id="substitution-unit"
+                  className="h-9 rounded-md border border-input bg-white px-3 text-body-sm text-ink"
+                  value={unit}
+                  onChange={(event) => setUnit(event.target.value)}
+                >
+                  {RECIPE_UNITS.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <p className="text-caption text-muted-foreground">
+                Original: {replacingIngredient.quantity}{' '}
+                {replacingIngredient.unit} (reference — pick what you will
+                actually cook)
+              </p>
+            </div>
+          ) : null}
+
+          {preview ? (
+            preview.ok ? (
+              <div className="rounded-md border border-border-soft p-3">
+                <p className="mb-2 font-medium text-ink">
+                  Preview — recomputed from the BiteWise catalogue
+                </p>
+                <dl className="space-y-1 text-body-sm">
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-muted-foreground">Estimated cost</dt>
+                    <dd className="text-ink">
+                      {formatMoney(recipe.estimatedCost)} →{' '}
+                      {formatMoney(preview.estimatedCost)}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-muted-foreground">Per serving</dt>
+                    <dd className="text-ink">
+                      {formatMoney(recipe.costPerServing)} →{' '}
+                      {formatMoney(preview.costPerServing)}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-muted-foreground">Calories</dt>
+                    <dd className="text-ink">
+                      {recipe.calories} → {preview.calories} kcal
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-muted-foreground">Protein</dt>
+                    <dd className="text-ink">
+                      {recipe.protein} → {preview.protein} g
+                    </dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-muted-foreground">Allergens</dt>
+                    <dd className="text-ink">
+                      {recipe.allergens.length > 0
+                        ? recipe.allergens.join(', ')
+                        : 'none'}{' '}
+                      →{' '}
+                      {preview.allergens.length > 0
+                        ? preview.allergens.join(', ')
+                        : 'none'}
+                    </dd>
+                  </div>
+                </dl>
+                {preview.unknownIngredients.length > 0 ? (
+                  <p className="mt-2 text-body-sm text-warning">
+                    Still not in the catalogue:{' '}
+                    {preview.unknownIngredients.join(', ')} — they stay
+                    unpriced and unchecked.
+                  </p>
+                ) : null}
+                <p className="mt-2 text-caption text-muted-foreground">
+                  Your substitution — BiteWise does not claim{' '}
+                  {preview.substitution.from} and {preview.substitution.to}{' '}
+                  are equivalent.
+                </p>
+              </div>
+            ) : (
+              <p role="alert" className="rounded-md bg-warning-bg p-3 text-body-sm text-warning">
+                {preview.message}
+              </p>
+            )
+          ) : null}
+
+          {references.length > 0 ? (
+            <p className="rounded-md bg-warning-bg p-3 text-body-sm text-warning">
+              Saved plans that cook this recipe:{' '}
+              {references
+                .map(
+                  (reference) =>
+                    `${reference.planName} (${reference.dates.join(', ')})`,
+                )
+                .join('; ')}
+              . The substitution edits the saved recipe, so the grocery
+              list, budget estimate and nutrition update everywhere it is
+              used.
+            </p>
+          ) : null}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="submit" disabled={!preview?.ok || saving}>
+              {saving ? (
+                <LoaderCircle className="animate-spin" aria-hidden="true" />
+              ) : (
+                <CheckCircle2 aria-hidden="true" />
+              )}
+              Apply substitution
+            </Button>
+            <Button type="button" variant="ghost" onClick={closePanel}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-4">
       {success ? (
@@ -344,33 +608,36 @@ export function RecipeEditor({ recipeId }: RecipeEditorProps) {
               return (
                 <li
                   key={`${ingredient.name}-${index}`}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border-soft p-3"
+                  className="space-y-2 rounded-md border border-border-soft p-3"
                 >
-                  <div className="min-w-0">
-                    <p className="font-medium text-ink">
-                      {ingredient.quantity} {ingredient.unit} — {ingredient.name}
-                    </p>
-                    <div className="mt-1 flex flex-wrap gap-1">
-                      {inCatalogue ? (
-                        <Badge variant="success">In catalogue</Badge>
-                      ) : (
-                        <Badge variant="warning">
-                          Not in the BiteWise catalogue
-                        </Badge>
-                      )}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-medium text-ink">
+                        {ingredient.quantity} {ingredient.unit} — {ingredient.name}
+                      </p>
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {inCatalogue ? (
+                          <Badge variant="success">In catalogue</Badge>
+                        ) : (
+                          <Badge variant="warning">
+                            Not in the BiteWise catalogue
+                          </Badge>
+                        )}
+                      </div>
                     </div>
+                    {!inCatalogue ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => startReplacing(index)}
+                      >
+                        <Repeat aria-hidden="true" />
+                        Replace with a catalogue ingredient
+                      </Button>
+                    ) : null}
                   </div>
-                  {!inCatalogue ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => startReplacing(index)}
-                    >
-                      <Repeat aria-hidden="true" />
-                      Replace with a catalogue ingredient
-                    </Button>
-                  ) : null}
+                  {substitutionPanel(index)}
                 </li>
               )
             })}
@@ -378,264 +645,7 @@ export function RecipeEditor({ recipeId }: RecipeEditorProps) {
         </CardContent>
       </Card>
 
-      {replacingIndex !== null && replacingIngredient ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex flex-wrap items-center justify-between gap-2">
-              <span>
-                Replace {replacingIngredient.name} ({replacingIngredient.quantity}{' '}
-                {replacingIngredient.unit})
-              </span>
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                aria-label="Cancel substitution"
-                onClick={closePanel}
-              >
-                <X aria-hidden="true" />
-              </Button>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={apply} className="space-y-4" noValidate>
-              <div>
-                <label
-                  htmlFor="substitution-role"
-                  className="mb-1 block text-body-sm font-medium text-ink"
-                >
-                  What role does {replacingIngredient.name} play?
-                </label>
-                <select
-                  id="substitution-role"
-                  className="h-9 w-full rounded-md border border-input bg-white px-3 text-body-sm text-ink"
-                  value={role}
-                  onChange={(event) => {
-                    setRole(
-                      event.target.value === ''
-                        ? ''
-                        : (event.target.value as IngredientCategory),
-                    )
-                    setCandidateId(null)
-                  }}
-                >
-                  <option value="" disabled>
-                    Choose a role…
-                  </option>
-                  {SUBSTITUTION_ROLES.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-                <p className="mt-1 text-caption text-muted-foreground">
-                  Your choice — BiteWise never guesses whether an ingredient is
-                  the main protein or just a garnish.
-                </p>
-              </div>
 
-              {role !== '' ? (
-                <div>
-                  <p className="mb-1 text-body-sm font-medium text-ink">
-                    Catalogue items in this role, cheapest first
-                  </p>
-                  <p className="mb-2 text-caption text-muted-foreground">
-                    {references.length > 0
-                      ? "Filtered by the allergies and dietary preferences of the plans that cook this recipe."
-                      : 'No saved plan cooks this recipe yet, so nothing is filtered by allergies.'}
-                  </p>
-                  {candidates.length === 0 ? (
-                    <p className="text-body-sm text-muted-foreground">
-                      No catalogue item in this role is safe for your plan's
-                      allergies and dietary preferences.
-                    </p>
-                  ) : (
-                    <ul className="space-y-1">
-                      {candidates.map((candidate) => {
-                        const selected = candidateId === candidate.id
-                        return (
-                          <li key={candidate.id}>
-                            <button
-                              type="button"
-                              aria-pressed={selected}
-                              className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-left text-body-sm ${
-                                selected
-                                  ? 'border-primary-600 bg-primary-50 text-ink'
-                                  : 'border-border-soft bg-white text-ink hover:border-primary-400'
-                              }`}
-                              onClick={() => {
-                                setCandidateId(candidate.id)
-                                setSaveError(null)
-                              }}
-                            >
-                              <span className="font-medium">
-                                {candidate.displayName}
-                              </span>
-                              <span className="flex flex-wrap items-center gap-1">
-                                {candidate.allergens.map((allergen) => (
-                                  <Badge key={allergen} variant="warning">
-                                    {allergen}
-                                  </Badge>
-                                ))}
-                                <span className="text-caption text-muted-foreground">
-                                  {formatMoney(candidate.pricePer100g)} per 100 g
-                                  (estimate)
-                                </span>
-                              </span>
-                            </button>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  )}
-                </div>
-              ) : null}
-
-              {candidateId ? (
-                <div className="flex flex-wrap items-end gap-2">
-                  <div>
-                    <label
-                      htmlFor="substitution-quantity"
-                      className="mb-1 block text-body-sm font-medium text-ink"
-                    >
-                      Quantity
-                    </label>
-                    <Input
-                      id="substitution-quantity"
-                      type="number"
-                      min="0"
-                      step="any"
-                      className="w-28"
-                      value={quantity}
-                      onChange={(event) => setQuantity(event.target.value)}
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="substitution-unit"
-                      className="mb-1 block text-body-sm font-medium text-ink"
-                    >
-                      Unit
-                    </label>
-                    <select
-                      id="substitution-unit"
-                      className="h-9 rounded-md border border-input bg-white px-3 text-body-sm text-ink"
-                      value={unit}
-                      onChange={(event) => setUnit(event.target.value)}
-                    >
-                      {RECIPE_UNITS.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <p className="text-caption text-muted-foreground">
-                    Original: {replacingIngredient.quantity}{' '}
-                    {replacingIngredient.unit} (reference — pick what you will
-                    actually cook)
-                  </p>
-                </div>
-              ) : null}
-
-              {preview ? (
-                preview.ok ? (
-                  <div className="rounded-md border border-border-soft p-3">
-                    <p className="mb-2 font-medium text-ink">
-                      Preview — recomputed from the BiteWise catalogue
-                    </p>
-                    <dl className="space-y-1 text-body-sm">
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-muted-foreground">Estimated cost</dt>
-                        <dd className="text-ink">
-                          {formatMoney(recipe.estimatedCost)} →{' '}
-                          {formatMoney(preview.estimatedCost)}
-                        </dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-muted-foreground">Per serving</dt>
-                        <dd className="text-ink">
-                          {formatMoney(recipe.costPerServing)} →{' '}
-                          {formatMoney(preview.costPerServing)}
-                        </dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-muted-foreground">Calories</dt>
-                        <dd className="text-ink">
-                          {recipe.calories} → {preview.calories} kcal
-                        </dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-muted-foreground">Protein</dt>
-                        <dd className="text-ink">
-                          {recipe.protein} → {preview.protein} g
-                        </dd>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-muted-foreground">Allergens</dt>
-                        <dd className="text-ink">
-                          {recipe.allergens.length > 0
-                            ? recipe.allergens.join(', ')
-                            : 'none'}{' '}
-                          →{' '}
-                          {preview.allergens.length > 0
-                            ? preview.allergens.join(', ')
-                            : 'none'}
-                        </dd>
-                      </div>
-                    </dl>
-                    {preview.unknownIngredients.length > 0 ? (
-                      <p className="mt-2 text-body-sm text-warning">
-                        Still not in the catalogue:{' '}
-                        {preview.unknownIngredients.join(', ')} — they stay
-                        unpriced and unchecked.
-                      </p>
-                    ) : null}
-                    <p className="mt-2 text-caption text-muted-foreground">
-                      Your substitution — BiteWise does not claim{' '}
-                      {preview.substitution.from} and {preview.substitution.to}{' '}
-                      are equivalent.
-                    </p>
-                  </div>
-                ) : (
-                  <p role="alert" className="rounded-md bg-warning-bg p-3 text-body-sm text-warning">
-                    {preview.message}
-                  </p>
-                )
-              ) : null}
-
-              {references.length > 0 ? (
-                <p className="rounded-md bg-warning-bg p-3 text-body-sm text-warning">
-                  Saved plans that cook this recipe:{' '}
-                  {references
-                    .map(
-                      (reference) =>
-                        `${reference.planName} (${reference.dates.join(', ')})`,
-                    )
-                    .join('; ')}
-                  . The substitution edits the saved recipe, so the grocery
-                  list, budget estimate and nutrition update everywhere it is
-                  used.
-                </p>
-              ) : null}
-
-              <div className="flex flex-wrap items-center gap-2">
-                <Button type="submit" disabled={!preview?.ok || saving}>
-                  {saving ? (
-                    <LoaderCircle className="animate-spin" aria-hidden="true" />
-                  ) : (
-                    <CheckCircle2 aria-hidden="true" />
-                  )}
-                  Apply substitution
-                </Button>
-                <Button type="button" variant="ghost" onClick={closePanel}>
-                  Cancel
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      ) : null}
     </div>
   )
 }

@@ -121,6 +121,25 @@ describe('RecipeEditor substitution flow (Phase 6 C)', () => {
     expect(reference.textContent).toContain('2026-12-01')
   })
 
+  it('renders the substitution flow inline directly below the ingredient row', async () => {
+    render(
+      <MemoryRouter>
+        <RecipeEditor recipeId="recipe-sub-test" />
+      </MemoryRouter>,
+    )
+    await screen.findByText('Substitution Test Recipe')
+
+    await userEvent.click(
+      screen.getByRole('button', { name: /Replace with a catalogue ingredient/i }),
+    )
+
+    const roleLabel = await screen.findByText(/What role does quail eggs play\?/i)
+    // The panel must live inside the same list item as the ingredient row
+    // being replaced — never appended at the bottom of the page.
+    const row = screen.getByText('4 piece — quail eggs').closest('li')
+    expect(row).toContainElement(roleLabel)
+  })
+
   it('filters candidates by the plan allergies and blocks conflicting replacements', async () => {
     vi.mocked(listMealPlans).mockResolvedValue([fixturePlan(['egg'])])
 

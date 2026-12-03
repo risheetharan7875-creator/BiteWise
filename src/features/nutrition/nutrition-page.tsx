@@ -32,7 +32,6 @@ import {
 } from '@shared/nutrition-targets'
 
 import { PageHeader } from '@/components/common/page-header'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -886,13 +885,9 @@ export default function NutritionPage() {
                             <p className="truncate text-body-sm text-ink">{log.description}</p>
                             <p className="text-caption text-muted-foreground">
                               {MEAL_SLOT_LABELS[log.mealSlot]} · {log.calories} kcal
-                              {log.source === 'recipe' ? ' · from recipe' : ''}
                             </p>
                           </div>
                           <div className="flex items-center gap-2">
-                            <Badge variant={log.source === 'recipe' ? 'info' : 'secondary'}>
-                              {log.source === 'recipe' ? 'Recipe' : 'Manual'}
-                            </Badge>
                             <Button
                               type="button"
                               size="icon"

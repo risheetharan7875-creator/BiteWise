@@ -5,9 +5,11 @@
  * Every ingredient references the trusted catalogue by canonical name,
  * so allergens, nutrition and cost are derived from reference data.
  *
- * The library holds 130 hand-authored recipes: 12 originals in this file,
- * 107 cuisine additions and 11 equipment-specific student recipes in
- * `shared/fallback-library/`.
+ * The library holds 132 hand-authored recipes: 12 originals in this file,
+ * 107 cuisine additions and 13 equipment-specific student recipes in
+ * `shared/fallback-library/`. Every recipe declares its equipment tags
+ * explicitly (2026-12): `[]` means a genuinely no-cook recipe, and a
+ * missing tag on an AI-generated recipe resolves to the stove baseline.
  * Cuisine, diet and allergen coverage is enforced by
  * `src/test/shared-fallback-recipes.test.ts`.
  */
@@ -48,10 +50,12 @@ export interface FallbackRecipe {
   cookTimeMinutes: number
   baseServings: number
   /**
-   * Trusted equipment tags (Phase 6). Missing means the recipe needs only a
-   * STOVE — the baseline of home cooking; `[]` means a no-cook recipe.
+   * Trusted equipment tags (Phase 6). Every library recipe declares its
+   * appliances explicitly (2026-12): `[]` means a genuinely no-cook recipe.
+   * Saved AI recipes default to the stove baseline when unstated — see
+   * `requiredEquipment` in student-mode.ts.
    */
-  equipment?: EquipmentId[]
+  equipment: EquipmentId[]
   /** Hand-authored one-pot flag used by Student Survival Mode ranking. */
   onePot?: boolean
 }
@@ -85,6 +89,7 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 5,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-sambal-fried-rice',
@@ -116,6 +121,7 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 5,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-tomato-egg',
@@ -145,6 +151,7 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 5,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-dal-tadka',
@@ -175,6 +182,7 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 5,
     cookTimeMinutes: 25,
     baseServings: 3,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-turmeric-chicken-rice',
@@ -205,6 +213,7 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 15,
     cookTimeMinutes: 15,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-kangkung-belacan',
@@ -232,6 +241,7 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 5,
     cookTimeMinutes: 5,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-sardine-sambal',
@@ -261,6 +271,7 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 5,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-mee-goreng',
@@ -290,6 +301,7 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 5,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-tofu-scramble',
@@ -318,6 +330,7 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 12,
     cookTimeMinutes: 12,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-maggi-sayur',
@@ -347,6 +360,7 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 3,
     cookTimeMinutes: 8,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-cabbage-egg',
@@ -375,6 +389,7 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 5,
     cookTimeMinutes: 8,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-overnight-oats',
@@ -398,6 +413,7 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 5,
     cookTimeMinutes: 0,
     baseServings: 1,
+    equipment: [],
   },
   ...MALAY_FALLBACK_RECIPES,
   ...CHINESE_FALLBACK_RECIPES,

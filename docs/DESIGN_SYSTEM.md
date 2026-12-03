@@ -749,7 +749,6 @@ Badge types:
 
 | Type | Style | Example |
 |---|---|---|
-| Source | Info or neutral | `Gemini generated`, `Fallback recipe`, `Manual entry` |
 | Estimate | Warning background with text | `Estimated price` |
 | Status | Semantic colour plus text | `Saved`, `Over budget`, `Completed` |
 | Diet/allergy | Neutral or mint | `Vegetarian`, `Halal`, `Dairy-free` |
@@ -759,8 +758,9 @@ Rules:
 
 - Use short labels.
 - Use icons where meaning improves safety.
-- Do not use a green badge for `fallback`.
+- Use badges for honest, user-relevant distinctions only.
 - Do not use badges as the only source of critical information.
+- Source/provider badges (Gemini/Groq/library, Manual/Recipe) were removed from the UI on 2026-12-03: the `source` field stays in the API responses and persistence for labelled data, but the UI never shows provider labels.
 
 ---
 

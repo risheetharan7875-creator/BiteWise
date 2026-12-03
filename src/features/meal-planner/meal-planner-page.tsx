@@ -8,7 +8,6 @@ import {
   Minus,
   Plus,
   RefreshCw,
-  Sparkles,
   Trash2,
   Utensils,
 } from 'lucide-react'
@@ -114,7 +113,6 @@ export default function MealPlannerPage() {
   const [activeCell, setActiveCell] = useState<ActiveCell | null>(null)
   const [generating, setGenerating] = useState(false)
   const [seed, setSeed] = useState(0)
-  const [lastSource, setLastSource] = useState<'gemini' | 'groq' | 'fallback' | null>(null)
   const [busyKey, setBusyKey] = useState<string | null>(null)
 
   const refresh = useCallback(async () => {
@@ -268,7 +266,6 @@ export default function MealPlannerPage() {
         allergies: [...input.allergies, ...(input.customAllergies ?? [])],
         dietaryPreferences: input.dietaryPreferences,
       })
-      setLastSource(result.source)
       setSeed((value) => value + 1)
       setNotice(
         result.plan.warnings.length > 0
@@ -582,15 +579,6 @@ export default function MealPlannerPage() {
           <CalendarDays aria-hidden="true" />
           {recipes.length} saved recipe(s) available
         </Badge>
-        {lastSource ? (
-          <Badge variant={lastSource === 'fallback' ? 'warning' : 'success'}>
-            <Sparkles aria-hidden="true" />
-            Last generated:{' '}
-            {lastSource === 'fallback'
-              ? 'BiteWise library fallback'
-              : `AI-assisted (${lastSource === 'groq' ? 'Groq' : 'Gemini'})`}
-          </Badge>
-        ) : null}
       </div>
 
       <MealPlanGeneratorForm

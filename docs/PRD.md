@@ -3,7 +3,7 @@
 Status: **Written**. Phases 1–5 capabilities (frontend foundation, authentication/guest mode, AI recipe generation, Smart Budget Planner, Weekly Meal Planner, Cook With Me, Nutrition Tracker and Progress Dashboard) are **Implemented**; Phase 6 A (Student Survival Mode), Phase 6 B (guided Cook With Me flow) and Phase 6 C (recipe editor with user-picked ingredient substitution) are **Implemented**.  
 Last reviewed: 2026-12-02  
 Source of truth: BiteWise Master Prompt.  
-Implementation evidence: React + Vite + TypeScript application with 465 passing Vitest tests, Firebase Authentication, guest/Firestore persistence, Cloudflare Pages Functions for recipe and meal-plan generation, a 130-recipe labelled fallback library, a nutrition tracker with confirmed food logs, and a deployed production build at `https://bitewise-7v0.pages.dev`.
+Implementation evidence: React + Vite + TypeScript application with 469 passing Vitest tests, Firebase Authentication, guest/Firestore persistence, Cloudflare Pages Functions for recipe and meal-plan generation, a 132-recipe labelled fallback library with explicit equipment tags on every recipe, a nutrition tracker with confirmed food logs, and a deployed production build at `https://bitewise-7v0.pages.dev`.
 
 | Document control | Value |
 |---|---|
@@ -1257,7 +1257,7 @@ Phase 6 delivers three connected pieces:
 
 ### 25.1 A — Student Survival Mode
 
-Status: **Implemented** (2026-12-02). Delivered as scoped below, with one deviation resolved on 2026-12-03: the student profile is stored at `users/{uid}/profile/student` inside the Phase 1 profile subcollection permitted by the already-published Firestore rules (the original `users/{uid}/studentProfile` path was never permitted by the published rules and failed with permission-denied in production; the redundant rule block was removed from `firestore.rules`). The library grew to 121 recipes (11 equipment-specific additions, 21 one-pot tags) and the `MealPlanGenerateRequest` gained the `equipment` field with prompt and honest-warning handling. The 2026-12-03 UX expansion added the cuisine preference, free-text custom allergies and free-text custom equipment to the student profile, a deterministic "Regenerate suggestions" rotation, and grew the library to 130 recipes (9 African-cuisine additions).
+Status: **Implemented** (2026-12-02). Delivered as scoped below, with one deviation resolved on 2026-12-03: the student profile is stored at `users/{uid}/profile/student` inside the Phase 1 profile subcollection permitted by the already-published Firestore rules (the original `users/{uid}/studentProfile` path was never permitted by the published rules and failed with permission-denied in production; the redundant rule block was removed from `firestore.rules`). The library grew to 121 recipes (11 equipment-specific additions, 21 one-pot tags) and the `MealPlanGenerateRequest` gained the `equipment` field with prompt and honest-warning handling. The 2026-12-03 UX expansion added the cuisine preference, free-text custom allergies and free-text custom equipment to the student profile, a deterministic "Regenerate suggestions" rotation, and grew the library to 130 recipes (9 African-cuisine additions). A second 2026-12-03 hardening pass made equipment tags complete: every library recipe is now explicitly tagged (`[]` = genuinely no-cook), the `oven` joined the equipment registry with two oven-only student recipes (library now 132), and AI recipes carry the model's self-declared equipment — validated against the registry, stove default when unstated — so stove-less students see real options from every source.
 
 #### Feature objective
 
@@ -1272,8 +1272,8 @@ As a first-year student with a rice cooker and RM 50 for the week, I want BiteWi
 | Input | Values | Notes |
 |---|---|---|
 | Budget preset | `tight` (RM 30/week) · `standard` (RM 50/week) · `comfortable` (RM 75/week) · custom amount | Presets are suggestions, editable; the value seeds the Budget Planner |
-| Equipment | rice cooker, microwave, stove, electric kettle, air fryer, pressure cooker | Multi-select; the app must never recommend a cooking method that needs unselected equipment |
-| Other equipment (free text) | any clean text entry (2026-12) | Informational: shared with the AI prompt for student weeks; the deterministic ranking cannot verify untagged appliances and never claims to |
+| Equipment | rice cooker, microwave, stove, electric kettle, air fryer, pressure cooker, oven / toaster oven | Multi-select (oven added 2026-12); the app must never recommend a cooking method that needs unselected equipment |
+| Other equipment (free text) | any clean text entry (2026-12) | Informational: shared with the AI prompt for student weeks; the deterministic ranking cannot verify free-text appliances and never claims to |
 | Preferred cuisine | the shared cuisine registry incl. `any` (2026-12) | Hard-filters suggestions by label match and seeds the student week's cuisine field |
 | Cooking experience | `beginner` · `some experience` · `confident` | Influences instruction simplicity and step count preference |
 | Maximum cooking time | 10 / 20 / 30 / 45 / 60+ minutes | Total of prep + cook time |
@@ -1301,10 +1301,10 @@ As a first-year student with a rice cooker and RM 50 for the week, I want BiteWi
 
 A recipe is only suggestible if every piece of equipment it requires is in the student's selection. Requirements come from trusted data, not AI guesses:
 
-- Recipes gain an optional `equipment?: EquipmentId[]` field (validated enum: the six items above).
-- The 130-recipe fallback library is hand-tagged (same curation process as cuisine/diet labels, enforced by Vitest).
-- The Gemini and Groq recipe schemas gain the optional `equipment` field; the deterministic safety review validates it.
-- Recipes with no equipment tag default to requiring a **stove** (the baseline assumption) and the UI says so — no invented data.
+- Recipes carry an `equipment?: EquipmentId[]` field (validated enum: the seven items above; `[]` means genuinely no-cook).
+- The 132-recipe fallback library is hand-tagged on every recipe (same curation process as cuisine/diet labels, enforced by Vitest; 2026-12 completeness rule).
+- The Gemini and Groq recipe schemas gain the optional `equipment` field; the deterministic validation accepts only registry ids.
+- AI recipes use the model's own equipment declaration, validated against the registry; recipes with no (or junk) declaration default to requiring a **stove** (the baseline assumption) and the UI says so — no invented data.
 
 #### Integration requirements
 
@@ -1433,4 +1433,16 @@ Status: **Implemented** (2026-12-03). Five user-facing changes shipped as one pa
 3. **Student Survival Mode profile expansion:** preferred cuisine (hard-filters suggestions by label match — "West African" matches `african`; untagged recipes excluded when a specific cuisine is chosen), custom equipment (max 8, prompt-only, never claimed to filter), custom allergies (as above) — all persisted for guests and registered users and carried by guest-to-account migration.
 4. **Suggestions regenerate:** a "Regenerate suggestions" button deterministically rotates the combined ranked list (no randomness) to surface the next batch.
 5. **African cuisine** added to the cuisine registry across the recipe generator, student mode and fallback library (9 hand-authored recipes, catalogue-only ingredients, halal rules respected; library now 130 recipes).
+
+### 25.7 F — 2026-12-03 equipment completeness and UI cleanups
+
+Status: **Implemented** (2026-12-03). Five user-reported issues shipped as one pass:
+
+1. **Complete equipment tags.** Every one of the 132 library recipes now declares its equipment explicitly (previously only 11 dedicated recipes were tagged and missing meant stove). Honest per-step reading drove the tags: 115 stove recipes, 2 genuinely no-cook recipes (`[]` — Banana Overnight Oats, Thai Cucumber Salad), 2 stove+oven recipes (eggplant parmesan stacks, loaded sweet potato — their steps really say "bake"), and the 13 dedicated appliance recipes. `oven` joined the equipment registry (labelled "Oven / toaster oven") with two new oven-only student recipes (roasted chickpea & sweet-potato tray; baked chicken & potato tray), so every non-stove appliance has at least two single-appliance recipes.
+2. **AI recipes declare their equipment.** The Gemini and Groq prompts (recipe and meal-plan) instruct the model to return an `equipment` array restricted to registry ids; the response schemas validate it (junk values collapse to undefined) and the orchestrators default to `["stove"]` when unstated. Saved recipes persist the tags (guest storage and Firestore, sanitised on read), so Student Survival Mode filters saved AI recipes by the user's real equipment too.
+3. **Suggestion cards keep their layout:** long descriptions wrap inside their own column and the price-per-serving / time badges stay right-aligned, instead of being pushed to a left-aligned row below the text.
+4. **No source labels in the UI.** The recipe result, saved-recipes list, meal-planner "last generated" badge and student suggestions no longer show Gemini/Groq/BiteWise-library badges, and the nutrition page no longer shows Manual/Recipe badges on food-log entries. The `source` field stays in the API responses and persistence (labelled responses remain a project requirement) — only the visible provider labels are gone.
+5. **Editor substitution panel inline.** The "What role does X play" flow now renders directly below the ingredient row being replaced instead of at the bottom of the page.
+
+Test coverage: 469 tests / 41 suites (library-wide equipment completeness, oven registry id, AI equipment declaration/default/junk-collapse, inline editor placement, no-source-label regression; typecheck, lint and build pass).
 

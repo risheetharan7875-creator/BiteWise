@@ -44,6 +44,8 @@ export interface RecipeDocument extends BaseDocument {
   warnings?: string[]
   costPerServing?: number
   generatedAt?: string
+  /** Kitchen equipment tags (2026-12; registry ids, sanitised on read). */
+  equipment?: string[]
   /** Phase 6 C ingredient substitutions (user-picked replacements). */
   substitutions?: Array<{
     from: string

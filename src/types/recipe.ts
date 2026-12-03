@@ -4,7 +4,7 @@
  * by guest localStorage and Firestore.
  */
 
-import type { GeneratedRecipe, RecipeSource } from '@shared/types'
+import type { EquipmentId, GeneratedRecipe, RecipeSource } from '@shared/types'
 import type { SubstitutionRecord } from '@shared/recipe-substitution'
 
 export interface RecipeRecord {
@@ -31,6 +31,12 @@ export interface RecipeRecord {
   createdAt: string
   updatedAt: string
   ownerId?: string
+  /**
+   * Appliances the recipe needs (2026-12): trusted tags for library recipes,
+   * self-declared registry-validated tags for AI recipes. Missing means the
+   * stove default applies — see requiredEquipment in student-mode.
+   */
+  equipment?: EquipmentId[]
   /** Phase 6 C ingredient substitutions (user-picked replacements). */
   substitutions?: SubstitutionRecord[]
 }
@@ -69,5 +75,6 @@ export function generatedRecipeToRecord(
     generatedAt,
     createdAt: now,
     updatedAt: now,
+    equipment: recipe.equipment,
   }
 }

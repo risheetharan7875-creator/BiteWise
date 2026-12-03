@@ -368,6 +368,7 @@ Path: `users/{uid}/recipes/{recipeId}`
 | `warnings` | string[] | No | Phase 3 addition — packaging/estimate warnings |
 | `costPerServing` | number | No | Phase 3 addition (API `estimatedCost.perServing`) |
 | `generatedAt` | string | No | Phase 3 addition — ISO timestamp from the API |
+| `equipment` | string[] | No | 2026-12 addition — registry equipment ids the recipe needs (`[]` = genuinely no-cook). Trusted hand-authored tags for library recipes; self-declared registry-validated tags for AI recipes. Recipes saved earlier have no field and reads default to the stove baseline (`requiredEquipment` in `shared/student-mode.ts`); non-registry values are dropped on read |
 | `substitutions` | map[] | No | Phase 6 C addition — user-picked ingredient replacements `{ from, to, role, quantity, unit, at }`; `role` is one of the nine catalogue categories. Recipes saved before Phase 6 C have no field and reads default to an empty list |
 | `createdAt` | string | Yes | ISO-8601 timestamp |
 | `updatedAt` | string | Yes | ISO-8601 timestamp |
@@ -402,6 +403,7 @@ Example document — implemented shape:
   "warnings": ["This recipe was generated from the offline BiteWise library."],
   "costPerServing": 0.9,
   "generatedAt": "2026-12-02T00:00:00.000Z",
+  "equipment": ["stove"],
   "substitutions": [
     {
       "from": "quail eggs",
@@ -1191,6 +1193,6 @@ Guest storage: the optional `studentProfile` field of `bitewise_guest_v1` (schem
 Notes:
 
 - The profile is a LENS over existing data, never a second budget document: the weekly amount seeds the existing meal-plan generation request, and the budget overview reads the existing plan/expense documents.
-- `equipment` restricts suggestions deterministically. Untagged recipes default to requiring a stove; the fallback library carries trusted equipment tags on 11 dedicated appliance recipes.
+- `equipment` restricts suggestions deterministically. Every library recipe carries an explicit trusted equipment tag (2026-12; 13 dedicated appliance recipes — two per non-stove appliance including the oven — plus tags across the whole 132-recipe library, `[]` meaning no-cook); saved AI recipes carry self-declared registry-validated tags and a missing tag resolves to the stove baseline.
 - Reads sanitise every field (`isEquipmentId`, allergen allowlist, numeric guards) so a corrupted or older payload can never produce invalid filters.
 

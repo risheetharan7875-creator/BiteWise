@@ -301,7 +301,7 @@ The agent must never:
 - Do not use buttons that do nothing.
 - Do not display fake charts or invented data.
 - Clearly label estimated prices and nutrition values.
-- Clearly distinguish `Gemini generated`, `Fallback recipe`, `Manual entry` and `Reference estimate`.
+- Clearly distinguish `Reference estimate` from reference data — but never surface the recipe provider (Gemini/Groq/library) or the Manual/Recipe log distinction in the UI (removed 2026-12-03; the `source` field stays in the API and persistence).
 - Keep forms understandable for beginners.
 - Use accessible contrast and keyboard-accessible controls.
 - Use plain-language warnings for budget and allergy issues.

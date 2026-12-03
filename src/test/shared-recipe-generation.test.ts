@@ -119,6 +119,37 @@ describe('generateRecipe — Gemini success path', () => {
     expect(body.recipe.ingredients.find((i) => i.name === 'White rice')?.quantity).toBe(75)
   })
 
+  it('carries the model-declared equipment tags on the generated recipe', async () => {
+    stubFetch(() =>
+      Promise.resolve(geminiHttpOk({ ...geminiRecipePayload, equipment: ['microwave'] })),
+    )
+
+    const outcome = await generateRecipe(baseRequest, env)
+    const body = outcome.body as { recipe: { equipment?: string[] } }
+
+    expect(body.recipe.equipment).toEqual(['microwave'])
+  })
+
+  it('defaults to the stove baseline when the model states no equipment', async () => {
+    stubFetch(() => Promise.resolve(geminiHttpOk(geminiRecipePayload)))
+
+    const outcome = await generateRecipe(baseRequest, env)
+    const body = outcome.body as { recipe: { equipment?: string[] } }
+
+    expect(body.recipe.equipment).toEqual(['stove'])
+  })
+
+  it('defaults to the stove baseline when the model invents unregistered appliances', async () => {
+    stubFetch(() =>
+      Promise.resolve(geminiHttpOk({ ...geminiRecipePayload, equipment: ['blender', 'stove'] })),
+    )
+
+    const outcome = await generateRecipe(baseRequest, env)
+    const body = outcome.body as { recipe: { equipment?: string[] } }
+
+    expect(body.recipe.equipment).toEqual(['stove'])
+  })
+
   it('does not send the API key in the request body', async () => {
     const fetchMock = vi.fn(() => Promise.resolve(geminiHttpOk(geminiRecipePayload)))
     stubFetch(fetchMock as unknown as typeof fetch)

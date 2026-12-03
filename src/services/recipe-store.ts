@@ -14,6 +14,8 @@ import {
   isSubstitutionRole,
   type SubstitutionRecord,
 } from '@shared/recipe-substitution'
+import { isEquipmentId } from '@shared/student-mode'
+import type { EquipmentId } from '@shared/types'
 
 import {
   deleteUserRecipe,
@@ -184,8 +186,18 @@ function recordToGuest(recipe: RecipeRecord): GuestRecipe {
     warnings: recipe.warnings,
     costPerServing: recipe.costPerServing,
     generatedAt: recipe.generatedAt,
+    equipment: recipe.equipment,
     substitutions: recipe.substitutions ?? [],
   }
+}
+
+/** Storage guard: only registry equipment ids survive a round-trip. */
+function sanitiseEquipment(value: unknown): EquipmentId[] | undefined {
+  if (!Array.isArray(value)) {
+    return undefined
+  }
+  const valid = value.filter(isEquipmentId)
+  return valid.length > 0 ? valid : undefined
 }
 
 function guestRecipeToRecord(recipe: GuestRecipe): RecipeRecord {
@@ -212,6 +224,7 @@ function guestRecipeToRecord(recipe: GuestRecipe): RecipeRecord {
     warnings: recipe.warnings ?? [],
     costPerServing: recipe.costPerServing ?? 0,
     generatedAt: recipe.generatedAt ?? recipe.createdAt,
+    equipment: sanitiseEquipment(recipe.equipment),
     substitutions: toSubstitutionRecords(recipe.substitutions),
   }
 }
@@ -241,6 +254,7 @@ function recordToDocument(recipe: RecipeRecord, uid: string): RecipeDocument {
     warnings: recipe.warnings,
     costPerServing: recipe.costPerServing,
     generatedAt: recipe.generatedAt,
+    equipment: recipe.equipment,
     substitutions: recipe.substitutions ?? [],
   }
 }
@@ -270,6 +284,7 @@ function recipeDocumentToRecord(recipe: RecipeDocument): RecipeRecord {
     warnings: recipe.warnings ?? [],
     costPerServing: recipe.costPerServing ?? 0,
     generatedAt: recipe.generatedAt ?? recipe.createdAt,
+    equipment: sanitiseEquipment(recipe.equipment),
     substitutions: toSubstitutionRecords(recipe.substitutions),
   }
 }

@@ -224,7 +224,7 @@ export default function RecipesPage() {
     <section className="space-y-6">
       <PageHeader
         title="AI recipe generator"
-        description="Turn what you already have into an affordable meal. Recipes come from Gemini or the labelled BiteWise library — nutrition and costs are always calculated from trusted reference data, never invented."
+        description="Turn what you already have into an affordable meal. Nutrition and costs are always calculated from trusted reference data, never invented."
         badgeLabel="Live"
       />
 
@@ -245,7 +245,7 @@ export default function RecipesPage() {
           <CardContent className="flex items-center gap-3 py-8">
             <LoaderCircle className="animate-spin text-primary-600" aria-hidden="true" />
             <p className="text-body-sm text-muted-foreground">
-              Asking Gemini for a recipe that fits your ingredients, time and preferences…
+              Putting together a recipe that fits your ingredients, time and preferences…
             </p>
           </CardContent>
         </Card>
@@ -254,7 +254,6 @@ export default function RecipesPage() {
       {activeRecipe ? (
         <RecipeResult
           recipe={activeRecipe.recipe}
-          source={activeRecipe.source}
           onSave={handleSave}
           onRegenerate={handleRegenerate}
           onAddToPlanner={handleAddToPlanner}

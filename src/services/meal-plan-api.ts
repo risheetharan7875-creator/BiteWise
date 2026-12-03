@@ -9,6 +9,7 @@
 import { z } from 'zod'
 import type { User } from 'firebase/auth'
 
+import { EQUIPMENT_IDS } from '@shared/registries'
 import type {
   AllergenId,
   CuisineId,
@@ -87,6 +88,8 @@ const recipeSchema = z.object({
   estimatedCost: costSchema,
   allergens: z.array(z.string()),
   warnings: z.array(z.string()),
+  /** Registry equipment ids (2026-12); sanitised again on persistence. */
+  equipment: z.array(z.enum(EQUIPMENT_IDS)).optional(),
 })
 
 const slotSchema = z.enum(['breakfast', 'lunch', 'dinner', 'snack'])

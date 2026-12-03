@@ -31,6 +31,7 @@ import { computeNutrition } from './nutrition'
 import { CUISINE_LABELS, CUSTOM_ALLERGY_WARNING } from './registries'
 import type {
   ApiErrorBody,
+  EquipmentId,
   GeneratedRecipe,
   RecipeGenerateRequest,
   RecipeGenerateSuccess,
@@ -235,6 +236,9 @@ function buildRecipeFromAi(
     cookTimeMinutes: recipe.cookingTime,
     servings: request.servings,
     availableIngredients: request.availableIngredients,
+    // The model declares its own appliances; an unstated list resolves to
+    // the honest stove baseline (never invented, never empty-inferred).
+    equipment: recipe.equipment ?? ['stove'],
   })
 }
 
@@ -255,6 +259,7 @@ function buildRecipeFromFallback(
     cookTimeMinutes: recipe.cookTimeMinutes,
     servings: request.servings,
     availableIngredients: request.availableIngredients,
+    equipment: recipe.equipment,
   })
 }
 
@@ -274,6 +279,8 @@ export function assembleRecipe(input: {
   cookTimeMinutes: number
   servings: number
   availableIngredients: string[]
+  /** Appliances needed; unstated resolves to the stove baseline. */
+  equipment?: EquipmentId[]
 }): GeneratedRecipe {
   const nutrition = computeNutrition(input.ingredients, input.servings)
   const cost = computeCost(input.ingredients, input.availableIngredients, input.servings)
@@ -297,6 +304,7 @@ export function assembleRecipe(input: {
     preparationTime: input.prepTimeMinutes,
     cookingTime: input.cookTimeMinutes,
     servings: input.servings,
+    equipment: input.equipment ?? ['stove'],
     nutritionPerServing: nutrition.nutritionPerServing,
     estimatedCost: {
       total: cost.total,

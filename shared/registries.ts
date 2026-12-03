@@ -27,6 +27,7 @@ export const EQUIPMENT_OPTIONS: RegistryOption<EquipmentId>[] = [
   { id: 'electric-kettle', label: 'Electric kettle' },
   { id: 'air-fryer', label: 'Air fryer' },
   { id: 'pressure-cooker', label: 'Pressure cooker' },
+  { id: 'oven', label: 'Oven / toaster oven' },
 ]
 
 export const EQUIPMENT_IDS = [
@@ -36,6 +37,7 @@ export const EQUIPMENT_IDS = [
   'electric-kettle',
   'air-fryer',
   'pressure-cooker',
+  'oven',
 ] as const
 
 /** Major allergens relevant to Malaysian home cooking. */

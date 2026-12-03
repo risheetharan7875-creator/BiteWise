@@ -73,6 +73,7 @@ export type EquipmentId =
   | 'electric-kettle'
   | 'air-fryer'
   | 'pressure-cooker'
+  | 'oven'
 
 /** Student budget presets (weekly MYR). `custom` uses a user-entered amount. */
 export type StudentBudgetPresetId = 'tight' | 'standard' | 'comfortable' | 'custom'
@@ -161,6 +162,14 @@ export interface GeneratedRecipe {
   preparationTime: number
   cookingTime: number
   servings: number
+  /**
+   * Appliances the recipe needs (2026-12). Library recipes carry trusted
+   * hand-authored tags; AI recipes carry the model's own declaration,
+   * validated against the registry and defaulted to a stove when the model
+   * does not state one. Persisted so Student Survival Mode filters saved
+   * AI recipes by the user's real equipment.
+   */
+  equipment?: EquipmentId[]
   nutritionPerServing: NutritionPerServing
   estimatedCost: EstimatedCost
   allergens: string[]
@@ -218,8 +227,10 @@ export interface MealPlanGenerateRequest {
   /**
    * Kitchen equipment the user owns (Student Survival Mode). The
    * deterministic library fallback only proposes recipes cookable with this
-   * equipment; AI-generated recipes receive the constraint in the prompt and
-   * an honest warning because they cannot be equipment-verified.
+   * equipment (2026-12: every library recipe is explicitly tagged); AI
+   * recipes carry the constraint in the prompt, self-declared equipment tags
+   * validated against the registry, and an honest warning because the
+   * declaration is not a verification.
    */
   equipment?: EquipmentId[]
   /**

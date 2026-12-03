@@ -225,7 +225,7 @@ export async function generateMealPlanWithGroq(
           { role: 'system', content: MEAL_PLAN_SYSTEM_PROMPT },
           {
             role: 'user',
-            content: `${buildMealPlanPrompt(request)} Keep the recipe pool to at most 6 distinct recipes; every recipe MUST include ALL fields (recipeName, description, cuisine, dietTags, ingredients, instructions, preparationTime, cookingTime, servings). Reply with only the JSON object.`,
+            content: `${buildMealPlanPrompt(request)} Keep the recipe pool to at most 6 distinct recipes; every recipe MUST include ALL fields (recipeName, description, cuisine, dietTags, ingredients, instructions, preparationTime, cookingTime, servings, equipment). Reply with only the JSON object.`,
           },
         ],
         temperature: 0.6,

@@ -65,7 +65,7 @@ function ingredientsCarryingAllergen(
 }
 
 describe('fallback recipe library consistency', () => {
-  it('is a 130-recipe library (12 originals + 107 cuisine additions + 11 student equipment recipes)', () => {
+  it('is a 132-recipe library (12 originals + 107 cuisine additions + 13 student equipment recipes)', () => {
     expect(FALLBACK_RECIPES.length).toBeGreaterThanOrEqual(120)
     expect(FALLBACK_RECIPES.length).toBeLessThanOrEqual(140)
   })
@@ -218,11 +218,17 @@ describe('fallback recipe library coverage', () => {
 })
 
 describe('fallback library — equipment and one-pot tags (Phase 6)', () => {
+  it('declares equipment explicitly on every recipe (2026-12 completeness)', () => {
+    // The library is hand-authored, so tags are honest curation: no recipe
+    // may rely on the "missing means stove" default any more.
+    for (const recipe of FALLBACK_RECIPES) {
+      expect(recipe.equipment, recipe.id).toBeDefined()
+      expect(Array.isArray(recipe.equipment), recipe.id).toBe(true)
+    }
+  })
+
   it('uses only valid equipment ids in equipment tags', () => {
     for (const recipe of FALLBACK_RECIPES) {
-      if (recipe.equipment === undefined) {
-        continue
-      }
       expect(Array.isArray(recipe.equipment), recipe.id).toBe(true)
       for (const item of recipe.equipment) {
         expect(EQUIPMENT_IDS, `${recipe.id}: ${item}`).toContain(item)
@@ -286,7 +292,23 @@ describe('selectFallbackRecipe — equipment constraint', () => {
       ['rice-cooker'],
     )
     expect(recipe).not.toBeNull()
-    expect(recipe?.equipment).toEqual(['rice-cooker'])
+    // Seed 0 can land on a genuinely no-cook library recipe (tagged []);
+    // it and the rice-cooker recipes are both honestly cookable with only
+    // a rice cooker.
+    const required = recipe?.equipment ?? ['stove']
+    for (const item of required) {
+      expect(['rice-cooker'], `${recipe?.id}: ${item}`).toContain(item)
+    }
+
+    // Across the deterministic rotation, rice-cooker recipes must surface.
+    let sawRiceCooker = false
+    for (let seed = 0; seed < 40 && !sawRiceCooker; seed += 1) {
+      const selection = selectFallbackRecipe([], [], 'any', 240, seed, undefined, [
+        'rice-cooker',
+      ])
+      sawRiceCooker = selection.recipe?.equipment?.includes('rice-cooker') ?? false
+    }
+    expect(sawRiceCooker).toBe(true)
   })
 
   it('excludes untagged (stove-default) recipes when the user has no stove', () => {

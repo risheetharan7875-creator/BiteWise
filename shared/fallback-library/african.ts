@@ -47,6 +47,7 @@ export const AFRICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 35,
     baseServings: 3,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-chicken-groundnut-stew',
@@ -78,6 +79,7 @@ export const AFRICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 15,
     cookTimeMinutes: 30,
     baseServings: 3,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-misir-wot',
@@ -108,6 +110,7 @@ export const AFRICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 35,
     baseServings: 3,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-north-african-chickpea-stew',
@@ -139,6 +142,7 @@ export const AFRICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 8,
     cookTimeMinutes: 22,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-sukuma-wiki',
@@ -168,6 +172,7 @@ export const AFRICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 8,
     cookTimeMinutes: 15,
     baseServings: 3,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-kenyan-chapati',
@@ -193,6 +198,7 @@ export const AFRICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 45,
     cookTimeMinutes: 12,
     baseServings: 3,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-beef-suya',
@@ -223,6 +229,7 @@ export const AFRICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 20,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-peri-peri-chicken',
@@ -252,6 +259,7 @@ export const AFRICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 25,
     cookTimeMinutes: 15,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-banana-fritters',
@@ -279,5 +287,6 @@ export const AFRICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 15,
     baseServings: 2,
+    equipment: ['stove'],
   },
 ]

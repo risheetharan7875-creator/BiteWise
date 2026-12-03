@@ -66,7 +66,6 @@ interface SuggestionView {
   servings: number
   reasons: string[]
   recipeId: string | null
-  fromLibrary: boolean
   score: number
 }
 
@@ -204,7 +203,6 @@ export default function StudentModePage() {
       servings: suggestion.recipe.servings,
       reasons: suggestion.reasons,
       recipeId: suggestion.recipe.id,
-      fromLibrary: false,
       score: suggestion.score,
     }))
 
@@ -232,7 +230,6 @@ export default function StudentModePage() {
       servings: suggestion.recipe.baseServings,
       reasons: suggestion.reasons,
       recipeId: null,
-      fromLibrary: true,
       score: suggestion.score,
     }))
 
@@ -505,8 +502,8 @@ export default function StudentModePage() {
                   key={suggestion.key}
                   className="rounded-md border border-border-soft bg-canvas p-4"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
                       <h3 className="text-label font-semibold text-ink">
                         {suggestion.title}
                       </h3>
@@ -514,7 +511,7 @@ export default function StudentModePage() {
                         {suggestion.description}
                       </p>
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
                       <Badge variant="secondary">
                         {suggestion.costPerServing !== null
                           ? `${formatMyr(suggestion.costPerServing)} / serving`
@@ -524,9 +521,6 @@ export default function StudentModePage() {
                         {suggestion.totalMinutes} min ·{' '}
                         {suggestion.servings} servings
                       </Badge>
-                      {suggestion.fromLibrary ? (
-                        <Badge variant="info">BiteWise library</Badge>
-                      ) : null}
                     </div>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -555,8 +549,9 @@ export default function StudentModePage() {
             </ul>
           )}
           <p className="mt-4 text-caption text-muted-foreground">
-            Recipes without an equipment tag are assumed to need a stove —
-            BiteWise never invents appliance data.
+            Library recipes carry trusted equipment tags; a saved AI recipe
+            without a tag is assumed to need a stove — BiteWise never invents
+            appliance data.
           </p>
         </CardContent>
       </Card>

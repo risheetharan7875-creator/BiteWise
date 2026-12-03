@@ -43,6 +43,7 @@ export const MEXICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 12,
     cookTimeMinutes: 12,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-bean-rice-bowl',
@@ -72,6 +73,7 @@ export const MEXICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 15,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-beef-taco-skillet',
@@ -104,6 +106,7 @@ export const MEXICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 20,
     cookTimeMinutes: 20,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-cheese-bean-quesadilla',
@@ -133,6 +136,7 @@ export const MEXICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 15,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-mexican-rice',
@@ -163,6 +167,7 @@ export const MEXICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 20,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-loaded-nacho-plate',
@@ -193,6 +198,7 @@ export const MEXICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 20,
     cookTimeMinutes: 15,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-breakfast-egg-burrito',
@@ -222,5 +228,6 @@ export const MEXICAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 15,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
 ]

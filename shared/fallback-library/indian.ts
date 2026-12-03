@@ -46,6 +46,7 @@ export const INDIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 25,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-chana-masala',
@@ -77,6 +78,7 @@ export const INDIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 20,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-palak-tofu',
@@ -108,6 +110,7 @@ export const INDIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 15,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-dal-spinach',
@@ -138,6 +141,7 @@ export const INDIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 5,
     cookTimeMinutes: 20,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-aloo-baingan',
@@ -169,6 +173,7 @@ export const INDIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 20,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-egg-curry',
@@ -200,6 +205,7 @@ export const INDIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 20,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-chicken-biryani-simple',
@@ -232,6 +238,7 @@ export const INDIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 20,
     cookTimeMinutes: 30,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-beef-keema-peas',
@@ -262,6 +269,7 @@ export const INDIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 20,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-aloo-tikki',
@@ -291,6 +299,7 @@ export const INDIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 20,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-veg-korma',
@@ -322,5 +331,6 @@ export const INDIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 15,
     cookTimeMinutes: 20,
     baseServings: 2,
+    equipment: ['stove'],
   },
 ]

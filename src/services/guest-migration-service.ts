@@ -177,6 +177,7 @@ export function planGuestMigration(
       warnings: recipe.warnings ?? [],
       costPerServing: recipe.costPerServing ?? 0,
       generatedAt: recipe.generatedAt ?? recipe.createdAt,
+      equipment: recipe.equipment,
       substitutions: recipe.substitutions ?? [],
       createdAt: recipe.createdAt,
       updatedAt: recipe.updatedAt,

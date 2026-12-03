@@ -347,6 +347,8 @@ export function equipmentLabel(id: EquipmentId): string {
       return 'Air fryer'
     case 'pressure-cooker':
       return 'Pressure cooker'
+    case 'oven':
+      return 'Oven'
   }
 }
 

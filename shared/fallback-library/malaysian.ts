@@ -45,6 +45,7 @@ export const MALAYSIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 8,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-chicken-beehoon-soup',
@@ -75,6 +76,7 @@ export const MALAYSIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 15,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-beehoon-goreng',
@@ -104,6 +106,7 @@ export const MALAYSIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 8,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-nasi-lemak-simple',
@@ -133,6 +136,7 @@ export const MALAYSIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 25,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-sambal-udang',
@@ -161,6 +165,7 @@ export const MALAYSIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-ayam-masak-kicap',
@@ -189,6 +194,7 @@ export const MALAYSIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 25,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-maggi-goreng-mamak',
@@ -219,6 +225,7 @@ export const MALAYSIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 5,
     cookTimeMinutes: 8,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-roti-telur-bowl',
@@ -247,5 +254,6 @@ export const MALAYSIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 15,
     baseServings: 2,
+    equipment: ['stove'],
   },
 ]

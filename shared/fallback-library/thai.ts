@@ -44,6 +44,7 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-thai-fried-rice',
@@ -76,6 +77,7 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 8,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-tom-yum-prawn',
@@ -106,6 +108,7 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-thai-tofu-coconut-curry',
@@ -137,6 +140,7 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 15,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-pad-thai-style-noodles',
@@ -168,6 +172,7 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 15,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-thai-cucumber-salad',
@@ -196,6 +201,7 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 0,
     baseServings: 2,
+    equipment: [],
   },
   {
     id: 'fallback-tom-kha-chicken',
@@ -227,6 +233,7 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 15,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-mackerel-red-curry',
@@ -258,6 +265,7 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 12,
     cookTimeMinutes: 12,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-massaman-tofu',
@@ -289,5 +297,6 @@ export const THAI_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 12,
     cookTimeMinutes: 25,
     baseServings: 2,
+    equipment: ['stove'],
   },
 ]

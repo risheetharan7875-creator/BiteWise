@@ -323,7 +323,7 @@ Implemented as the root-level `shared/` directory instead of `functions/lib`, so
 - `unit-conversion.ts` — quantity → grams conversion with `estimated` flags.
 - `allergen-check.ts` — deterministic allergen detection and conflict checking.
 - `nutrition.ts` / `cost.ts` — app-owned nutrition and cost computation.
-- `fallback-recipes.ts` — the 130-recipe fallback library and deterministic selection (including the custom-allergy name hard filter). Twelve originals live in this file; 118 hand-authored additions live in `shared/fallback-library/` (107 grouped across 13 cuisine files, 11 equipment-specific student recipes, merged into `FALLBACK_RECIPES`).
+- `fallback-recipes.ts` — the 132-recipe fallback library and deterministic selection (including the custom-allergy name hard filter). Twelve originals live in this file; 120 hand-authored additions live in `shared/fallback-library/` (107 grouped across 13 cuisine files, 13 equipment-specific student recipes, merged into `FALLBACK_RECIPES`). Every recipe declares its equipment tags explicitly (2026-12: `[]` means genuinely no-cook); the `oven` id joined the registry with two oven-only student recipes. AI-generated recipes carry the model's own equipment declaration, validated against the registry with the stove as the honest default (see `gemini.ts`).
 - `request-schema.ts` — server-side Zod request validation for recipes and meal plans.
 - `budget.ts` — budget period normalisation, status, summary and cost-per-serving.
 - `grocery.ts` — Malaysian grocery catalogue, gram-based consolidation, price overrides and cheaper alternatives.

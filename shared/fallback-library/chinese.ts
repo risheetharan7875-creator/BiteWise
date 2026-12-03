@@ -45,6 +45,7 @@ export const CHINESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 15,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-chicken-broccoli-stirfry',
@@ -73,6 +74,7 @@ export const CHINESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-beef-ginger-broccoli',
@@ -101,6 +103,7 @@ export const CHINESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-mapo-tofu-beef',
@@ -131,6 +134,7 @@ export const CHINESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 12,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-garlic-bok-choy',
@@ -158,6 +162,7 @@ export const CHINESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 5,
     cookTimeMinutes: 5,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-sweet-sour-mackerel',
@@ -189,6 +194,7 @@ export const CHINESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 15,
     cookTimeMinutes: 15,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-tomato-egg-drop-soup',
@@ -218,6 +224,7 @@ export const CHINESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 5,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-steamed-egg-custard',
@@ -243,6 +250,7 @@ export const CHINESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 5,
     cookTimeMinutes: 12,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-cashew-chicken',
@@ -273,5 +281,6 @@ export const CHINESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
 ]

@@ -1,17 +1,15 @@
 import {
   AlertTriangle,
-  BookOpen,
   CalendarDays,
   ChefHat,
   Clock,
   Flame,
   Info,
-  Sparkles,
   Users,
   Wallet,
 } from 'lucide-react'
 
-import type { GeneratedRecipe, RecipeSource } from '@shared/types'
+import type { GeneratedRecipe } from '@shared/types'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -20,7 +18,6 @@ import { Separator } from '@/components/ui/separator'
 
 interface RecipeResultProps {
   recipe: GeneratedRecipe
-  source: RecipeSource
   onSave: () => void
   onRegenerate: () => void
   onAddToPlanner: () => void
@@ -34,11 +31,12 @@ interface RecipeResultProps {
 /**
  * Display a generated recipe with every output field:
  * identity, ingredients with prices, instructions, nutrition, cost,
- * allergens, warnings and the generation source.
+ * allergens and warnings. The generation source is deliberately NOT shown
+ * (2026-12) — the API response keeps the `source` field for honesty in the
+ * data layer, but the UI never labels recipes by provider.
  */
 export function RecipeResult({
   recipe,
-  source,
   onSave,
   onRegenerate,
   onAddToPlanner,
@@ -60,17 +58,6 @@ export function RecipeResult({
               {recipe.description}
             </p>
           </div>
-          {source === 'gemini' || source === 'groq' ? (
-            <Badge variant="info" className="gap-1">
-              <Sparkles className="size-3" aria-hidden="true" />
-              Generated with {source === 'groq' ? 'Groq' : 'Gemini'}
-            </Badge>
-          ) : (
-            <Badge variant="secondary" className="gap-1">
-              <BookOpen className="size-3" aria-hidden="true" />
-              BiteWise recipe library
-            </Badge>
-          )}
         </div>
 
         <div className="flex flex-wrap gap-2">

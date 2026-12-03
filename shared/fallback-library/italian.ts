@@ -40,6 +40,7 @@ export const ITALIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 5,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-simple-tomato-pasta',
@@ -68,6 +69,7 @@ export const ITALIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 5,
     cookTimeMinutes: 15,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-chicken-tomato-pasta',
@@ -97,6 +99,7 @@ export const ITALIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 15,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-pizza-toast',
@@ -123,6 +126,7 @@ export const ITALIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 3,
     cookTimeMinutes: 7,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-minestrone-soup',
@@ -154,6 +158,7 @@ export const ITALIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 25,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-pea-risotto',
@@ -183,6 +188,7 @@ export const ITALIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 20,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-eggplant-parmesan-stacks',
@@ -211,6 +217,7 @@ export const ITALIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 20,
     cookTimeMinutes: 25,
     baseServings: 2,
+    equipment: ['stove', 'oven'],
   },
   {
     id: 'fallback-meatballs-tomato-pasta',
@@ -241,5 +248,6 @@ export const ITALIAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 20,
     cookTimeMinutes: 25,
     baseServings: 2,
+    equipment: ['stove'],
   },
 ]

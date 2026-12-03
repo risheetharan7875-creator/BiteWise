@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { render, screen } from '@testing-library/react'
 
 import { RecipeResult } from '@/features/recipes/recipe-result'
-import type { GeneratedRecipe, RecipeSource } from '@shared/types'
+import type { GeneratedRecipe } from '@shared/types'
 
 function fixtureRecipe(overrides: Partial<GeneratedRecipe> = {}): GeneratedRecipe {
   return {
@@ -59,11 +59,10 @@ function fixtureRecipe(overrides: Partial<GeneratedRecipe> = {}): GeneratedRecip
 
 const noop = vi.fn()
 
-function renderResult(source: RecipeSource, overrides: Partial<GeneratedRecipe> = {}) {
+function renderResult(overrides: Partial<GeneratedRecipe> = {}) {
   render(
     <RecipeResult
       recipe={fixtureRecipe(overrides)}
-      source={source}
       onSave={noop}
       onRegenerate={noop}
       onAddToPlanner={noop}
@@ -74,19 +73,17 @@ function renderResult(source: RecipeSource, overrides: Partial<GeneratedRecipe> 
 }
 
 describe('RecipeResult', () => {
-  it('labels Gemini results as AI-generated', () => {
-    renderResult('gemini')
-    expect(screen.getByText('Generated with Gemini')).toBeInTheDocument()
-  })
-
-  it('labels fallback results as the BiteWise library — never as AI', () => {
-    renderResult('fallback')
-    expect(screen.getByText('BiteWise recipe library')).toBeInTheDocument()
-    expect(screen.queryByText('Generated with Gemini')).not.toBeInTheDocument()
+  it('never labels the recipe by generation source (Gemini/Groq/library)', () => {
+    renderResult()
+    // The API response keeps the `source` field for honesty in the data
+    // layer, but the UI never shows provider labels (2026-12).
+    expect(screen.queryByText(/Generated with Gemini/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Groq/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/BiteWise recipe library/i)).not.toBeInTheDocument()
   })
 
   it('shows every required output field', () => {
-    renderResult('gemini')
+    renderResult()
 
     expect(screen.getByRole('heading', { name: 'Garlic Egg Fried Rice' })).toBeInTheDocument()
     expect(screen.getByText(/A quick fried rice with fluffy egg./)).toBeInTheDocument()
@@ -107,7 +104,7 @@ describe('RecipeResult', () => {
   })
 
   it('shows ingredient quantities, availability and prices', () => {
-    renderResult('gemini')
+    renderResult()
 
     // The ingredient row text spans multiple nodes, so assert on the row.
     const availableRow = screen.getByText('Have it').closest('li')
@@ -116,7 +113,7 @@ describe('RecipeResult', () => {
   })
 
   it('shows allergens and the cross-contamination warning', () => {
-    renderResult('gemini')
+    renderResult()
 
     // 'Egg' appears as an ingredient and in the allergen badge section.
     const allergenSection = screen.getByRole('heading', { name: /allergens/i })
@@ -128,7 +125,7 @@ describe('RecipeResult', () => {
   })
 
   it('shows a clear message when no allergens are detected', () => {
-    renderResult('gemini', { allergens: [] })
+    renderResult({ allergens: [] })
     expect(screen.getByText(/No known allergens detected/i)).toBeInTheDocument()
   })
 
@@ -137,7 +134,6 @@ describe('RecipeResult', () => {
     render(
       <RecipeResult
         recipe={fixtureRecipe()}
-        source="fallback"
         onSave={onSave}
         onRegenerate={noop}
         onAddToPlanner={noop}
@@ -160,7 +156,6 @@ describe('RecipeResult', () => {
     render(
       <RecipeResult
         recipe={fixtureRecipe()}
-        source="gemini"
         onSave={noop}
         onRegenerate={noop}
         onAddToPlanner={noop}

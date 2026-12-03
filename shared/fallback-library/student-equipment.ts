@@ -6,9 +6,11 @@
  *
  * These recipes exist so students WITHOUT a stove still get real, cookable
  * suggestions: each one cooks entirely with the equipment it is tagged with
- * (rice cooker, microwave, electric kettle, air fryer or pressure cooker).
- * Recipes with no equipment tag default to requiring a stove; `[]` would
- * mean a no-cook recipe.
+ * (rice cooker, microwave, electric kettle, air fryer, pressure cooker or
+ * oven / toaster oven). Every library recipe declares its equipment tags
+ * explicitly (2026-12): `[]` means a genuinely no-cook recipe, and saved
+ * AI recipes default to the stove baseline when the model does not state
+ * one.
  */
 
 import type { FallbackRecipe } from '../fallback-recipes'
@@ -322,6 +324,65 @@ export const STUDENT_EQUIPMENT_RECIPES: FallbackRecipe[] = [
     cookTimeMinutes: 10,
     baseServings: 4,
     equipment: ['pressure-cooker'],
+    onePot: true,
+  },
+  {
+    id: 'fallback-oven-roasted-chickpea-tray',
+    title: 'Oven-Roasted Chickpea and Sweet Potato Tray',
+    description:
+      'Crisp chickpeas and caramelised sweet potato roasted together on one tray with curry spice — a hearty vegan bake from a toaster oven, no stove needed.',
+    cuisine: 'middle_eastern',
+    dietTags: ['balanced', 'budget', 'vegetarian', 'vegan'],
+    ingredients: [
+      { name: 'chickpeas', quantity: 400, unit: 'g' },
+      { name: 'sweet potato', quantity: 2, unit: 'piece' },
+      { name: 'onion', quantity: 1, unit: 'piece' },
+      { name: 'garlic', quantity: 3, unit: 'clove' },
+      { name: 'cooking oil', quantity: 2, unit: 'tbsp' },
+      { name: 'curry powder', quantity: 2, unit: 'tsp' },
+      { name: 'salt', quantity: 1, unit: 'tsp' },
+    ],
+    steps: [
+      'Heat the oven to 200°C and drain the chickpeas, patting them dry so they roast instead of steam.',
+      'Peel the sweet potato and cut it into bite-size chunks; cut the onion into thick wedges.',
+      'Toss the chickpeas, sweet potato and onion on a small tray with the oil, curry powder and salt until evenly coated.',
+      'Roast for 30–35 minutes, turning everything once halfway, until the sweet potato is tender and the chickpeas are crisped at the edges.',
+      'Squeeze over a little lime, scrape the toasted garlic from the tray over the top, and serve warm.',
+    ],
+    prepTimeMinutes: 10,
+    cookTimeMinutes: 35,
+    baseServings: 3,
+    equipment: ['oven'],
+    onePot: true,
+  },
+  {
+    id: 'fallback-oven-chicken-potato-tray',
+    title: 'Oven-Baked Chicken and Potato Tray',
+    description:
+      'Juicy chicken thigh pieces and potato wedges roasted in one tray with garlic and curry spice — a full halal dinner from a toaster oven alone.',
+    cuisine: 'western',
+    dietTags: ['balanced', 'budget', 'halal', 'high_protein'],
+    ingredients: [
+      { name: 'chicken thigh', quantity: 450, unit: 'g' },
+      { name: 'potato', quantity: 400, unit: 'g' },
+      { name: 'onion', quantity: 1, unit: 'piece' },
+      { name: 'garlic', quantity: 4, unit: 'clove' },
+      { name: 'cooking oil', quantity: 2, unit: 'tbsp' },
+      { name: 'curry powder', quantity: 2, unit: 'tsp' },
+      { name: 'salt', quantity: 1, unit: 'tsp' },
+      { name: 'white pepper', quantity: 0.5, unit: 'tsp' },
+    ],
+    steps: [
+      'Heat the oven to 200°C and cut the chicken thighs into large chunks.',
+      'Cut the potatoes into wedges and the onion into thick wedges so they finish at the same time.',
+      'Toss everything on a small tray with the oil, crushed garlic, curry powder, salt and white pepper until evenly coated.',
+      'Roast for 35–40 minutes, turning once halfway, until the chicken is cooked through and the potatoes are golden at the edges.',
+      'Rest for 5 minutes out of the oven, then serve straight from the tray.',
+    ],
+    prepTimeMinutes: 12,
+    cookTimeMinutes: 40,
+    baseServings: 3,
+    equipment: ['oven'],
     onePot: true,
   },
 ]

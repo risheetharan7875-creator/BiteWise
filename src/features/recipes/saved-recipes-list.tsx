@@ -1,4 +1,4 @@
-import { BookOpen, ChefHat, ChevronDown, ChevronUp, Pencil, Sparkles, Trash2 } from 'lucide-react'
+import { ChefHat, ChevronDown, ChevronUp, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
@@ -53,20 +53,7 @@ export function SavedRecipesList({
             <CardContent className="space-y-3 py-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-h4 font-semibold text-ink">{recipe.title}</h3>
-                    {recipe.source === 'gemini' || recipe.source === 'groq' ? (
-                      <Badge variant="info" className="gap-1">
-                        <Sparkles className="size-3" aria-hidden="true" />
-                        {recipe.source === 'groq' ? 'Groq' : 'Gemini'}
-                      </Badge>
-                    ) : (
-                      <Badge variant="secondary" className="gap-1">
-                        <BookOpen className="size-3" aria-hidden="true" />
-                        Library
-                      </Badge>
-                    )}
-                  </div>
+                  <h3 className="text-h4 font-semibold text-ink">{recipe.title}</h3>
                   <p className="mt-1 text-body-sm text-muted-foreground">
                     {recipe.cuisine ?? '—'} · {recipe.prepTimeMinutes + recipe.cookTimeMinutes} min ·{' '}
                     {recipe.servings} servings · RM {recipe.costPerServing.toFixed(2)}/serving ·{' '}

@@ -41,6 +41,7 @@ export const WESTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-scrambled-eggs-toast',
@@ -68,6 +69,7 @@ export const WESTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 3,
     cookTimeMinutes: 7,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-garlic-chicken-mash',
@@ -97,6 +99,7 @@ export const WESTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 25,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-tuna-melt-sandwich',
@@ -124,6 +127,7 @@ export const WESTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 8,
     cookTimeMinutes: 8,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-red-lentil-vegetable-soup',
@@ -156,6 +160,7 @@ export const WESTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 30,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-loaded-sweet-potato',
@@ -184,6 +189,7 @@ export const WESTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 40,
     baseServings: 2,
+    equipment: ['stove', 'oven'],
   },
   {
     id: 'fallback-mac-and-cheese',
@@ -212,6 +218,7 @@ export const WESTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 5,
     cookTimeMinutes: 15,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-hearty-beef-stew',
@@ -245,6 +252,7 @@ export const WESTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 15,
     cookTimeMinutes: 90,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-grilled-cheese-tomato-soup',
@@ -274,5 +282,6 @@ export const WESTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 25,
     baseServings: 2,
+    equipment: ['stove'],
   },
 ]

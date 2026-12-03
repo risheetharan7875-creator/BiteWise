@@ -42,6 +42,7 @@ export const MALAY_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 25,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-daging-rendang',
@@ -71,6 +72,7 @@ export const MALAY_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 60,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-nasi-ayam-goreng',
@@ -98,6 +100,7 @@ export const MALAY_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 15,
     cookTimeMinutes: 20,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-sayur-lemak-lodeh',
@@ -130,6 +133,7 @@ export const MALAY_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 15,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-ikan-asam-pedas',
@@ -160,6 +164,7 @@ export const MALAY_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 12,
     cookTimeMinutes: 18,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-telur-dadar',
@@ -187,6 +192,7 @@ export const MALAY_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 5,
     cookTimeMinutes: 5,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-telur-masak-merah',
@@ -217,5 +223,6 @@ export const MALAY_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 15,
     baseServings: 2,
+    equipment: ['stove'],
   },
 ]

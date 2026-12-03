@@ -114,7 +114,8 @@ describe('equipment rules', () => {
 
   it('validates persisted equipment ids', () => {
     expect(isEquipmentId('rice-cooker')).toBe(true)
-    expect(isEquipmentId('oven')).toBe(false)
+    expect(isEquipmentId('oven')).toBe(true)
+    expect(isEquipmentId('blender')).toBe(false)
     expect(isEquipmentId(42)).toBe(false)
     expect(isEquipmentId(null)).toBe(false)
   })
@@ -127,6 +128,7 @@ describe('equipment rules', () => {
       'electric-kettle',
       'air-fryer',
       'pressure-cooker',
+      'oven',
     ]
     for (const id of ids) {
       expect(equipmentLabel(id).length).toBeGreaterThan(3)

@@ -9,6 +9,7 @@
 import { z } from 'zod'
 import type { User } from 'firebase/auth'
 
+import { EQUIPMENT_IDS } from '@shared/registries'
 import type {
   AllergenId,
   CuisineId,
@@ -82,6 +83,8 @@ const responseSchema = z.object({
     estimatedCost: costSchema,
     allergens: z.array(z.string()),
     warnings: z.array(z.string()),
+    /** Registry equipment ids (2026-12); sanitised again on persistence. */
+    equipment: z.array(z.enum(EQUIPMENT_IDS)).optional(),
   }),
   source: z.enum(['gemini', 'groq', 'fallback']),
   generatedAt: z.string().min(1),

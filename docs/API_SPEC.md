@@ -14,7 +14,7 @@ Repository inspection at the time of review found:
 - `functions/api/meal-plans/generate.ts` implements `POST /api/meal-plans/generate` (§20) on top of `shared/meal-plan-generation.ts`, `shared/grocery.ts` and `shared/budget.ts`.
 - No other `functions/` routes exist yet; their sections remain planned contracts.
 
-For the implemented endpoints, request and response behaviour is enforced by code: server-side Zod validation (`shared/request-schema.ts`), the generation orchestrators (`shared/recipe-generation.ts`, `shared/meal-plan-generation.ts`) and HTTP adapters in `functions/`. The shared layer has 465 passing Vitest tests (41 suites) covering validation, allergen safety (including free-text custom-allergy name matching), nutrition/cost computation, budget arithmetic, grocery consolidation, the Groq second rung, fallback triggers, fallback-library consistency (130 hand-authored recipes, cuisine/diet/allergen coverage) and response shape. Live production behaviour was verified on the deployed Cloudflare Pages URL after the Phase 3 deployment (2026-12-02) and again after the Phase 4 deployment (2026-12-02): `GET /api/health` returns `ok`, the Phase 4 build is live on all routes, and `POST /api/meal-plans/generate` returned a validated labelled fallback plan (source `fallback`, seven days, four slots per day, app-computed cost and nutrition, budget over-spend warning) with correct 400/405/415 error shapes. During the Phase 4 check the Gemini API was quota-limited, so both generation endpoints served the designed fallback path. A recheck after the Groq rung deployment (2026-12-02) confirmed the full chain live: nine consecutive `POST /api/meal-plans/generate` requests were served by Gemini (`source: "gemini"`), Groq (`source: "groq"`) and the labelled library fallback (`source: "fallback"`), and `/api/recipes/generate` returned a real Gemini recipe; nutrition, cost, allergens and warnings were app-computed in every response.
+For the implemented endpoints, request and response behaviour is enforced by code: server-side Zod validation (`shared/request-schema.ts`), the generation orchestrators (`shared/recipe-generation.ts`, `shared/meal-plan-generation.ts`) and HTTP adapters in `functions/`. The shared layer has 469 passing Vitest tests (41 suites) covering validation, allergen safety (including free-text custom-allergy name matching), nutrition/cost computation, budget arithmetic, grocery consolidation, the Groq second rung, fallback triggers, fallback-library consistency (132 hand-authored recipes, explicit equipment tags on every recipe, cuisine/diet/allergen coverage), AI equipment-tag defaulting and response shape. Live production behaviour was verified on the deployed Cloudflare Pages URL after the Phase 3 deployment (2026-12-02) and again after the Phase 4 deployment (2026-12-02): `GET /api/health` returns `ok`, the Phase 4 build is live on all routes, and `POST /api/meal-plans/generate` returned a validated labelled fallback plan (source `fallback`, seven days, four slots per day, app-computed cost and nutrition, budget over-spend warning) with correct 400/405/415 error shapes. During the Phase 4 check the Gemini API was quota-limited, so both generation endpoints served the designed fallback path. A recheck after the Groq rung deployment (2026-12-02) confirmed the full chain live: nine consecutive `POST /api/meal-plans/generate` requests were served by Gemini (`source: "gemini"`), Groq (`source: "groq"`) and the labelled library fallback (`source: "fallback"`), and `/api/recipes/generate` returned a real Gemini recipe; nutrition, cost, allergens and warnings were app-computed in every response.
 
 Before any endpoint is marked Implemented, its function file must exist at the documented route path and its request/response behaviour must match this specification. If implementation differs, the code and this document must be updated together.
 
@@ -660,14 +660,15 @@ Server-side validation is Zod (`shared/request-schema.ts`) and is the security b
       "basis": "estimated"
     },
     "allergens": ["egg"],
-    "warnings": ["Check packaging and cross-contamination information."]
+    "warnings": ["Check packaging and cross-contamination information."],
+    "equipment": ["stove"]
   },
   "source": "gemini",
   "generatedAt": "<iso-8601-timestamp>"
 }
 ```
 
-If fallback is used, the same structure applies with `"source": "fallback"` and a `recipeId` of the form `fallback-<library-id>-s<seed>`. `nutritionPerServing.basis` is `partial-reference-data` when any ingredient is missing from the reference catalogue. The client re-validates this entire shape with Zod before displaying anything.
+If fallback is used, the same structure applies with `"source": "fallback"` and a `recipeId` of the form `fallback-<library-id>-s<seed>`. `nutritionPerServing.basis` is `partial-reference-data` when any ingredient is missing from the reference catalogue. `equipment` (2026-12) lists the registry appliance ids the recipe needs — trusted hand-authored tags for library recipes; for AI recipes the model's own declaration, validated against the registry, with `["stove"]` as the honest default when the model states nothing valid (`[]` means genuinely no-cook). The client re-validates this entire shape with Zod before displaying anything.
 
 ### Example error response JSON — implemented
 

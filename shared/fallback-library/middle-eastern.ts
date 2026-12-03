@@ -45,6 +45,7 @@ export const MIDDLE_EASTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 8,
     cookTimeMinutes: 18,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-chicken-shawarma-rice',
@@ -75,6 +76,7 @@ export const MIDDLE_EASTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 20,
     cookTimeMinutes: 15,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-hummus-bread-plate',
@@ -102,6 +104,7 @@ export const MIDDLE_EASTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 5,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-lentil-rice-mujadara',
@@ -130,6 +133,7 @@ export const MIDDLE_EASTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 35,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-pan-fried-falafel',
@@ -160,6 +164,7 @@ export const MIDDLE_EASTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 20,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-beef-kofta-tomato',
@@ -190,6 +195,7 @@ export const MIDDLE_EASTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 15,
     cookTimeMinutes: 25,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-baba-ghanoush',
@@ -218,5 +224,6 @@ export const MIDDLE_EASTERN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 20,
     baseServings: 2,
+    equipment: ['stove'],
   },
 ]

@@ -44,6 +44,7 @@ export const JAPANESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 15,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-veggie-yakisoba',
@@ -74,6 +75,7 @@ export const JAPANESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-japanese-chicken-curry',
@@ -107,6 +109,7 @@ export const JAPANESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 12,
     cookTimeMinutes: 25,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-teriyaki-chicken',
@@ -134,6 +137,7 @@ export const JAPANESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 8,
     cookTimeMinutes: 15,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-tamagoyaki',
@@ -160,6 +164,7 @@ export const JAPANESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 8,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-tuna-rice-bowl',
@@ -187,6 +192,7 @@ export const JAPANESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 5,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-soy-glazed-eggplant',
@@ -214,6 +220,7 @@ export const JAPANESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 15,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-udon-style-noodle-soup',
@@ -244,6 +251,7 @@ export const JAPANESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 5,
     cookTimeMinutes: 15,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-chicken-katsu-bowl',
@@ -272,5 +280,6 @@ export const JAPANESE_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 15,
     cookTimeMinutes: 12,
     baseServings: 2,
+    equipment: ['stove'],
   },
 ]

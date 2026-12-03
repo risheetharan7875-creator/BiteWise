@@ -47,6 +47,7 @@ export const KOREAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 12,
     cookTimeMinutes: 8,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-bulgogi-beef',
@@ -77,6 +78,7 @@ export const KOREAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 20,
     cookTimeMinutes: 8,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-dak-galbi-chicken',
@@ -108,6 +110,7 @@ export const KOREAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 12,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-tofu-chili-stew',
@@ -139,6 +142,7 @@ export const KOREAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 8,
     cookTimeMinutes: 12,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-japchae-noodles',
@@ -169,6 +173,7 @@ export const KOREAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 15,
     cookTimeMinutes: 12,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-scallion-pancake',
@@ -199,6 +204,7 @@ export const KOREAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 10,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-chicken-rice-porridge',
@@ -228,6 +234,7 @@ export const KOREAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 5,
     cookTimeMinutes: 30,
     baseServings: 2,
+    equipment: ['stove'],
   },
   {
     id: 'fallback-bibimbap-style-bowl',
@@ -259,5 +266,6 @@ export const KOREAN_FALLBACK_RECIPES: FallbackRecipe[] = [
     prepTimeMinutes: 15,
     cookTimeMinutes: 10,
     baseServings: 2,
+    equipment: ['stove'],
   },
 ]

@@ -243,6 +243,8 @@ function buildPlanFromGemini(
       cookTimeMinutes: recipe.cookingTime,
       servings: request.servings,
       availableIngredients: [],
+      // The model declares its own appliances; unstated resolves to stove.
+      equipment: recipe.equipment ?? ['stove'],
     })
   })
 
@@ -385,6 +387,7 @@ function buildPlanFromLibrary(
           cookTimeMinutes: fallbackRecipe.cookTimeMinutes,
           servings: request.servings,
           availableIngredients: [],
+          equipment: fallbackRecipe.equipment,
         })
         uniqueRecipes.set(fallbackRecipe.id, recipe)
       }
