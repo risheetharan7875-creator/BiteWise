@@ -14,7 +14,6 @@ export default function RecipeEditorPage() {
       <PageHeader
         title="Edit recipe"
         description="Replace an ingredient BiteWise cannot price or nutrition-track with a catalogue ingredient of your choosing. You pick the role and the replacement. Every recomputed value comes from the trusted catalogue, never AI."
-        badgeLabel="Live"
       />
       {recipeId ? (
         <RecipeEditor recipeId={recipeId} />

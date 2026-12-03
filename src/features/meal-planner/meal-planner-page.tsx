@@ -289,7 +289,6 @@ export default function MealPlannerPage() {
         <PageHeader
           title="Weekly meal planner"
           description="Plan seven days of breakfast, lunch, dinner and snack slots."
-          badgeLabel="Live"
         />
         <Card>
           <CardContent className="flex items-center gap-3 py-10 text-body-sm text-muted-foreground">
@@ -306,7 +305,6 @@ export default function MealPlannerPage() {
       <PageHeader
         title="Weekly meal planner"
         description="Plan seven days of breakfast, lunch, dinner and snacks. Costs are BiteWise estimates, not live supermarket prices. Planning a meal never logs it as eaten. Confirm with “I ate this”."
-        badgeLabel="Live"
       />
 
       {error ? (

@@ -379,7 +379,6 @@ export default function NutritionPage() {
         <PageHeader
           title="Nutrition tracker"
           description="Log what you actually ate and track calories and macros against estimated targets."
-          badgeLabel="Live"
         />
         <Card>
           <CardContent className="flex items-center gap-3 py-10 text-body-sm text-muted-foreground">
@@ -399,7 +398,6 @@ export default function NutritionPage() {
       <PageHeader
         title="Nutrition tracker"
         description="Log what you actually ate and track calories and macros. Values are estimates from BiteWise reference data. Planned meals are only logged when you confirm them."
-        badgeLabel="Live"
       />
 
       {error ? (

@@ -344,7 +344,6 @@ export default function BudgetPage() {
         <PageHeader
           title="Smart budget planner"
           description="Compare grocery estimates with actual purchases."
-          badgeLabel="Live"
         />
         <Card>
           <CardContent className="flex items-center gap-3 py-10 text-body-sm text-muted-foreground">
@@ -361,7 +360,6 @@ export default function BudgetPage() {
       <PageHeader
         title="Smart budget planner"
         description="Set a budget, build a grocery list from your meal plan, and track actual purchases separately from estimates."
-        badgeLabel="Live"
       />
 
       {error ? (

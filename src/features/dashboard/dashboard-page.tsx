@@ -190,7 +190,6 @@ export default function DashboardPage() {
         <PageHeader
           title="Progress dashboard"
           description="A single view of budget, spending, meals and nutrition records."
-          badgeLabel="Live"
         />
         <Card>
           <CardContent className="flex items-center gap-3 py-10 text-body-sm text-muted-foreground">
@@ -207,7 +206,6 @@ export default function DashboardPage() {
       <PageHeader
         title="Progress dashboard"
         description="Everything below is derived from your own records. No sample data."
-        badgeLabel="Live"
       />
 
       {error ? (

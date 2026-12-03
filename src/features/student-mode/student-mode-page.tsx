@@ -321,7 +321,6 @@ export default function StudentModePage() {
         <PageHeader
           title="Student survival mode"
           description="Affordable, beginner-friendly meals that fit your equipment, budget and time."
-          badgeLabel="Live"
         />
         <Card>
           <CardContent className="flex items-center gap-3 py-10 text-body-sm text-muted-foreground">
@@ -338,7 +337,6 @@ export default function StudentModePage() {
       <PageHeader
         title="Student survival mode"
         description="Affordable, beginner-friendly meals that fit your equipment, budget and time. Costs are BiteWise catalogue estimates in MYR. Never live supermarket prices."
-        badgeLabel="Live"
       />
 
       {error ? (

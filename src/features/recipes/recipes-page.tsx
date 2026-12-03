@@ -225,7 +225,6 @@ export default function RecipesPage() {
       <PageHeader
         title="AI recipe generator"
         description="Turn what you already have into an affordable meal. Nutrition and costs are always calculated from trusted reference data, never invented."
-        badgeLabel="Live"
       />
 
       <RecipeGeneratorForm onSubmit={handleGenerate} isGenerating={isGenerating} />
