@@ -295,7 +295,6 @@ export function StudentProfileForm({
 
           <OptionChipGroup
             label="Allergies"
-            description="Hard filter: recipes containing these are never suggested."
             options={ALLERGENS}
             selected={allergies}
             onChange={(selected) => setValue('allergies', selected)}
