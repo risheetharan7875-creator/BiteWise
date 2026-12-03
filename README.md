@@ -583,6 +583,25 @@ No new tests (556 tests / 52 suites; typecheck, lint and build pass): the saved-
 
 Production verification: done (2026-12-03) after the deployment of commit `38ed1f8` (bundle `index-Bl7OoH_e.js`, matching the local build hash). Signed in on the live site, a text scan of `/student-mode`, `/meal-planner` and `/recipes` confirmed every removed sentence is gone from the rendered pages ("Recipes needing anything else are never suggested", "Add appliances that are not in the list above", "Add allergies that are not in the list above", "Hard filter: recipes containing these are never planned", "Vegetarian and vegan are hard filters", "N saved recipes, alphabetical by name" and the Firestore/guest storage sentence under Saved recipes) while the forms and their labels are untouched ("Equipment you own", "Other equipment you own", "Other allergies" on all three pages; Allergies and Dietary preferences on the planner). The kept search behaviour still works: typing "tofu" narrows the saved list and announces "6 of 38 saved recipes match". Zero console errors on every page visited; no data was written.
 
+### Student-mode allergies note removal and full-site sweep (2026-12-03)
+
+The one helper sentence the earlier pass had left ("Hard filter: recipes containing these are never suggested." under Allergies on `/student-mode`) was removed at the user's request (commit `627d235`, bundle `index-CF27I69a.js`, matching the local build hash; 556 tests / 52 suites, typecheck, lint and build pass). Verified gone on the live page; the Allergies chip group still toggles (`aria-pressed` false → true → restored).
+
+A full live-site sweep followed on the same deployment, signed in as the Firebase test account, with zero console errors on every page:
+
+- `/dashboard`: tiles render; "Refresh" refetches (360 kcal stable before and after).
+- `/recipes`: generator form renders; saved list shows all 38 recipes alphabetically; "Search saved recipes by name or ingredient" narrows to "6 of 38 saved recipes match" for "tofu", shows the honest no-match state for garbage input and restores on clear; per-recipe "View" expands the card inline (12 ingredient rows, button flips to "Hide"); "Cook" deep-links into a guided session; "Edit" opens the recipe editor page (`/recipes/:id/edit`, ingredient rows intact).
+- `/cook`: index renders all 38 cards with allergen counts; "Start cooking" loads the persisted session (ingredient checklist, timer, progress bar).
+- Guided session: "Next"/"Previous" move steps and the progress bar tracks (`aria-valuenow` 1 → 2, "Step 2 of 5").
+- `/budget`: grocery table (16 items), search narrows to "2 of 16 items match" for "rice" while "Total estimate: RM 38.00" stays computed from the unfiltered list; budget settings form renders with "Save budget".
+- `/meal-planner`: the week of Mon, 30 Nov – Sun, 6 Dec renders with all four slots per day, weekly totals (RM 37.98, 13,126 kcal) and per-meal controls (Cook, I ate this, Replace, Remove, Add meal); "Next week" / "Previous week" navigate correctly and return.
+- `/nutrition`: profile and target forms render; the manual log form (Food 75 options, Unit, Quantity, Date) added "White rice (1 cup)" to the log, which was then removed — account restored.
+- Assistant: verified in full earlier the same day (see the Phase 7 note above).
+- Public pages: `/` (hero), `/login`, `/signup` render; the assistant button is correctly absent on all three.
+- Mobile drawer: "Open navigation" expands (`aria-expanded` false → true) with all seven nav links and Escape closes it.
+
+Not exercised in this sweep (to avoid writing data or ending the signed-in session): the three AI generation endpoints (`/api/recipes/generate`, `/api/meal-plans/generate`, student week) — all previously production-verified — and the sign-out / sign-in round trip (Firebase auth production-verified 2026-12-02).
+
 ---
 
 ## Remaining configuration requirements
