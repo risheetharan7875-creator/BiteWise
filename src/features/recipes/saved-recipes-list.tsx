@@ -85,11 +85,11 @@ export function SavedRecipesList({
           className="pl-9"
         />
       </div>
-      <p className="text-caption text-muted-foreground" aria-live="polite">
-        {search.trim()
-          ? `${visibleRecipes.length} of ${recipes.length} saved recipes match`
-          : `${recipes.length} saved recipes, alphabetical by name`}
-      </p>
+      {search.trim() ? (
+        <p className="text-caption text-muted-foreground" aria-live="polite">
+          {visibleRecipes.length} of {recipes.length} saved recipes match
+        </p>
+      ) : null}
 
       {visibleRecipes.length === 0 ? (
         <Card>

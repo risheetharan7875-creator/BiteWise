@@ -570,6 +570,17 @@ The user-requested "Ask AI"-style assistant (inspired by the Cloudflare dashboar
 
 Production verification: **pending** — the Phase 7 build must be pushed to `main` and verified on the Cloudflare Pages deployment (guest and signed-in on desktop and mobile widths, a knowledge question, a log-a-food confirmation, and the honest FAQ fallback path) before any "Verified" claim is recorded here.
 
+### Form helper-copy removal (2026-12-03)
+
+Nine explanatory paragraphs under the form fields were removed at the user's request; the labels, options and validation are unchanged:
+
+- `/student-mode`: the "Equipment you own" fieldset note ("Recipes needing anything else are never suggested…") and the "Other equipment you own" / "Other allergies" chip-input descriptions.
+- `/meal-planner`: the Allergies "Hard filter…" note, the Dietary preferences "Vegetarian and vegan are hard filters." note and the "Other allergies" chip-input description.
+- `/recipes`: the "Other allergies" chip-input description.
+- `/recipes`: the "Saved recipes" card's storage sentence ("Saved to your BiteWise account (Firestore)…", with its guest-mode variant) and the idle search status line ("N saved recipes, alphabetical by name"); the match-count line ("N of M saved recipes match") still appears while searching, and the alphabetical sort itself is unchanged.
+
+No new tests (556 tests / 52 suites; typecheck, lint and build pass): the saved-recipes search suite's assertion was updated to expect the idle status sentence to be absent while the match-count behaviour stays covered.
+
 ---
 
 ## Remaining configuration requirements

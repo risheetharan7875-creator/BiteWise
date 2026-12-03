@@ -180,7 +180,6 @@ export function RecipeGeneratorForm({ onSubmit, isGenerating }: RecipeGeneratorF
           <ChipInput
             id="custom-allergies"
             label="Other allergies"
-            description="Add allergies that are not in the list above (e.g. banana, avocado, corn). They are sent to the AI as strict requirements and recipes containing them are filtered out by name."
             values={customAllergies}
             onChange={(values) =>
               setValue('customAllergies', values, { shouldValidate: true })

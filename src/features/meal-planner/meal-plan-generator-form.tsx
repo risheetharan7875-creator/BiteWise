@@ -217,14 +217,12 @@ export function MealPlanGeneratorForm({
           <div className="grid gap-6 md:grid-cols-2">
             <OptionChipGroup
               label="Allergies"
-              description="Hard filter: recipes containing these are never planned."
               options={ALLERGENS}
               selected={allergies}
               onChange={(selected) => setValue('allergies', selected)}
             />
             <OptionChipGroup
               label="Dietary preferences"
-              description="Vegetarian and vegan are hard filters."
               options={DIETARY_PREFERENCES}
               selected={dietaryPreferences}
               onChange={(selected) => setValue('dietaryPreferences', selected)}
@@ -234,7 +232,6 @@ export function MealPlanGeneratorForm({
           <ChipInput
             id="plan-custom-allergies"
             label="Other allergies"
-            description="Add allergies that are not in the list above (e.g. banana, avocado, corn). They are sent to the AI as strict requirements and recipes containing them are filtered out by name."
             values={customAllergies}
             onChange={(values) =>
               setValue('customAllergies', values, { shouldValidate: true })

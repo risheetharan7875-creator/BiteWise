@@ -59,7 +59,9 @@ describe('SavedRecipesList search and alphabetical order (2026-12-03)', () => {
       .getAllByRole('heading', { level: 3 })
       .map((heading) => heading.textContent)
     expect(titles).toEqual(['Ayam Masak Merah', 'Banana Pancakes', 'Zesty Zucchini Noodles'])
-    expect(screen.getByText(/3 saved recipes, alphabetical by name/)).toBeVisible()
+    // The idle status sentence is gone; the match count only shows while searching.
+    expect(screen.queryByText(/saved recipes, alphabetical by name/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/saved recipes match/)).not.toBeInTheDocument()
   })
 
   it('filters by title, case-insensitive, and reports the match count', async () => {

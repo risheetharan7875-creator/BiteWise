@@ -273,11 +273,6 @@ export default function RecipesPage() {
             {savedRecipes.length} saved
           </Badge>
         </div>
-        <p className="text-body-sm text-muted-foreground">
-          {user
-            ? 'Saved to your BiteWise account (Firestore). Available on every device you sign in on.'
-            : 'Saved in this browser while you are in guest mode. Create an account to keep them forever.'}
-        </p>
         {savedLoading ? (
           <Card>
             <CardContent className="flex items-center gap-3 py-8">

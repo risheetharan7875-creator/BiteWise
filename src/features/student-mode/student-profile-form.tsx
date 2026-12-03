@@ -274,7 +274,6 @@ export function StudentProfileForm({
 
           <OptionChipGroup
             label="Equipment you own"
-            description="Recipes needing anything else are never suggested. Recipes without an equipment tag are assumed to need a stove."
             options={EQUIPMENT_OPTIONS}
             selected={equipment}
             onChange={(selected) => setValue('equipment', selected)}
@@ -285,7 +284,6 @@ export function StudentProfileForm({
           <ChipInput
             id="student-custom-equipment"
             label="Other equipment you own"
-            description="Add appliances that are not in the list above (e.g. toaster oven, blender). They are shared with the AI when your student week is generated; library suggestions still filter on the tagged equipment only."
             values={customEquipment}
             onChange={(values) =>
               setValue('customEquipment', values, { shouldValidate: true })
@@ -306,7 +304,6 @@ export function StudentProfileForm({
           <ChipInput
             id="student-custom-allergies"
             label="Other allergies"
-            description="Add allergies that are not in the list above (e.g. banana, avocado, corn). Recipes containing them are filtered out by ingredient name."
             values={customAllergies}
             onChange={(values) =>
               setValue('customAllergies', values, { shouldValidate: true })
