@@ -631,6 +631,8 @@ Sixteen of the eighteen dish photographs in `public/images/food/` were replaced 
 
 Local verification: 556 tests / 52 suites, typecheck, lint and build all pass. Browser verification on the dev server (seeded guest session with all 16 dish recipes, a current-week meal plan, food logs, a budget and a default student profile) confirmed every rendered photograph loads (naturalWidth 1200/960) and maps to the correct dish on all seven pages: the recipes grid (16 cards), the dashboard hero and all six upcoming-meal thumbnails, the meal-planner day cards, the Cook With Me index and a guided session hero, the budget summary photo strip, the nutrition log-a-recipe reference photo and the student-mode suggestion cards. The public homepage and auth pages were untouched.
 
+Production verification: done (2026-12-04) after the deployment of commit `8083370` (bundle `index-DaP2hxOd.js`). All 18 photographs under `/images/food/` were byte-compared against the committed files (all 18 MATCH, e.g. `sambal-sardin.jpg` 188195 bytes); the deployed bundle contains the meehoon matcher and the `onError` image fallback; `/api/health` returns `ok`.
+
 ---
 
 ## Remaining configuration requirements
