@@ -3,7 +3,7 @@
 Status: **Written**. Phases 1–5 capabilities (frontend foundation, authentication/guest mode, AI recipe generation, Smart Budget Planner, Weekly Meal Planner, Cook With Me, Nutrition Tracker and Progress Dashboard) are **Implemented**; Phase 6 A (Student Survival Mode), Phase 6 B (guided Cook With Me flow) and Phase 6 C (recipe editor with user-picked ingredient substitution) are **Implemented**.  
 Last reviewed: 2026-12-02  
 Source of truth: BiteWise Master Prompt.  
-Implementation evidence: React + Vite + TypeScript application with 469 passing Vitest tests, Firebase Authentication, guest/Firestore persistence, Cloudflare Pages Functions for recipe and meal-plan generation, a 132-recipe labelled fallback library with explicit equipment tags on every recipe, a nutrition tracker with confirmed food logs, and a deployed production build at `https://bitewise-7v0.pages.dev`.
+Implementation evidence: React + Vite + TypeScript application with 474 passing Vitest tests, Firebase Authentication, guest/Firestore persistence, Cloudflare Pages Functions for recipe and meal-plan generation, a 132-recipe labelled fallback library with explicit equipment tags on every recipe, a nutrition tracker with confirmed food logs, and a deployed production build at `https://bitewise-7v0.pages.dev`.
 
 | Document control | Value |
 |---|---|
@@ -1444,5 +1444,5 @@ Status: **Implemented** (2026-12-03). Five user-reported issues shipped as one p
 4. **No source labels in the UI.** The recipe result, saved-recipes list, meal-planner "last generated" badge and student suggestions no longer show Gemini/Groq/BiteWise-library badges, and the nutrition page no longer shows Manual/Recipe badges on food-log entries. The `source` field stays in the API responses and persistence (labelled responses remain a project requirement) — only the visible provider labels are gone.
 5. **Editor substitution panel inline.** The "What role does X play" flow now renders directly below the ingredient row being replaced instead of at the bottom of the page.
 
-Test coverage: 469 tests / 41 suites (library-wide equipment completeness, oven registry id, AI equipment declaration/default/junk-collapse, inline editor placement, no-source-label regression; typecheck, lint and build pass).
+Test coverage: 474 tests / 42 suites (library-wide equipment completeness, oven registry id, AI equipment declaration/default/junk-collapse, inline editor placement, no-source-label regression; typecheck, lint and build pass).
 
