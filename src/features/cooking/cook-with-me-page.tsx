@@ -89,16 +89,16 @@ function CookIndex() {
             <Card key={recipe.id}>
               <CardContent className="flex items-center justify-between gap-3 py-4">
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
-                    <h3 className="min-w-0 break-words text-h4 font-semibold text-ink">
-                      {recipe.title}
-                    </h3>
-                    {recipe.allergens.length > 0 ? (
-                      <Badge variant="warning" className="shrink-0">
+                  <h3 className="min-w-0 break-words text-h4 font-semibold text-ink">
+                    {recipe.title}
+                  </h3>
+                  {recipe.allergens.length > 0 ? (
+                    <div className="mt-1">
+                      <Badge variant="warning">
                         {recipe.allergens.length} allergen{recipe.allergens.length > 1 ? 's' : ''}
                       </Badge>
-                    ) : null}
-                  </div>
+                    </div>
+                  ) : null}
                   <p className="mt-1 flex items-center gap-1 text-body-sm text-muted-foreground">
                     <Clock className="size-3.5" aria-hidden="true" />
                     {recipe.prepTimeMinutes + recipe.cookTimeMinutes} min ·{' '}

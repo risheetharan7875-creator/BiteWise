@@ -114,9 +114,9 @@ Deterministic coverage in `src/test/shared-recipe-substitution.test.ts`, `src/te
 | Area | Coverage |
 |---|---|
 | Step numbering | `stripStepNumbering` removes one leading "2." / "2)" / "2:" / "Step 2:" prefix from stored step text (AI recipes sometimes number their own steps) while leaving quantities such as "2 cups of water" untouched; the guided view and the all-steps list render their own counter without doubling it |
-| Guided navigation (2026-12-03 pass) | The primary button is "Next" (plus "Mark step done" on the final step); "Skip ahead" no longer exists; the → arrow key triggers the same completion-and-advance as Next so the progress bar stays in sync; ← still goes back; both keys are ignored while typing in inputs |
+| Guided navigation (2026-12-03 pass) | The primary button is "Next" (plus "Mark step done" on the final step); "Skip ahead" no longer exists; the → arrow key triggers the same completion-and-advance as Next, and ← goes back; the guided progress bar is position-based, advancing with Next/→ and receding with Previous/← while the header badge keeps tracking completed steps; both keys are ignored while typing in inputs |
 | Step timer (2026-12-03 pass) | The timer accepts a custom length in minutes via the "Custom minutes" field and "Set timer" button alongside the presets, disabled while running or empty |
-| Cook index cards (2026-12-03 pass) | The "Start cooking" button stays pinned to the right and never wraps to a new row (no `flex-wrap`, `shrink-0`); a long recipe name wraps inside its own block (`min-w-0`, `break-words`); the allergen-count badge sits in the same row as the recipe name, top-aligned |
+| Cook index cards (2026-12-03 pass) | The "Start cooking" button stays pinned to the right and never wraps to a new row (no `flex-wrap`, `shrink-0`); a long recipe name wraps inside its own block (`min-w-0`, `break-words`); the allergen-count badge renders directly below the recipe name on every card, uniform whatever the name's length |
 | Dashboard refresh | The dashboard "Refresh" button uses the same RefreshCw icon style as the weekly meal planner's refresh button |
 
 ---

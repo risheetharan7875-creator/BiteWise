@@ -473,16 +473,20 @@ export function CookSession({ recipeId }: { recipeId: string }) {
               </div>
             </div>
             {viewMode === 'guided' && totalSteps > 0 ? (
+              /* Position-based progress: the bar follows the focused step,
+                 advancing with Next/→ and receding with Previous/←. The
+                 header badge keeps tracking completed steps. */
               <div
                 role="progressbar"
+                aria-label={`Guided step ${focusedIndex + 1} of ${totalSteps}`}
                 aria-valuemin={0}
                 aria-valuemax={totalSteps}
-                aria-valuenow={doneCount}
+                aria-valuenow={focusedIndex + 1}
                 className="h-2 overflow-hidden rounded-full bg-canvas"
               >
                 <div
                   className="h-full rounded-full bg-success transition-all"
-                  style={{ width: `${(doneCount / totalSteps) * 100}%` }}
+                  style={{ width: `${((focusedIndex + 1) / totalSteps) * 100}%` }}
                 />
               </div>
             ) : null}

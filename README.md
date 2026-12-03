@@ -515,6 +515,15 @@ Six user-reported issues shipped as one pass:
 
 Production verification: done (2026-12-03) after the deployment of commit `74db7ee` (bundle `index-BCED3z3F.js`, matching the local build hash). Signed in with the Firebase test account on the live site: on `/dashboard` the welcome card's Refresh button now carries the `lucide-refresh-cw` icon (read via the DOM), matching the meal planner's refresh button. On `/cook` all 38 recipe cards render with the card row `flex items-center justify-between gap-3` (no `flex-wrap`), every "Start cooking" link carries `shrink-0`, every title carries `min-w-0 break-words` (long names wrap in place instead of pushing the button down), and the allergen-count badge sits in the same row as the recipe name on every card that has one. On the exact session the issues were reported on (`/cook/plan-2026-11-30-23cd3177-...-r6-s0`, "Pan-Fried Tofu with Soy Sauce", 5 steps): the guided step reads "2. Heat cooking oil in a pan on the stove over medium heat." with the counter rendered once (the stored "2." prefix stripped; a body scan found no `N.N.` doubling anywhere, and the all-steps list reads "1. Cut the firm tofu into bite-sized cubes." the same way); the buttons are Previous and "Next" with no "Skip ahead"; the step timer offers the new "Custom minutes" field, and entering 7 with "Set timer" started a 07:00 countdown (then reset); pressing → completed step 2 and advanced to step 3 with the progress bar moving 1 → 2 in sync, and ← returned to step 2. The step-2 completion was then undone via the all-steps toggle, restoring the session to its pre-verification state (1 of 5, step 2). Zero console errors on every page visited.
 
+### Guided progress direction and uniform allergen labels (2026-12-03)
+
+Two follow-ups on the cook flow from the same day:
+
+1. **The progress bar now goes back too.** The guided progress bar is position-based: it tracks the focused step (step N of M) rather than the count of completed steps. It advances with Next/→ exactly as before and now recedes with Previous/←, matching how a progress bar is expected to behave in both directions. Completion tracking is unchanged and still persisted: the header "N/M steps done" badge, the per-step checkmarks and the session resume behaviour all still follow completed steps, so going back never erases progress.
+2. **Uniform allergen labels on cook index cards.** The allergen-count badge now renders directly below the recipe name on every card, whatever the name's length (previously it shared the title's row and wrapped below only when a long name pushed it, so cards looked different from each other).
+
+Existing assertions were updated rather than added (495 tests / 48 suites; typecheck, lint and build pass): the guided-flow tests now assert the bar value at every navigation step in both directions and the resume position, and the cook-index card test checks the badge row sits directly after the title on every card that has allergens.
+
 ---
 
 ## Remaining configuration requirements

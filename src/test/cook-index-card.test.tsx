@@ -61,11 +61,21 @@ const shortRecipe = fixtureRecipe({
   title: 'Fried Rice',
 })
 
+const shortTitledWithAllergens = fixtureRecipe({
+  id: 'recipe-short-allergens',
+  title: 'Mee Goreng Mamak',
+  allergens: ['Soy', 'Wheat / gluten'],
+})
+
 describe('Cook With Me index card layout (2026-12-03 pass)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(findRecipe).mockResolvedValue(null)
-    vi.mocked(loadRecipes).mockResolvedValue([longTitledRecipe, shortRecipe])
+    vi.mocked(loadRecipes).mockResolvedValue([
+      longTitledRecipe,
+      shortRecipe,
+      shortTitledWithAllergens,
+    ])
   })
 
   it('keeps the Start cooking button on the right, wrapping the long title instead', async () => {
@@ -76,7 +86,7 @@ describe('Cook With Me index card layout (2026-12-03 pass)', () => {
     )
 
     const links = await screen.findAllByRole('link', { name: /start cooking/i })
-    expect(links).toHaveLength(2)
+    expect(links).toHaveLength(3)
 
     for (const link of links) {
       // The button itself never shrinks or wraps to a new row…
@@ -94,19 +104,25 @@ describe('Cook With Me index card layout (2026-12-03 pass)', () => {
     expect(title.className).toContain('min-w-0')
   })
 
-  it('places the allergen badge in the same row as the recipe name', async () => {
+  it('renders the allergen badge directly below the recipe name, uniform on every card', async () => {
     render(
       <MemoryRouter>
         <CookWithMePage />
       </MemoryRouter>,
     )
 
-    const title = await screen.findByRole('heading', {
-      name: /slow simmered spicy tomato beef noodle soup/i,
-    })
-    const badge = await screen.findByText('3 allergens')
-    // The badge sits directly beside the name, top-aligned, never pushed away.
-    expect(badge.parentElement).toBe(title.parentElement)
-    expect(badge.className).toContain('shrink-0')
+    const badges = await screen.findAllByText(/\d allergens?/)
+    expect(badges).toHaveLength(2)
+
+    for (const badge of badges) {
+      // The badge's row is the element straight after the title: allergen
+      // info always sits below the name, whatever the name's length.
+      const badgeRow = badge.parentElement
+      const title = badgeRow?.previousElementSibling
+      expect(title?.tagName).toBe('H3')
+    }
+
+    // The card without allergens simply has no badge row.
+    expect(screen.queryByText(/0 allergens/)).not.toBeInTheDocument()
   })
 })

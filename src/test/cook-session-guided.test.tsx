@@ -122,7 +122,8 @@ describe('CookSession guided flow (Phase 6 B)', () => {
     // Only the focused step is shown in guided mode.
     expect(screen.queryByText(/Cook the noodles/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/Season with soy sauce/i)).not.toBeInTheDocument()
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')
+    // The bar is position-based: step 1 of 3 fills one third.
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1')
     expect(screen.getByRole('button', { name: 'Guided' })).toHaveAttribute('aria-pressed', 'true')
   })
 
@@ -173,21 +174,26 @@ describe('CookSession guided flow (Phase 6 B)', () => {
     // Keyboard: ArrowRight completes the step (like Next) and advances.
     await user.keyboard('{ArrowRight}')
     await screen.findByText(/Step 2 of 3/)
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1')
     expect(saveCookingSession).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ completedSteps: [0], currentStepIndex: 1 }),
     )
 
-    // Buttons: Next advances, Previous goes back.
+    // The bar follows the focused step in both directions.
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2')
+
+    // Buttons: Next advances, Previous goes back — and the bar recedes too.
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await screen.findByText(/Step 3 of 3/)
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '3')
     await user.click(screen.getByRole('button', { name: 'Previous' }))
     await screen.findByText(/Step 2 of 3/)
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2')
 
     // Keyboard: ArrowLeft goes back.
     await user.keyboard('{ArrowLeft}')
     await screen.findByText(/Step 1 of 3/)
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1')
   })
 
   it('strips stored step numbering so the UI counter is never doubled', async () => {
@@ -333,7 +339,8 @@ describe('CookSession guided flow (Phase 6 B)', () => {
       'true',
     )
     expect(screen.getByText('1 of 3 gathered')).toBeInTheDocument()
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2')
+    // Position-based bar: the session resumes on step 3 of 3.
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '3')
     // The badge counts completed steps, and the guided label shows the total.
     expect(screen.getByText('2/3 steps done')).toBeInTheDocument()
   })
