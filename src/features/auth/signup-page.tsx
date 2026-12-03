@@ -28,7 +28,7 @@ const signupSchema = z
 type SignupValues = z.infer<typeof signupSchema>
 
 export default function SignupPage() {
-  const { signUp, signInGoogle, firebaseConfigured } = useAuth()
+  const { signUp, signInGoogle, enterGuestMode, firebaseConfigured } = useAuth()
   const navigate = useNavigate()
   const [authError, setAuthError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -194,6 +194,21 @@ export default function SignupPage() {
               Sign in
             </Link>
           </p>
+
+          {/* Same immediate guest entry as the login page — no detour
+              back to the welcome page (2026-12-03 product decision). */}
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={isSubmitting}
+            onClick={() => {
+              enterGuestMode()
+              navigate(ROUTES.dashboard, { replace: true })
+            }}
+            className="w-full rounded-full text-muted-foreground hover:bg-primary-50"
+          >
+            Continue as guest
+          </Button>
 
           <p className="text-center text-caption text-subtle">
             By creating an account, your BiteWise data will be stored securely in Firebase.
