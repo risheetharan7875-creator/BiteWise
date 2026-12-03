@@ -524,6 +524,8 @@ Two follow-ups on the cook flow from the same day:
 
 Existing assertions were updated rather than added (495 tests / 48 suites; typecheck, lint and build pass): the guided-flow tests now assert the bar value at every navigation step in both directions and the resume position, and the cook-index card test checks the badge row sits directly after the title on every card that has allergens.
 
+Production verification: done (2026-12-03) after the deployment of commit `d608cbd` (bundle `index-D_lOSIfi.js`, matching the local build hash). On the same live cooking session as before (`/cook/plan-2026-11-30-23cd3177-...-r6-s0`): at step 2 the progress bar read `aria-valuenow="2"` at 40% width with the label "Guided step 2 of 5"; pressing ← moved to step 1 and the bar receded to `aria-valuenow="1"` at 20% (the step still showed "· done", proving completion is not erased by going back); pressing → returned to step 2 with the bar back at 2 and the header badge still "1/5 steps done" — the account's session ended in its pre-verification state. On `/cook` all 38 cards were scanned: every one of the 26 cards with an allergen badge renders it in the row directly below the recipe name (uniform across short and long titles), and the remaining 12 cards simply have no badge row. Zero console errors on every page visited.
+
 ---
 
 ## Remaining configuration requirements
