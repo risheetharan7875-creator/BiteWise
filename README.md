@@ -621,6 +621,16 @@ The seven internal app pages (dashboard, recipe generator incl. the editor page,
 
 Local verification: 556 tests / 52 suites, typecheck, lint (0 errors) and build all pass; browser verification on the dev server found zero console errors and zero broken images on `/dashboard`, `/recipes`, `/budget`, `/nutrition`, `/meal-planner`, `/student-mode`, `/cook`, a cook session (verified with a temporary guest recipe, removed afterwards) and the unchanged homepage; the desktop sidebar's computed styles confirm the forest-green rail (`rgb(23,63,46)`) and red active pill (`rgb(208,47,44)`), and the mobile viewport (912 px) shows the bottom tab bar with the red active state.
 
+### Professional food-photography upgrade (2026-12-04)
+
+Sixteen of the eighteen dish photographs in `public/images/food/` were replaced with curated, professionally photographed stock images (Pexels, 1200 px, `object-cover` ready), selected per dish against the user's quality bar: real cooked-dish close-ups with clean compositions, appetising colours and good lighting, no restaurant-table clutter, no people or hands in frame, no AI-generated or illustrative images. The two strongest originals (telur dadar, mee soup) were kept. File names were preserved so the `food-images.ts` recipe-to-photo registry is unchanged apart from two matcher/comment touch-ups; `CREDITS.md` was rewritten with per-file photo URL, author and license (Pexels License; the two retained Wikimedia files keep their original attribution).
+
+- Each image was individually inspected before selection, and several candidate IDs were rejected during inspection (a temple photo returned for a "bee hoon" search, fried tofu returned for "fried chicken", a busy communal-table laksa, an ayam penyet for ayam masak merah, and others with hands, phones or market/stall backgrounds).
+- `FoodImage` gained a graceful `onError` fallback to the generic dish photograph, so a missing file can never leave a broken image icon. No business logic, persistence or copy changed.
+- The meehoon matcher now also catches "meehoon"/"mee hoon" spellings (previously only "bee hoon"/"bihun"/"vermicelli"), so "Meehoon Goreng" recipes get the vermicelli photograph instead of the generic fallback.
+
+Local verification: 556 tests / 52 suites, typecheck, lint and build all pass. Browser verification on the dev server (seeded guest session with all 16 dish recipes, a current-week meal plan, food logs, a budget and a default student profile) confirmed every rendered photograph loads (naturalWidth 1200/960) and maps to the correct dish on all seven pages: the recipes grid (16 cards), the dashboard hero and all six upcoming-meal thumbnails, the meal-planner day cards, the Cook With Me index and a guided session hero, the budget summary photo strip, the nutrition log-a-recipe reference photo and the student-mode suggestion cards. The public homepage and auth pages were untouched.
+
 ---
 
 ## Remaining configuration requirements

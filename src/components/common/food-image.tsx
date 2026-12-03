@@ -1,4 +1,5 @@
-import { foodImageForRecipe } from '@/lib/food-images'
+import { useState } from 'react'
+import { foodImageForRecipe, GENERIC_FOOD_IMAGE } from '@/lib/food-images'
 import { cn } from '@/lib/utils'
 
 interface FoodImageProps {
@@ -18,12 +19,14 @@ interface FoodImageProps {
  * be a photograph of the user's own cooking.
  */
 export function FoodImage({ recipeName, alt, className, eager = false }: FoodImageProps) {
+  const [failed, setFailed] = useState(false)
   return (
     <img
-      src={foodImageForRecipe(recipeName)}
+      src={failed ? GENERIC_FOOD_IMAGE : foodImageForRecipe(recipeName)}
       alt={alt}
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
+      onError={() => setFailed(true)}
       className={cn('bg-primary-100 object-cover', className)}
     />
   )

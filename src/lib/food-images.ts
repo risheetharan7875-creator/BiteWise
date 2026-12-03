@@ -2,9 +2,9 @@
  * Registry of real food photography for BiteWise app pages.
  *
  * All files live in `public/images/food/` and are genuine photographs
- * (Wikimedia Commons; see the CREDITS.md file next to them). They are
- * representative of the dish type named by a recipe - never AI-generated
- * and never presented as a photograph of the user's own cooking.
+ * (Pexels, plus two Wikimedia Commons files; see the CREDITS.md file next to
+ * them). They are representative of the dish type named by a recipe - never
+ * AI-generated and never presented as a photograph of the user's own cooking.
  */
 const FOOD_IMAGES = {
   nasiLemak: '/images/food/nasi-lemak.jpg',
@@ -47,18 +47,18 @@ const MATCHERS: ReadonlyArray<readonly [RegExp, FoodImageKey]> = [
   [/(curry|kari|rendang|gulai|masak\s*lemak|asam\s*pedas)/i, 'kariAyam'],
   [/(mee\s*goreng|mi\s*goreng|mamak|fried\s*nood|kway\s*teow|char\s*kway|fried\s*kuey)/i, 'meeGoreng'],
   [/(soup|sup\b|broth|mee\s*sup|mee\s*soup)/i, 'meeSoup'],
-  [/(bee\s*hoon|bihun|vermicelli)/i, 'meehoon'],
+  [/(bee\s*hoon|mee\s*hoon|meehoon|bihun|vermicelli)/i, 'meehoon'],
   [/(tahu|tofu|tempeh?)/i, 'tahu'],
   [/(\btelur|\begg|omelette|omelet)/i, 'telurDadar'],
   [/(sayur|vegetable|veggie|kangkung|spinach|broccoli|salad|stir[-\s]?fry|sambal\s+sayur)/i, 'sayurGoreng'],
 ]
 
-/** The generic Malaysian-table photograph used when nothing matches. */
+/** The generic dish photograph used when nothing matches. */
 export const GENERIC_FOOD_IMAGE = FOOD_IMAGES.table
 
 /**
  * Deterministic dish photography for a recipe (or meal/plan) name.
- * Falls back to a real Malaysian table spread when the name does not
+ * Falls back to a real Malaysian dish photograph when the name does not
  * match any known dish family.
  */
 export function foodImageForRecipe(name: string | null | undefined): string {
