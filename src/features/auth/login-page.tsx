@@ -20,7 +20,7 @@ const loginSchema = z.object({
 type LoginValues = z.infer<typeof loginSchema>
 
 export default function LoginPage() {
-  const { signIn, signInGoogle, resetPassword, firebaseConfigured } = useAuth()
+  const { signIn, signInGoogle, resetPassword, enterGuestMode, firebaseConfigured } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [authError, setAuthError] = useState<string | null>(null)
@@ -199,12 +199,20 @@ export default function LoginPage() {
             </Link>
           </p>
 
-          <p className="text-center text-body-sm text-muted-foreground">
-            Or{' '}
-            <Link to={ROUTES.welcome} className="font-medium text-primary-600 hover:underline">
-              continue as guest
-            </Link>
-          </p>
+          {/* Enter the app as a guest immediately — no detour back to
+              the welcome page (2026-12-03 product decision). */}
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={isSubmitting}
+            onClick={() => {
+              enterGuestMode()
+              navigate(from, { replace: true })
+            }}
+            className="w-full rounded-full text-muted-foreground hover:bg-primary-50"
+          >
+            Continue as guest
+          </Button>
         </CardContent>
       </Card>
     </div>

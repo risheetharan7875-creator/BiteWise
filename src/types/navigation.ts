@@ -5,8 +5,3 @@ export interface NavItem {
   to: string
   icon: LucideIcon
 }
-
-export interface PageMeta {
-  title: string
-  description: string
-}
