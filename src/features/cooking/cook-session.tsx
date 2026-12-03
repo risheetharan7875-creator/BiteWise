@@ -307,7 +307,6 @@ export function CookSession({ recipeId }: { recipeId: string }) {
       <div className="overflow-hidden rounded-2xl border border-border-soft bg-surface shadow-card">
         <FoodImage
           recipeName={recipe.title}
-          imageUrl={recipe.imageUrl}
           alt={`Photograph of ${recipe.title}`}
           className="h-44 w-full object-cover sm:h-56"
           eager
