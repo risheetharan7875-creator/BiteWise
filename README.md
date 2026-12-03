@@ -608,6 +608,14 @@ The "Live" status badge next to every feature page heading was removed at the us
 
 Production verification: done (2026-12-03). A live scan of all seven feature pages confirmed no "Live" text or header badge remains anywhere (dashboard and nutrition have zero badges; the badges still present on recipes, budget, meal planner, student mode and cook are content badges — "38 saved", allergen counts, library badges). Page headings and descriptions are unchanged and zero console errors on every page visited; no data was written.
 
+### Upcoming meals removal and cook-session hint trim (2026-12-03)
+
+Two user-requested UI changes (commits `3d07aee` and `579a66e`, bundle `index-Dcv_Tcsb.js`, matching a clean build of the committed tree): the dashboard's "Upcoming meals" card was removed entirely (title, description, meal grid and empty state; the `upcomingMeals` memo stays because the hero-band image still uses it, and the now-unused `MEAL_SLOT_LABELS` import was dropped), and the guided-mode step hint was trimmed to "One step at a time. Next completes the step." (the arrow-key sentence is gone; keyboard navigation itself is unchanged and still covered by tests).
+
+The first push of `3d07aee` failed on Cloudflare: the committed `cook-session.tsx` accidentally carried a single line of concurrent in-progress work (`imageUrl={recipe.imageUrl}`) whose dependencies were not yet committed, so the deployment typecheck failed. Commit `579a66e` dropped that one line from the committed tree via index plumbing without touching the in-progress working files; the committed tree was then verified in a throwaway git worktree (typecheck and build pass, 577 tests / 53 suites in the main tree) and deployed successfully.
+
+Production verification: done (2026-12-03, after `579a66e`). The live dashboard no longer shows any "Upcoming meals" section while "Weekly spending" and "Quick shortcuts" render unchanged; the guided cook session shows the trimmed hint and no arrow-key sentence. Zero console errors on both pages; no data was written.
+
 ### Bold Malaysian food-tech UI refresh for the seven internal pages (2026-12-03)
 
 The seven internal app pages (dashboard, recipe generator incl. the editor page, budget planner, nutrition tracker, meal planner, student mode and Cook With Me) plus the app shell were restyled to the user's approved "Bold Modern Malaysian Food-Tech" reference design, while the public homepage, login and signup pages keep their original editorial design byte-for-byte (they render through `PublicLayout`, which was not touched). All changes are strictly presentational: every feature's logic, services, persistence, labels, aria attributes, honest empty/error states and test-visible behaviour are unchanged (556 tests / 52 suites, typecheck, lint and build all pass).
