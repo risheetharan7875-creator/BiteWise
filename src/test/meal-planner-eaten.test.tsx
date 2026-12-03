@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import userEvent from '@testing-library/user-event'
 import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 
 import MealPlannerPage from '@/features/meal-planner/meal-planner-page'
 import {
@@ -114,7 +115,11 @@ describe('MealPlannerPage "I ate this meal" confirmation', () => {
   })
 
   it('does not log a meal until the user confirms it', async () => {
-    render(<MealPlannerPage />)
+    render(
+      <MemoryRouter>
+        <MealPlannerPage />
+      </MemoryRouter>,
+    )
 
     const button = await screen.findByRole('button', { name: 'I ate this' })
     expect(button).toBeInTheDocument()
@@ -141,7 +146,11 @@ describe('MealPlannerPage "I ate this meal" confirmation', () => {
     const plan = setupPlan()
     vi.mocked(loadFoodLogs).mockResolvedValue([eatenLog(plan.startDate)])
 
-    render(<MealPlannerPage />)
+    render(
+      <MemoryRouter>
+        <MealPlannerPage />
+      </MemoryRouter>,
+    )
 
     expect(await screen.findByText('Logged as eaten')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'I ate this' })).not.toBeInTheDocument()
@@ -156,7 +165,11 @@ describe('MealPlannerPage "I ate this meal" confirmation', () => {
       { ...eatenLog(plan.startDate), source: 'manual' as const, recipeId: null },
     ])
 
-    render(<MealPlannerPage />)
+    render(
+      <MemoryRouter>
+        <MealPlannerPage />
+      </MemoryRouter>,
+    )
 
     expect(await screen.findByRole('button', { name: 'I ate this' })).toBeInTheDocument()
   })

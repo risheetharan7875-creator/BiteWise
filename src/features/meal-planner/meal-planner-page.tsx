@@ -1,5 +1,6 @@
 import {
   CalendarDays,
+  ChefHat,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -12,11 +13,13 @@ import {
   Utensils,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { isPlannedMealEaten } from '@shared/food-log'
 import { MEAL_SLOT_LABELS, MEAL_SLOTS } from '@shared/registries'
 import type { MealSlot } from '@shared/types'
 
+import { ROUTES } from '@/app/routes'
 import { PageHeader } from '@/components/common/page-header'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -447,6 +450,22 @@ export default function MealPlannerPage() {
                           </Button>
                         </div>
                         <div className="flex flex-wrap gap-1">
+                          {meal ? (
+                            /* Jump straight into Cook With Me for this
+                                meal — no manual lookup on the /cook
+                                index. */
+                            <Button
+                              asChild
+                              size="sm"
+                              variant="outline"
+                              className="h-7 px-2 text-caption"
+                            >
+                              <Link to={`${ROUTES.cookIndex}/${meal.recipeId}`}>
+                                <ChefHat aria-hidden="true" />
+                                Cook
+                              </Link>
+                            </Button>
+                          ) : null}
                           {isEaten ? (
                             <Badge variant="success">
                               <CheckCircle2 aria-hidden="true" />

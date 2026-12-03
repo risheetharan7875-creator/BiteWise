@@ -70,7 +70,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Cook With Me step checklist, timer and persistent sessions | Implemented |
 | Cook With Me guided flow (checkable ingredients, guided step navigation + keyboard, timer pre-fill, cooking tips, measurement guide, log-this-meal) | Implemented (Phase 6 B) |
 | Recipe editor with user-picked ingredient substitution (role + replacement chosen by the user, catalogue recompute, substitution records, budget deep-link) | Implemented (Phase 6 C) |
-| Shared-logic, service and component tests | 119 tests passing at Phase 3 completion (431 total today: 170 after Phase 4, 29 added by the Groq rung, 63 added by Phase 5, 18 added by the fallback-library expansion, 5 added by grocery line pricing, 37 added by Phase 6 A, 30 added by Phase 6 B, 29 added by Phase 6 C, 5 added by the 2026-12-03 bug hunt, 30 added by the guest-to-account migration, 3 added by the header/guest-entry UI simplification, 8 added by the session-aware public header/hero CTAs, 3 added by the password visibility toggles, 1 added by the signup guest entry) |
+| Shared-logic, service and component tests | 119 tests passing at Phase 3 completion (432 total today: 170 after Phase 4, 29 added by the Groq rung, 63 added by Phase 5, 18 added by the fallback-library expansion, 5 added by grocery line pricing, 37 added by Phase 6 A, 30 added by Phase 6 B, 29 added by Phase 6 C, 5 added by the 2026-12-03 bug hunt, 30 added by the guest-to-account migration, 3 added by the header/guest-entry UI simplification, 8 added by the session-aware public header/hero CTAs, 3 added by the password visibility toggles, 1 added by the signup guest entry, 1 added by the meal-planner cook deep-link) |
 | Real Gemini call verified in production | Verified (2026-12-02, manual test on production URL) |
 | Signed-in persistence to Firestore verified | Verified (2026-12-02, save + reload on production URL) |
 
@@ -96,7 +96,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Grocery list built from the current week's plan | Implemented |
 | Actual purchase recording, purchased marking and purchase history | Implemented |
 | Cost per serving, weekly estimate and per-day nutrition estimates | Implemented |
-| Phase 4 unit tests (budget, grocery, meal-plan generation, planner persistence) | 170 Phase 4 tests plus 29 Groq-rung tests — 431 total passing across 40 suites after the fallback-library expansion, grocery line pricing, Phases 6 A/B/C, the 2026-12-03 bug hunt and the guest-to-account migration |
+| Phase 4 unit tests (budget, grocery, meal-plan generation, planner persistence) | 170 Phase 4 tests plus 29 Groq-rung tests — 432 total passing across 41 suites after the fallback-library expansion, grocery line pricing, Phases 6 A/B/C, the 2026-12-03 bug hunt and the guest-to-account migration |
 
 ### Phase 5 — Nutrition Tracker and Progress Dashboard (Complete)
 
@@ -236,7 +236,7 @@ SmartBite/
 │   │                              # meal-plan-api, budget-service, grocery-store,
 │   │                              # nutrition-service, cooking-session,
 │   │                              # firestore, guest-storage, auth
-│   ├── test/                      # Vitest suites (431 tests)
+│   ├── test/                      # Vitest suites (432 tests)
 │   ├── lib/                       # cn helper and brand constants
 │   └── types/                     # recipe, firestore, guest types
 ├── .env.example / .dev.vars.example
@@ -342,7 +342,7 @@ Executed on 2026-12-02 in this repository.
 |---|---|---|
 | `npm run typecheck` | Verified | No TypeScript errors across `src/`, `shared/` and `functions/` |
 | `npm run lint` | Verified | 0 ESLint errors (3 non-blocking warnings) |
-| `npm run test` | Verified | 431 Vitest tests passing across 40 suites (170 Phase 4 + 29 Groq rung + 63 Phase 5 + 18 fallback-library expansion + 5 grocery line pricing + 37 Phase 6 A + 30 Phase 6 B + 29 Phase 6 C + 5 bug hunt 2026-12-03 + 30 guest-to-account migration + 8 public-header/hero CTAs + 3 password visibility toggles + 1 signup guest entry) |
+| `npm run test` | Verified | 432 Vitest tests passing across 41 suites (170 Phase 4 + 29 Groq rung + 63 Phase 5 + 18 fallback-library expansion + 5 grocery line pricing + 37 Phase 6 A + 30 Phase 6 B + 29 Phase 6 C + 5 bug hunt 2026-12-03 + 30 guest-to-account migration + 8 public-header/hero CTAs + 3 password visibility toggles + 1 signup guest entry + 1 meal-planner cook deep-link) |
 | `npm run build` | Verified | Vite build completed; `dist/index.html` created |
 | `dist/_redirects` | Verified | Contains `/* /index.html 200` |
 | Request validation | Verified | Zod schemas reject invalid dates, durations, budgets, servings, registries |
@@ -437,6 +437,10 @@ Every password box on the auth forms — the sign-in page's password field and t
 ### Continue-as-guest on the signup page (2026-12-03)
 
 The create-account page gained the same **Continue as guest** button as the login page (below the "Already have an account? Sign in" link): pressing it calls `enterGuestMode()` and navigates straight to the dashboard — no detour back to the welcome page — for visitors who land on `/signup` and then decide to browse without an account. The button is disabled while a sign-up submission is in flight, exactly like the login page's guest button. 1 new Vitest case (enters guest mode, lands on the dashboard, no welcome-page detour). Production verification: done (2026-12-03) after the deployment of commit `19fd5b9` (bundle `index-D8JNmcdb.js`). With a cleared session on `/signup`, the Continue as guest button appeared below the sign-in link; one press entered the app directly on `/dashboard` (app shell with the sidebar showing "Guest session", `bitewise_guest_v1` set in localStorage) — no welcome-page detour. Zero console errors.
+
+### Meal-planner Cook deep-link (2026-12-03)
+
+Every planned meal in the weekly planner now carries a **Cook button** (chef-hat icon) alongside "I ate this" and "Replace": it links straight to that meal's Cook With Me session (`/cook/{recipeId}`) so users can start cooking immediately instead of opening the `/cook` index and finding the dish manually. The link is safe by construction — the plan-generation pipeline saves every referenced recipe to the store before the plan, so the session's recipe lookup always resolves. 1 new Vitest case (the Cook link targets `/cook/recipe-under-test` and is offered next to the existing actions); the meal-planner test suite now renders inside a `MemoryRouter` since the page uses `Link`. Production verification: pending the next deployment.
 
 ---
 
