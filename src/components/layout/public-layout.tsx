@@ -48,68 +48,6 @@ export function PublicLayout() {
         <div className="mx-auto flex h-[76px] w-full max-w-[1400px] items-center px-5 sm:px-8">
           <BrandMark />
 
-          {isAuthenticated ? (
-            /* Workspace menu beside the brand — direct access to every
-               page, no forced dashboard detour. */
-            <div className="relative ml-1 sm:ml-3">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-9 w-9 rounded-full text-forest hover:bg-forest/5"
-                aria-label={
-                  workspaceMenuOpen
-                    ? 'Close workspace menu'
-                    : 'Open workspace menu'
-                }
-                aria-expanded={workspaceMenuOpen}
-                aria-controls="workspace-menu"
-                onClick={openWorkspaceMenu}
-              >
-                <Menu className="size-5" aria-hidden="true" />
-              </Button>
-
-              {workspaceMenuOpen ? (
-                <>
-                  <button
-                    type="button"
-                    aria-hidden="true"
-                    tabIndex={-1}
-                    className="fixed inset-0 z-30 cursor-default"
-                    onClick={() => setWorkspaceMenuOpen(false)}
-                  />
-                  <div
-                    id="workspace-menu"
-                    className="absolute left-0 top-full z-50 mt-2 w-64 rounded-xl border border-forest/10 bg-white p-2 shadow-card"
-                  >
-                    <p className="px-3 pb-1 pt-2 text-caption uppercase tracking-wide text-charcoal/45">
-                      Workspace
-                    </p>
-                    <ul className="flex flex-col gap-0.5">
-                      {PRIMARY_NAV_ITEMS.map((item) => {
-                        const Icon = item.icon
-                        return (
-                          <li key={item.to}>
-                            <Link
-                              to={item.to}
-                              onClick={() => setWorkspaceMenuOpen(false)}
-                              className="flex items-center gap-3 rounded-md px-3 py-2 text-body-sm font-medium text-ink transition-colors hover:bg-primary-50"
-                            >
-                              <Icon
-                                className="size-[18px] shrink-0"
-                                aria-hidden="true"
-                              />
-                              <span>{item.label}</span>
-                            </Link>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  </div>
-                </>
-              ) : null}
-            </div>
-          ) : null}
-
           <p className="ml-6 hidden border-l border-forest/15 pl-6 text-caption font-medium uppercase tracking-[0.16em] text-charcoal/55 lg:block">
             {BRAND_TAGLINE}
           </p>
@@ -123,6 +61,7 @@ export function PublicLayout() {
                  pressing it reveals the session action (sign out for
                  accounts, sign in for guests) so the header stays
                  uncluttered. */
+              <>
               <div className="relative">
                 <button
                   type="button"
@@ -186,6 +125,67 @@ export function PublicLayout() {
                   </>
                 ) : null}
               </div>
+
+              {/* Workspace menu next to the profile chip — direct access
+                  to every page, no forced dashboard detour. */}
+              <div className="relative">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 rounded-full text-forest hover:bg-forest/5"
+                  aria-label={
+                    workspaceMenuOpen
+                      ? 'Close workspace menu'
+                      : 'Open workspace menu'
+                  }
+                  aria-expanded={workspaceMenuOpen}
+                  aria-controls="workspace-menu"
+                  onClick={openWorkspaceMenu}
+                >
+                  <Menu className="size-5" aria-hidden="true" />
+                </Button>
+
+                {workspaceMenuOpen ? (
+                  <>
+                    <button
+                      type="button"
+                      aria-hidden="true"
+                      tabIndex={-1}
+                      className="fixed inset-0 z-30 cursor-default"
+                      onClick={() => setWorkspaceMenuOpen(false)}
+                    />
+                    <div
+                      id="workspace-menu"
+                      className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-forest/10 bg-white p-2 shadow-card"
+                    >
+                      <p className="px-3 pb-1 pt-2 text-caption uppercase tracking-wide text-charcoal/45">
+                        Workspace
+                      </p>
+                      <ul className="flex flex-col gap-0.5">
+                        {PRIMARY_NAV_ITEMS.map((item) => {
+                          const Icon = item.icon
+                          return (
+                            <li key={item.to}>
+                              <Link
+                                to={item.to}
+                                onClick={() => setWorkspaceMenuOpen(false)}
+                                className="flex items-center gap-3 rounded-md px-3 py-2 text-body-sm font-medium text-ink transition-colors hover:bg-primary-50"
+                              >
+                                <Icon
+                                  className="size-[18px] shrink-0"
+                                  aria-hidden="true"
+                                />
+                                <span>{item.label}</span>
+                              </Link>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    </div>
+                  </>
+                ) : null}
+              </div>
+              </>
             ) : (
               <>
                 <Button
