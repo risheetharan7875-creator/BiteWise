@@ -87,12 +87,14 @@ function CookIndex() {
         <div className="grid gap-3 md:grid-cols-2">
           {recipes.map((recipe) => (
             <Card key={recipe.id}>
-              <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
+              <CardContent className="flex items-center justify-between gap-3 py-4">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-h4 font-semibold text-ink">{recipe.title}</h3>
+                  <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
+                    <h3 className="min-w-0 break-words text-h4 font-semibold text-ink">
+                      {recipe.title}
+                    </h3>
                     {recipe.allergens.length > 0 ? (
-                      <Badge variant="warning">
+                      <Badge variant="warning" className="shrink-0">
                         {recipe.allergens.length} allergen{recipe.allergens.length > 1 ? 's' : ''}
                       </Badge>
                     ) : null}
@@ -103,7 +105,7 @@ function CookIndex() {
                     {recipe.steps.length} steps
                   </p>
                 </div>
-                <Button asChild>
+                <Button asChild className="shrink-0">
                   <Link to={`${ROUTES.cookIndex}/${recipe.id}`}>
                     <ChefHat aria-hidden="true" />
                     Start cooking

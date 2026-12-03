@@ -9,6 +9,7 @@ import {
   buildMeasureGuide,
   stepCookingTips,
   stepImpliedMinutes,
+  stripStepNumbering,
 } from '@shared/guided-cooking'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -187,8 +188,10 @@ export function CookSession({ recipeId }: { recipeId: string }) {
     })
   }
 
-  // Keyboard support for guided navigation. Skipped while typing in the
-  // "log this meal" form so arrow keys keep working inside inputs.
+  // Keyboard support for guided navigation: → behaves exactly like the
+  // Next button (marks the step done so the progress bar stays in sync),
+  // ← behaves like Previous. Skipped while typing in inputs so arrow
+  // keys keep working inside the timer and "log this meal" form.
   useEffect(() => {
     if (viewMode !== 'guided' || isComplete || totalSteps <= 1) {
       return
@@ -199,7 +202,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
         return
       }
       if (event.key === 'ArrowRight') {
-        goToStep(focusedIndex + 1)
+        markDoneAndAdvance()
       } else if (event.key === 'ArrowLeft') {
         goToStep(focusedIndex - 1)
       }
@@ -444,7 +447,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
                 <CardTitle>Steps</CardTitle>
                 <p className="text-body-sm text-muted-foreground">
                   {viewMode === 'guided'
-                    ? 'One step at a time. Use the buttons or the ← → arrow keys.'
+                    ? 'One step at a time. Next completes the step; the → key does the same and ← goes back.'
                     : 'Tap a step to mark it done. Progress is saved automatically.'}
                 </p>
               </div>
@@ -494,7 +497,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
                   </p>
                   <p className="mt-2 text-h4 text-ink">
                     <span className="mr-1 font-semibold">{focusedIndex + 1}.</span>
-                    {focusedStep}
+                    {stripStepNumbering(focusedStep)}
                   </p>
                   {stepTips.length > 0 ? (
                     <div className="mt-3 space-y-1.5">
@@ -524,20 +527,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
                     disabled={isComplete}
                     className="min-h-11"
                   >
-                    {focusedIndex === totalSteps - 1
-                      ? 'Mark step done'
-                      : session?.completedSteps.includes(focusedIndex)
-                        ? 'Next step'
-                        : 'Done: next step'}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => goToStep(focusedIndex + 1)}
-                    disabled={focusedIndex === totalSteps - 1}
-                    className="min-h-11"
-                  >
-                    Skip ahead
+                    {focusedIndex === totalSteps - 1 ? 'Mark step done' : 'Next'}
                   </Button>
                 </div>
               </div>
@@ -571,7 +561,7 @@ export function CookSession({ recipeId }: { recipeId: string }) {
                           }
                         >
                           <span className="mr-1 font-semibold">{index + 1}.</span>
-                          {step}
+                          {stripStepNumbering(step)}
                         </span>
                       </button>
                     </li>

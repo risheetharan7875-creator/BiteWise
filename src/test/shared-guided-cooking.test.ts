@@ -4,6 +4,7 @@ import {
   buildMeasureGuide,
   stepCookingTips,
   stepImpliedMinutes,
+  stripStepNumbering,
 } from '@shared/guided-cooking'
 
 describe('stepImpliedMinutes', () => {
@@ -32,6 +33,23 @@ describe('stepImpliedMinutes', () => {
 
   it('uses the first time mentioned in the step text', () => {
     expect(stepImpliedMinutes('Boil for 2 minutes less than the 10 minutes on the packet.')).toBe(2)
+  })
+})
+
+describe('stripStepNumbering', () => {
+  it('removes a leading numeric prefix that would double the UI counter', () => {
+    expect(stripStepNumbering('2. Heat the oil in a pan.')).toBe('Heat the oil in a pan.')
+    expect(stripStepNumbering('1) Chop the garlic.')).toBe('Chop the garlic.')
+    expect(stripStepNumbering('3: Bake until golden.')).toBe('Bake until golden.')
+    expect(stripStepNumbering('Step 4: Serve warm.')).toBe('Serve warm.')
+    expect(stripStepNumbering(' 5. Stir the pot.')).toBe('Stir the pot.')
+  })
+
+  it('leaves quantities and unnumbered steps untouched', () => {
+    expect(stripStepNumbering('2 cups of water')).toBe('2 cups of water')
+    expect(stripStepNumbering('Boil 2 eggs for 6 minutes.')).toBe('Boil 2 eggs for 6 minutes.')
+    expect(stripStepNumbering('Mince the garlic.')).toBe('Mince the garlic.')
+    expect(stripStepNumbering('')).toBe('')
   })
 })
 

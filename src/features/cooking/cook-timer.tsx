@@ -15,6 +15,7 @@ export function CookTimer({ suggestedMinutes }: { suggestedMinutes?: number | nu
   const [remainingSeconds, setRemainingSeconds] = useState(0)
   const [isRunning, setIsRunning] = useState(false)
   const [preset, setPreset] = useState(5)
+  const [customMinutes, setCustomMinutes] = useState('')
   const intervalRef = useRef<number | null>(null)
 
   useEffect(() => {
@@ -46,6 +47,10 @@ export function CookTimer({ suggestedMinutes }: { suggestedMinutes?: number | nu
     setRemainingSeconds(minutes * 60)
     setIsRunning(true)
   }
+
+  const customValue = Number(customMinutes)
+  const customIsValid =
+    customMinutes.trim() !== '' && Number.isFinite(customValue) && customValue > 0
 
   const minutes = Math.floor(remainingSeconds / 60)
   const seconds = remainingSeconds % 60
@@ -100,6 +105,37 @@ export function CookTimer({ suggestedMinutes }: { suggestedMinutes?: number | nu
           </Button>
         ))}
       </div>
+
+      <form
+        className="mt-3 flex items-end gap-2"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (customIsValid) {
+            start(Math.max(1, Math.round(customValue)))
+          }
+        }}
+      >
+        <label className="text-caption text-muted-foreground">
+          <span className="block">Custom minutes</span>
+          <input
+            type="number"
+            min={1}
+            max={120}
+            step={1}
+            value={customMinutes}
+            onChange={(event) => setCustomMinutes(event.target.value)}
+            className="mt-1 w-20 rounded-md border border-border-soft bg-surface px-2 py-1.5 text-body-sm text-ink"
+          />
+        </label>
+        <Button
+          type="submit"
+          variant="outline"
+          size="sm"
+          disabled={!customIsValid || isRunning}
+        >
+          Set timer
+        </Button>
+      </form>
 
       <div className="mt-3 flex gap-2">
         <Button

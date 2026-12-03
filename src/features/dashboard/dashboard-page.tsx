@@ -5,6 +5,7 @@ import {
   Leaf,
   Link2,
   LoaderCircle,
+  RefreshCw,
   ShoppingBasket,
   Wallet,
 } from 'lucide-react'
@@ -228,7 +229,7 @@ export default function DashboardPage() {
             </p>
           </div>
           <Button type="button" variant="ghost" size="sm" onClick={() => void refresh()}>
-            <LoaderCircle className="size-4" aria-hidden="true" />
+            <RefreshCw aria-hidden="true" />
             Refresh
           </Button>
         </CardContent>

@@ -1,6 +1,6 @@
 # BiteWise Test Plan
 
-Status: **Written**. Testing is **Implemented** for the automated suite. As of 2026-12-03, `npm run test` executes 489 Vitest tests across 47 suites and all pass; `npm run typecheck`, `npm run lint` and `npm run build` also pass. Browser E2E and Firebase emulator tests remain planned.  
+Status: **Written**. Testing is **Implemented** for the automated suite. As of 2026-12-03, `npm run test` executes 495 Vitest tests across 48 suites and all pass; `npm run typecheck`, `npm run lint` and `npm run build` also pass. Browser E2E and Firebase emulator tests remain planned.  
 Last reviewed: 2026-12-03  
 Source of truth: [PRD.md](./PRD.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [API_SPEC.md](./API_SPEC.md), [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md), [SECURITY_CHECKLIST.md](./SECURITY_CHECKLIST.md) and [AI_AGENT_RULES.md](./AI_AGENT_RULES.md).
 
@@ -108,6 +108,16 @@ Deterministic coverage in `src/test/shared-recipe-substitution.test.ts`, `src/te
 | Desktop sidebar stickiness | The desktop sidebar is sticky (not fixed, not stretched): pinned under the sticky header, viewport height minus the header, internal scroll, hidden on mobile where the drawer serves navigation |
 | Budget grocery search | The grocery-list search box filters rows by item name (case-insensitive) with a match count; the estimated total still reflects the unfiltered list (searching never changes totals); the no-match row and full-list restore are covered |
 | Library invariants (2026-12-03 expansion) | 501-recipe composition (12 originals + 107 cuisine + 13 equipment student + 369 thematic); at least ten single-appliance recipes for every non-stove appliance; catalogue-only ingredients, diet-tag consistency, step counts, titles, descriptions, times and units still enforced library-wide |
+
+### Automated 2026-12-03 cook-flow and card-layout coverage
+
+| Area | Coverage |
+|---|---|
+| Step numbering | `stripStepNumbering` removes one leading "2." / "2)" / "2:" / "Step 2:" prefix from stored step text (AI recipes sometimes number their own steps) while leaving quantities such as "2 cups of water" untouched; the guided view and the all-steps list render their own counter without doubling it |
+| Guided navigation (2026-12-03 pass) | The primary button is "Next" (plus "Mark step done" on the final step); "Skip ahead" no longer exists; the → arrow key triggers the same completion-and-advance as Next so the progress bar stays in sync; ← still goes back; both keys are ignored while typing in inputs |
+| Step timer (2026-12-03 pass) | The timer accepts a custom length in minutes via the "Custom minutes" field and "Set timer" button alongside the presets, disabled while running or empty |
+| Cook index cards (2026-12-03 pass) | The "Start cooking" button stays pinned to the right and never wraps to a new row (no `flex-wrap`, `shrink-0`); a long recipe name wraps inside its own block (`min-w-0`, `break-words`); the allergen-count badge sits in the same row as the recipe name, top-aligned |
+| Dashboard refresh | The dashboard "Refresh" button uses the same RefreshCw icon style as the weekly meal planner's refresh button |
 
 ---
 

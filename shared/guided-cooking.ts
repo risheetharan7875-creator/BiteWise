@@ -62,6 +62,17 @@ export function stepImpliedMinutes(step: string): number | null {
   return Math.max(1, Math.round(minutes))
 }
 
+/**
+ * Some stored recipes (typically AI-authored ones) number their own step
+ * text, e.g. "2. Heat the oil". The guided UI renders its own step counter,
+ * so a stored prefix would double the numbering. Strip one leading
+ * "2." / "2)" / "2:" / "Step 2:" prefix. Quantities such as
+ * "2 cups of water" keep their number because no punctuation follows it.
+ */
+export function stripStepNumbering(step: string): string {
+  return step.replace(/^\s*(?:step\s*)?\d+\s*[.):]\s+/i, '')
+}
+
 interface StepTip {
   /** Lower-case substrings that trigger the tip. */
   keywords: string[]

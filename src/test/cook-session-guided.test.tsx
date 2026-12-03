@@ -150,7 +150,7 @@ describe('CookSession guided flow (Phase 6 B)', () => {
     render(<MemoryRouter><CookSession recipeId="recipe-guided-test" /></MemoryRouter>)
     await screen.findByText('Step 1 of 3')
 
-    await user.click(screen.getByRole('button', { name: 'Done: next step' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
 
     await screen.findByText('Step 2 of 3')
     expect(screen.getByText(/Cook the noodles for 2 minutes/i)).toBeInTheDocument()
@@ -162,26 +162,69 @@ describe('CookSession guided flow (Phase 6 B)', () => {
     )
   })
 
-  it('navigates with the Previous/Next buttons and arrow keys', async () => {
+  it('navigates with the Previous/Next buttons and arrow keys, syncing the progress bar', async () => {
     const user = userEvent.setup()
     render(<MemoryRouter><CookSession recipeId="recipe-guided-test" /></MemoryRouter>)
     await screen.findByText('Step 1 of 3')
 
     expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Skip ahead' })).not.toBeInTheDocument()
 
-    // Keyboard: ArrowRight advances.
+    // Keyboard: ArrowRight completes the step (like Next) and advances.
     await user.keyboard('{ArrowRight}')
-    await screen.findByText('Step 2 of 3')
+    await screen.findByText(/Step 2 of 3/)
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1')
+    expect(saveCookingSession).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ completedSteps: [0], currentStepIndex: 1 }),
+    )
 
-    // Buttons: Skip ahead advances, Previous goes back.
-    await user.click(screen.getByRole('button', { name: 'Skip ahead' }))
-    await screen.findByText('Step 3 of 3')
+    // Buttons: Next advances, Previous goes back.
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await screen.findByText(/Step 3 of 3/)
     await user.click(screen.getByRole('button', { name: 'Previous' }))
-    await screen.findByText('Step 2 of 3')
+    await screen.findByText(/Step 2 of 3/)
 
     // Keyboard: ArrowLeft goes back.
     await user.keyboard('{ArrowLeft}')
+    await screen.findByText(/Step 1 of 3/)
+  })
+
+  it('strips stored step numbering so the UI counter is never doubled', async () => {
+    const user = userEvent.setup()
+    const numbered = fixtureRecipe()
+    numbered.steps = [
+      '1. Mince the garlic.',
+      '2. Cook the noodles for 2 minutes, stirring.',
+      '3. Season with soy sauce and serve.',
+    ]
+    vi.mocked(findRecipe).mockResolvedValue(numbered)
+    render(<MemoryRouter><CookSession recipeId="recipe-guided-test" /></MemoryRouter>)
+
     await screen.findByText('Step 1 of 3')
+    // The guided view renders its own "1." counter, not "1.1.".
+    const guidedStep = screen.getByText(/Mince the garlic/)
+    expect(guidedStep.textContent).not.toMatch(/1\.1\./)
+    expect(guidedStep.textContent).toMatch(/^1\.\s*Mince the garlic\.$/)
+
+    // The all-steps list strips the stored numbering the same way.
+    await user.click(screen.getByRole('button', { name: 'All steps' }))
+    const listButton = screen.getByRole('button', { name: /Mince the garlic/ })
+    expect(listButton.textContent).not.toMatch(/1\.1\./)
+    expect(screen.queryByText(/2\.2\./)).not.toBeInTheDocument()
+  })
+
+  it('accepts a custom timer length in minutes', async () => {
+    const user = userEvent.setup()
+    render(<MemoryRouter><CookSession recipeId="recipe-guided-test" /></MemoryRouter>)
+    await screen.findByText('Step 1 of 3')
+
+    const input = screen.getByLabelText('Custom minutes')
+    await user.type(input, '7')
+    await user.click(screen.getByRole('button', { name: 'Set timer' }))
+
+    // The timer counts down from the custom 7 minutes.
+    expect(screen.getByText('07:00')).toBeInTheDocument()
   })
 
   it('shows curated cooking tips for the focused step, honestly omitted otherwise', async () => {
@@ -192,12 +235,12 @@ describe('CookSession guided flow (Phase 6 B)', () => {
     // "Mince" matches the knife-safety tip.
     expect(screen.getByText(/knuckles guide the knife/i)).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Skip ahead' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
     await screen.findByText('Step 2 of 3')
     // Step 2 matches no keyword — no tip section is rendered.
     expect(screen.queryByText(/knuckles guide the knife/i)).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Skip ahead' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
     await screen.findByText('Step 3 of 3')
     // "Season" matches the tasting tip.
     expect(screen.getByText(/Taste before serving/i)).toBeInTheDocument()
@@ -245,9 +288,9 @@ describe('CookSession guided flow (Phase 6 B)', () => {
     await screen.findByText('Step 1 of 3')
 
     // Complete all three steps through the guided primary button.
-    await user.click(screen.getByRole('button', { name: 'Done: next step' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
     await screen.findByText('Step 2 of 3')
-    await user.click(screen.getByRole('button', { name: 'Done: next step' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
     await screen.findByText('Step 3 of 3')
     await user.click(screen.getByRole('button', { name: 'Mark step done' }))
 
