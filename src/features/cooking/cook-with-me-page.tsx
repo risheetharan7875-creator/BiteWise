@@ -87,41 +87,39 @@ function CookIndex() {
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {recipes.map((recipe) => (
             <Card key={recipe.id} className="overflow-hidden rounded-2xl">
-              <CardContent className="space-y-3 p-4 sm:p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className="min-w-0 break-words text-h4 font-semibold text-ink">
-                      {recipe.title}
-                    </h3>
-                    {recipe.allergens.length > 0 ? (
-                      <div className="mt-1">
-                        <Badge variant="warning">
-                          {recipe.allergens.length} allergen
-                          {recipe.allergens.length > 1 ? 's' : ''}
-                        </Badge>
-                      </div>
-                    ) : null}
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-turmeric-100 px-2.5 py-0.5 text-caption font-medium text-turmeric-600">
-                        <Clock className="size-3" aria-hidden="true" />
-                        {recipe.prepTimeMinutes + recipe.cookTimeMinutes} min
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2.5 py-0.5 text-caption font-medium text-primary-700">
-                        <Users className="size-3" aria-hidden="true" />
-                        {recipe.servings} servings
-                      </span>
-                      <span className="inline-flex items-center rounded-full bg-primary-50 px-2.5 py-0.5 text-caption font-medium text-primary-700">
-                        {recipe.steps.length} steps
-                      </span>
+              <CardContent className="flex h-full items-center justify-between gap-3 p-4 sm:p-5">
+                <div className="min-w-0">
+                  <h3 className="min-w-0 break-words text-h4 font-semibold text-ink">
+                    {recipe.title}
+                  </h3>
+                  {recipe.allergens.length > 0 ? (
+                    <div className="mt-1">
+                      <Badge variant="warning">
+                        {recipe.allergens.length} allergen
+                        {recipe.allergens.length > 1 ? 's' : ''}
+                      </Badge>
                     </div>
+                  ) : null}
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-turmeric-100 px-2.5 py-0.5 text-caption font-medium text-turmeric-600">
+                      <Clock className="size-3" aria-hidden="true" />
+                      {recipe.prepTimeMinutes + recipe.cookTimeMinutes} min
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2.5 py-0.5 text-caption font-medium text-primary-700">
+                      <Users className="size-3" aria-hidden="true" />
+                      {recipe.servings} servings
+                    </span>
+                    <span className="inline-flex items-center rounded-full bg-primary-50 px-2.5 py-0.5 text-caption font-medium text-primary-700">
+                      {recipe.steps.length} steps
+                    </span>
                   </div>
-                  <Button asChild variant="chilli" className="shrink-0">
-                    <Link to={`${ROUTES.cookIndex}/${recipe.id}`}>
-                      <ChefHat aria-hidden="true" />
-                      Start cooking
-                    </Link>
-                  </Button>
                 </div>
+                <Button asChild variant="chilli" className="shrink-0">
+                  <Link to={`${ROUTES.cookIndex}/${recipe.id}`}>
+                    <ChefHat aria-hidden="true" />
+                    Start cooking
+                  </Link>
+                </Button>
               </CardContent>
             </Card>
           ))}
