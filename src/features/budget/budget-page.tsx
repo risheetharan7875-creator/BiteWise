@@ -1050,6 +1050,7 @@ export default function BudgetPage() {
                       type="button"
                       size="icon"
                       variant="ghost"
+                      className="text-danger hover:bg-danger-bg"
                       aria-label={`Delete ${expense.description}`}
                       disabled={busyKey === `delete:${expense.id}`}
                       onClick={() => void handleDeleteExpense(expense.id)}

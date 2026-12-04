@@ -23,7 +23,6 @@ import { AppHeroHeader } from '@/components/common/app-hero-header'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/auth/auth-context'
-import { cn } from '@/lib/utils'
 import {
   createEmptyWeekPlan,
   getWeekStart,
@@ -74,14 +73,9 @@ function formatDayNumber(isoDate: string): string {
   })
 }
 
-/** Today's date as a local-time ISO day, for the "today" day pill. */
-function localIsoDate(date: Date): string {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
+/**
+ * Interface for the weekly totals summary tiles.
+ */
 interface PlanTotals {
   cost: number
   calories: number
@@ -408,21 +402,13 @@ export default function MealPlannerPage() {
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
         {plan?.days.map((day) => {
-          const isToday = day.date === localIsoDate(new Date())
           return (
             <div
               key={day.date}
               className="flex flex-col gap-3 rounded-xl border border-border-soft bg-surface p-3 shadow-card"
             >
               <div className="flex items-center justify-between gap-2">
-                <span
-                  className={cn(
-                    'rounded-full px-2.5 py-0.5 text-caption font-semibold',
-                    isToday
-                      ? 'bg-chilli-600 text-white'
-                      : 'bg-primary-50 text-primary-900',
-                  )}
-                >
+                <span className="rounded-full bg-primary-50 px-2.5 py-0.5 text-caption font-semibold text-primary-900">
                   {formatWeekday(day.date)}
                 </span>
                 <span className="text-caption font-semibold text-ink">
