@@ -21,6 +21,7 @@ import {
   CUSTOM_ALLERGY_NAME_MAX_LENGTH,
   CUSTOM_EQUIPMENT_MAX,
   CUSTOM_EQUIPMENT_NAME_MAX_LENGTH,
+  DISH_NAME_MAX_LENGTH,
   DIETARY_PREFERENCE_IDS,
   EQUIPMENT_IDS,
   FITNESS_GOAL_IDS,
@@ -31,6 +32,8 @@ import {
   MEALS_PER_DAY_MIN,
   MEAL_PLAN_DAYS_MAX,
   MEAL_PLAN_DAYS_MIN,
+  RECIPE_COUNT_MAX,
+  RECIPE_COUNT_MIN,
   SERVINGS_MAX,
   SERVINGS_MIN,
 } from './registries'
@@ -73,6 +76,20 @@ const customEquipmentName = z
     message: 'Custom equipment contains unsupported characters.',
   })
 
+/**
+ * Optional specific-dish name (2026-12-05 expansion). Letters, spaces and
+ * modest punctuation only; the string is echoed into AI prompts, so the
+ * charset is kept conservative.
+ */
+const dishName = z
+  .string()
+  .trim()
+  .min(1, 'Dish name cannot be empty when provided.')
+  .max(DISH_NAME_MAX_LENGTH, `Dish name must be at most ${DISH_NAME_MAX_LENGTH} characters.`)
+  .refine((value) => /^[a-zA-Z0-9\s\-'(),.]+$/.test(value), {
+    message: 'Dish name contains unsupported characters.',
+  })
+
 export const recipeGenerateRequestSchema = z.object({
   availableIngredients: z
     .array(ingredientName)
@@ -107,6 +124,18 @@ export const recipeGenerateRequestSchema = z.object({
   country: z.literal('MY').default('MY'),
   currency: z.literal('MYR').default('MYR'),
   seed: z.number().int().min(0).max(1000).optional(),
+  /** Optional specific dish the user wants to cook (2026-12-05 expansion). */
+  dishName: dishName.optional(),
+  /**
+   * How many distinct recipe suggestions to return. Defaults to 1 for
+   * pre-existing clients (2026-12-05 expansion).
+   */
+  recipeCount: z
+    .number()
+    .int('Recipe count must be a whole number.')
+    .min(RECIPE_COUNT_MIN, `Recipe count must be at least ${RECIPE_COUNT_MIN}.`)
+    .max(RECIPE_COUNT_MAX, `Recipe count must be at most ${RECIPE_COUNT_MAX}.`)
+    .default(RECIPE_COUNT_MIN),
 })
 
 /** Convert a ZodError into the API's field-level error details. */

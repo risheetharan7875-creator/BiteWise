@@ -161,6 +161,53 @@ describe('recipeGenerateRequestSchema', () => {
     })
     expect(result.success).toBe(false)
   })
+
+  it('defaults recipeCount to one when omitted (pre-existing clients)', () => {
+    const parsed = recipeGenerateRequestSchema.parse(validRequest)
+    expect(parsed.recipeCount).toBe(1)
+  })
+
+  it('accepts a recipeCount between one and four and rejects anything else', () => {
+    expect(recipeGenerateRequestSchema.safeParse({ ...validRequest, recipeCount: 1 }).success).toBe(true)
+    expect(recipeGenerateRequestSchema.safeParse({ ...validRequest, recipeCount: 4 }).success).toBe(true)
+    expect(recipeGenerateRequestSchema.safeParse({ ...validRequest, recipeCount: 0 }).success).toBe(false)
+    expect(recipeGenerateRequestSchema.safeParse({ ...validRequest, recipeCount: 5 }).success).toBe(false)
+    expect(recipeGenerateRequestSchema.safeParse({ ...validRequest, recipeCount: 2.5 }).success).toBe(false)
+  })
+
+  it('accepts a clean optional dish name', () => {
+    const result = recipeGenerateRequestSchema.safeParse({
+      ...validRequest,
+      dishName: "Aglio e Olio, Tom Yum (Vegan-style)",
+    })
+    expect(result.success).toBe(true)
+    if (result.success) {
+      expect(result.data.dishName).toBe("Aglio e Olio, Tom Yum (Vegan-style)")
+    }
+  })
+
+  it('trims a whitespace-padded dish name', () => {
+    const result = recipeGenerateRequestSchema.parse({
+      ...validRequest,
+      dishName: '  nasi lemak  ',
+    })
+    expect(result.dishName).toBe('nasi lemak')
+  })
+
+  it('rejects dish names with unsupported characters or excessive length', () => {
+    expect(
+      recipeGenerateRequestSchema.safeParse({ ...validRequest, dishName: 'nasi <lemak>' }).success,
+    ).toBe(false)
+    expect(
+      recipeGenerateRequestSchema.safeParse({
+        ...validRequest,
+        dishName: 'a'.repeat(81),
+      }).success,
+    ).toBe(false)
+    expect(
+      recipeGenerateRequestSchema.safeParse({ ...validRequest, dishName: '   ' }).success,
+    ).toBe(false)
+  })
 })
 
 const validMealPlanRequest = {

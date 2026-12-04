@@ -202,6 +202,16 @@ export const BUDGET_PERIOD_IDS = ['daily', 'weekly', 'monthly'] as const
 /** Up to how many recipes Gemini may return for a meal plan in one call. */
 export const MEAL_PLAN_GEMINI_POOL_MAX = 10
 
+/** How long the optional "specific dish" name may be. */
+export const DISH_NAME_MAX_LENGTH = 80
+
+/** How many recipe suggestions one generation request may ask for. */
+export const RECIPE_COUNT_MIN = 1
+export const RECIPE_COUNT_MAX = 4
+
+/** Suggestion-count choices offered in the recipe generator form. */
+export const RECIPE_COUNT_OPTIONS: number[] = [2, 3, 4]
+
 /** Up to how many free-text allergies a user may add beyond the registry. */
 export const CUSTOM_ALLERGIES_MAX = 10
 

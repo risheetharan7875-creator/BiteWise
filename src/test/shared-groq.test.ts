@@ -78,6 +78,39 @@ describe('generateRecipeWithGroq — request shape', () => {
     expect(JSON.stringify(call[1].body)).toContain('json_object')
   })
 
+  it('describes the multi-recipe JSON contract in the system prompt', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(groqHttpOk(recipePayload)))
+
+    await generateRecipeWithGroq(recipeRequest, env, fetchMock as unknown as typeof fetch)
+
+    const call = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    const body = JSON.parse(String(call[1].body)) as {
+      messages: Array<{ role: string; content: string }>
+      max_tokens: number
+    }
+    expect(body.messages[0].content).toContain('"recipes": [recipe objects]')
+    // Several recipes need a generous completion budget so the JSON is
+    // never truncated mid-string.
+    expect(body.max_tokens).toBeGreaterThanOrEqual(4000)
+  })
+
+  it('passes the requested dish name and suggestion count into the prompt', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(groqHttpOk(recipePayload)))
+
+    await generateRecipeWithGroq(
+      { ...recipeRequest, dishName: 'nasi lemak', recipeCount: 3 },
+      env,
+      fetchMock as unknown as typeof fetch,
+    )
+
+    const call = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    const body = JSON.parse(String(call[1].body)) as {
+      messages: Array<{ role: string; content: string }>
+    }
+    expect(body.messages[1].content).toContain('nasi lemak')
+    expect(body.messages[1].content).toContain('Create 3 distinct')
+  })
+
   it('authorises with the API key in the Authorization header only', async () => {
     const fetchMock = vi.fn(() => Promise.resolve(groqHttpOk(recipePayload)))
 
@@ -106,7 +139,34 @@ describe('generateRecipeWithGroq — responses', () => {
     )
 
     expect(result.ok).toBe(true)
-    expect(result.recipe?.recipeName).toBe('Test Egg Rice')
+    expect(result.recipes?.[0].recipeName).toBe('Test Egg Rice')
+  })
+
+  it('returns every recipe when the model replies with the recipes wrapper', async () => {
+    const second = { ...recipePayload, recipeName: 'Test Egg Fried Rice' }
+
+    const result = await generateRecipeWithGroq(recipeRequest, env, () =>
+      Promise.resolve(groqHttpOk({ recipes: [recipePayload, second] })),
+    )
+
+    expect(result.ok).toBe(true)
+    expect(result.recipes).toHaveLength(2)
+    expect(result.recipes?.[0].recipeName).toBe('Test Egg Rice')
+    expect(result.recipes?.[1].recipeName).toBe('Test Egg Fried Rice')
+  })
+
+  it('caps the batch at the registry maximum of four recipes', async () => {
+    const recipes = [1, 2, 3, 4, 5, 6].map((index) => ({
+      ...recipePayload,
+      recipeName: `Test Recipe ${index}`,
+    }))
+
+    const result = await generateRecipeWithGroq(recipeRequest, env, () =>
+      Promise.resolve(groqHttpOk({ recipes })),
+    )
+
+    expect(result.ok).toBe(true)
+    expect(result.recipes).toHaveLength(4)
   })
 
   it('strips markdown fences around the JSON payload', async () => {
@@ -124,7 +184,7 @@ describe('generateRecipeWithGroq — responses', () => {
     )
 
     expect(result.ok).toBe(true)
-    expect(result.recipe?.recipeName).toBe('Test Egg Rice')
+    expect(result.recipes?.[0].recipeName).toBe('Test Egg Rice')
   })
 
   it('fails with http-429 on rate limiting', async () => {
@@ -183,7 +243,7 @@ describe('generateRecipeWithGroq — responses', () => {
     )
 
     expect(result.ok).toBe(true)
-    expect(result.recipe?.instructions).toEqual([
+    expect(result.recipes?.[0].instructions).toEqual([
       'Beat the eggs.',
       'Fry the rice.',
       'Combine and serve.',

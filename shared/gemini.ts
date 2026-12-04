@@ -8,7 +8,7 @@
 
 import { z } from 'zod'
 
-import { EQUIPMENT_IDS } from './registries'
+import { EQUIPMENT_IDS, RECIPE_COUNT_MAX } from './registries'
 import type {
   DietaryPreferenceId,
   MealPlanGenerateRequest,
@@ -64,6 +64,40 @@ export const geminiRecipeSchema = z.object({
 
 export type GeminiRecipe = z.infer<typeof geminiRecipeSchema>
 
+/**
+ * One generation call asks for several distinct recipes (2026-12-05
+ * multi-suggestion expansion). Models occasionally answer with a single
+ * bare recipe object instead of the requested wrapper; both shapes are
+ * accepted by normalising before validation.
+ */
+export const geminiRecipeBatchSchema = z.object({
+  recipes: z
+    .array(geminiRecipeSchema)
+    .min(1)
+    .max(RECIPE_COUNT_MAX),
+})
+
+export type GeminiRecipeBatch = z.infer<typeof geminiRecipeBatchSchema>
+
+/**
+ * Wrap a bare single-recipe answer into the batch shape and cap the array
+ * length. Any genuinely malformed payload is left untouched so the strict
+ * schema rejects it.
+ */
+export function normalizeRecipeBatch(parsed: unknown): unknown {
+  if (typeof parsed !== 'object' || parsed === null) {
+    return parsed
+  }
+  const record = parsed as Record<string, unknown>
+  if (Array.isArray(record.recipes)) {
+    return { recipes: record.recipes.slice(0, RECIPE_COUNT_MAX) }
+  }
+  if (typeof record.recipeName === 'string') {
+    return { recipes: [record] }
+  }
+  return parsed
+}
+
 /** Reasons a Gemini attempt fails and falls back. */
 export type GeminiFailureReason =
   | 'not-configured'
@@ -74,18 +108,38 @@ export type GeminiFailureReason =
   | 'invalid-json'
   | 'schema-rejected'
 
-export interface GeminiResult {
+export interface GeminiRecipesResult {
   ok: boolean
-  recipe?: GeminiRecipe
+  recipes?: GeminiRecipe[]
   failureReason?: GeminiFailureReason
 }
 
 /** Build the natural-language prompt from a validated request. */
 export function buildPrompt(request: RecipeGenerateRequest): string {
-  const parts: string[] = [
-    `Create ONE original home-cooking recipe.`,
+  const count = Math.min(Math.max(request.recipeCount ?? 1, 1), RECIPE_COUNT_MAX)
+  const parts: string[] = []
+  if (count > 1) {
+    parts.push(
+      `Create ${count} distinct original home-cooking recipes.`,
+      'The recipes must be clearly different from each other: different main ingredients, techniques or accompaniments. Never submit near-identical dishes.',
+    )
+  } else {
+    parts.push('Create ONE original home-cooking recipe.')
+  }
+  if (request.dishName) {
+    if (count > 1) {
+      parts.push(
+        `The user wants to cook this specific dish: ${request.dishName}. Every recipe must be a version of that exact dish, varied honestly in approach (for example a quicker version and a more traditional version), using the ingredients listed below.`,
+      )
+    } else {
+      parts.push(
+        `The user wants to cook this specific dish: ${request.dishName}. The recipe must be that exact dish, adapted honestly to the ingredients listed below.`,
+      )
+    }
+  }
+  parts.push(
     `Available ingredients the cook already has: ${request.availableIngredients.join(', ')}.`,
-  ]
+  )
   if (request.purchasableIngredients.length > 0) {
     parts.push(
       `Ingredients the cook is willing to buy if needed: ${request.purchasableIngredients.join(', ')}.`,
@@ -118,20 +172,62 @@ export function buildPrompt(request: RecipeGenerateRequest): string {
     'Use plain supermarket ingredient names an everyday cook would recognise.',
     'Write the name, description and instructions as plain natural sentences. Never use em-dashes (—) anywhere; use full stops or commas instead.',
     'Instructions must be numbered steps of 1-3 sentences each, written for a beginner cook.',
+    `Reply as a single JSON object of the shape {"recipes": [recipe objects]} holding ${count} recipe object(s).`,
     `EQUIPMENT DECLARATION: include an "equipment" array listing every kitchen appliance the recipe needs, using ONLY these exact values: ${EQUIPMENT_IDS.join(', ')}. A recipe cooked in a pot or pan on a hob is ["stove"]. A no-cook recipe is an empty array. Never invent other appliance names.`,
   )
   return parts.join(' ')
 }
 
+/** Recipe-object property map shared by the recipe and meal-plan response schemas. */
+const GEMINI_RECIPE_RESPONSE_PROPERTIES = {
+  recipeName: { type: 'STRING' },
+  description: { type: 'STRING' },
+  cuisine: { type: 'STRING' },
+  dietTags: { type: 'ARRAY', items: { type: 'STRING' } },
+  ingredients: {
+    type: 'ARRAY',
+    items: {
+      type: 'OBJECT',
+      properties: {
+        name: { type: 'STRING' },
+        quantity: { type: 'NUMBER' },
+        unit: { type: 'STRING' },
+      },
+      required: ['name', 'quantity', 'unit'],
+    },
+  },
+  instructions: { type: 'ARRAY', items: { type: 'STRING' } },
+  preparationTime: { type: 'INTEGER' },
+  cookingTime: { type: 'INTEGER' },
+  servings: { type: 'INTEGER' },
+  equipment: {
+    type: 'ARRAY',
+    items: { type: 'STRING', enum: [...EQUIPMENT_IDS] },
+  },
+} as const
+
+const GEMINI_RECIPE_RESPONSE_REQUIRED = [
+  'recipeName',
+  'description',
+  'cuisine',
+  'ingredients',
+  'instructions',
+  'preparationTime',
+  'cookingTime',
+  'servings',
+] as const
+
 /**
  * Call Gemini generateContent with a JSON response schema.
  * `fetchImpl` is injected so tests never hit the network.
+ * Returns every distinct recipe the model produced (2026-12-05
+ * multi-suggestion expansion); safety review happens in the orchestrator.
  */
 export async function generateRecipeWithGemini(
   request: RecipeGenerateRequest,
   env: GeminiEnv,
   fetchImpl: typeof fetch = fetch,
-): Promise<GeminiResult> {
+): Promise<GeminiRecipesResult> {
   const apiKey = env.GEMINI_API_KEY
   if (!apiKey || apiKey.trim() === '') {
     return { ok: false, failureReason: 'not-configured' }
@@ -160,41 +256,16 @@ export async function generateRecipeWithGemini(
           responseSchema: {
             type: 'OBJECT',
             properties: {
-              recipeName: { type: 'STRING' },
-              description: { type: 'STRING' },
-              cuisine: { type: 'STRING' },
-              dietTags: { type: 'ARRAY', items: { type: 'STRING' } },
-              ingredients: {
+              recipes: {
                 type: 'ARRAY',
                 items: {
                   type: 'OBJECT',
-                  properties: {
-                    name: { type: 'STRING' },
-                    quantity: { type: 'NUMBER' },
-                    unit: { type: 'STRING' },
-                  },
-                  required: ['name', 'quantity', 'unit'],
+                  properties: GEMINI_RECIPE_RESPONSE_PROPERTIES,
+                  required: [...GEMINI_RECIPE_RESPONSE_REQUIRED],
                 },
               },
-              instructions: { type: 'ARRAY', items: { type: 'STRING' } },
-              preparationTime: { type: 'INTEGER' },
-              cookingTime: { type: 'INTEGER' },
-              servings: { type: 'INTEGER' },
-              equipment: {
-                type: 'ARRAY',
-                items: { type: 'STRING', enum: [...EQUIPMENT_IDS] },
-              },
             },
-            required: [
-              'recipeName',
-              'description',
-              'cuisine',
-              'ingredients',
-              'instructions',
-              'preparationTime',
-              'cookingTime',
-              'servings',
-            ],
+            required: ['recipes'],
           },
         },
       }),
@@ -239,12 +310,12 @@ export async function generateRecipeWithGemini(
     return { ok: false, failureReason: 'invalid-json' }
   }
 
-  const recipe = geminiRecipeSchema.safeParse(parsedJson)
-  if (!recipe.success) {
+  const batch = geminiRecipeBatchSchema.safeParse(normalizeRecipeBatch(parsedJson))
+  if (!batch.success) {
     return { ok: false, failureReason: 'schema-rejected' }
   }
 
-  return { ok: true, recipe: recipe.data }
+  return { ok: true, recipes: batch.data.recipes }
 }
 
 /** Pull the first text part out of a generateContent response body. */
@@ -461,42 +532,8 @@ export async function generateMealPlanWithGemini(
                 type: 'ARRAY',
                 items: {
                   type: 'OBJECT',
-                  properties: {
-                    recipeName: { type: 'STRING' },
-                    description: { type: 'STRING' },
-                    cuisine: { type: 'STRING' },
-                    dietTags: { type: 'ARRAY', items: { type: 'STRING' } },
-                    ingredients: {
-                      type: 'ARRAY',
-                      items: {
-                        type: 'OBJECT',
-                        properties: {
-                          name: { type: 'STRING' },
-                          quantity: { type: 'NUMBER' },
-                          unit: { type: 'STRING' },
-                        },
-                        required: ['name', 'quantity', 'unit'],
-                      },
-                    },
-                    instructions: { type: 'ARRAY', items: { type: 'STRING' } },
-                    preparationTime: { type: 'INTEGER' },
-                    cookingTime: { type: 'INTEGER' },
-                    servings: { type: 'INTEGER' },
-                    equipment: {
-                      type: 'ARRAY',
-                      items: { type: 'STRING', enum: [...EQUIPMENT_IDS] },
-                    },
-                  },
-                  required: [
-                    'recipeName',
-                    'description',
-                    'cuisine',
-                    'ingredients',
-                    'instructions',
-                    'preparationTime',
-                    'cookingTime',
-                    'servings',
-                  ],
+                  properties: GEMINI_RECIPE_RESPONSE_PROPERTIES,
+                  required: [...GEMINI_RECIPE_RESPONSE_REQUIRED],
                 },
               },
               days: {

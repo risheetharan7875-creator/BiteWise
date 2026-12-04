@@ -339,17 +339,20 @@ As a user with a few ingredients at home, I want a recipe that fits my allergies
 - Estimated total cost and cost per serving.
 - Structured allergen tags.
 - Safety warnings.
-- `source: "gemini"` or `source: "fallback"`.
+- Per-suggestion `source: "gemini"`, `"groq"` or `"fallback"` (2026-12-05: one request returns several suggestions; a mixed AI/library set is normal).
 
 #### User interactions
 
 - Add/remove ingredient chips.
 - Select filters.
+- Optionally name the specific dish to cook (2026-12-05; empty means any dish).
+- Choose how many suggestions to receive (2, 3 or 4; 2026-12-05).
 - Submit generation request.
 - View loading state.
+- Browse the suggestion cards and View any of them.
 - View recipe detail.
 - Save or unsave favourite.
-- Regenerate.
+- Regenerate the viewed suggestion only, or regenerate the whole set.
 - Add to meal planner.
 - Launch Cook With Me.
 
@@ -357,13 +360,15 @@ As a user with a few ingredients at home, I want a recipe that fits my allergies
 
 - Ingredient selector.
 - Preference filter panel.
+- Specific-dish input (optional).
+- Suggestion-count select.
+- Suggestion card grid.
 - Recipe result card.
 - Recipe detail page.
 - Ingredient list.
 - Nutrition breakdown.
 - Cost summary.
-- Source badge.
-- Regenerate and save controls.
+- Regenerate and save controls (per-suggestion and set-level).
 
 #### Dependencies
 
@@ -380,6 +385,8 @@ As a user with a few ingredients at home, I want a recipe that fits my allergies
 - Given a known allergen is selected, when a recipe containing that allergen is produced, the app must reject or replace it before display.
 - Given Gemini returns invalid JSON, when generation is requested, the app must return a fallback recipe or a safe error.
 - Given a fallback recipe is displayed, the UI must not describe it as AI-generated.
+- Given a specific dish is named and no library recipe matches it, when the fallback path is used, the app must show an honest "not found" warning rather than mislabelling an unrelated recipe (2026-12-05).
+- Given a suggestion count is requested, when the AI returns fewer safe recipes, the app must top up the set from the library with per-suggestion source labels, never duplicates (2026-12-05).
 
 ---
 

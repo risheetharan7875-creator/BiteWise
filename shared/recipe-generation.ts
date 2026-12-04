@@ -16,6 +16,8 @@
 import { checkAllergens, checkCustomAllergens } from './allergen-check'
 import { computeCost } from './cost'
 import {
+  FALLBACK_RECIPES,
+  filterFallbackPoolByDishName,
   scaleFallbackIngredients,
   selectFallbackRecipe,
   type FallbackRecipe,
@@ -35,6 +37,7 @@ import type {
   GeneratedRecipe,
   RecipeGenerateRequest,
   RecipeGenerateSuccess,
+  RecipeSuggestion,
 } from './types'
 
 export interface GenerationOutcome {
@@ -73,8 +76,15 @@ const GROQ_RETRYABLE_FAILURES: ReadonlyArray<GeminiFailureReason> = [
 ]
 
 /**
- * Generate a recipe. Always returns a complete API response body plus the
- * HTTP status it should be sent with.
+ * Generate recipe suggestions. Always returns a complete API response body
+ * plus the HTTP status it should be sent with.
+ *
+ * One AI call asks for `recipeCount` distinct recipes (2026-12-05
+ * expansion); every recipe is individually safety-reviewed, and any slots
+ * the AI could not fill (failure, unsafe answer, too few recipes) are
+ * topped up from the BiteWise library with honest per-suggestion source
+ * labels. When the user names a specific dish, the AI prompt steers toward
+ * it and the fallback pool is filtered by title match.
  */
 export async function generateRecipe(
   request: RecipeGenerateRequest,
@@ -85,58 +95,115 @@ export async function generateRecipe(
   const randomId = deps.randomId ?? defaultRandomId
   const fetchImpl = deps.fetchImpl ?? fetch
   const seed = request.seed ?? 0
+  const count = request.recipeCount ?? 1
+  const customAllergies = request.customAllergies ?? []
 
   const gemini = await generateRecipeWithGemini(request, env, fetchImpl)
 
-  const customAllergies = request.customAllergies ?? []
-
-  if (gemini.ok && gemini.recipe) {
-    const review = reviewGeminiRecipe(gemini.recipe, request)
-    if (review.passed) {
-      const recipe = buildRecipeFromAi(
-        gemini.recipe,
-        request,
-        randomId,
-        'gemini',
-      )
-      return successResponse(
-        appendCustomAllergyWarning(recipe, customAllergies),
-        'gemini',
-        now,
-      )
+  // AI recipes that pass the deterministic safety review, deduplicated by
+  // name so a model repeating itself never yields duplicate suggestions.
+  const aiRecipes: Array<{ recipe: GeminiRecipe; source: 'gemini' | 'groq' }> = []
+  const collectReviewed = (recipes: GeminiRecipe[], source: 'gemini' | 'groq'): void => {
+    for (const recipe of recipes) {
+      if (aiRecipes.length >= count) {
+        return
+      }
+      const review = reviewGeminiRecipe(recipe, request)
+      if (!review.passed) {
+        continue
+      }
+      const name = recipe.recipeName.trim().toLowerCase()
+      if (aiRecipes.some((existing) => existing.recipe.recipeName.trim().toLowerCase() === name)) {
+        continue
+      }
+      aiRecipes.push({ recipe, source })
     }
-    // Failed safety validation → fall through to the labelled fallback.
+  }
+
+  let geminiTimedOut = false
+  if (gemini.ok && gemini.recipes) {
+    collectReviewed(gemini.recipes, 'gemini')
   } else if (
     gemini.failureReason &&
     GROQ_RETRYABLE_FAILURES.includes(gemini.failureReason)
   ) {
+    // Safety-review rejections deliberately do not reach this branch: the
+    // AI answered, just unsafely, and the deterministic fallback applies.
     const groq = await generateRecipeWithGroq(request, env, fetchImpl)
-    if (groq.ok && groq.recipe) {
-      const review = reviewGeminiRecipe(groq.recipe, request)
-      if (review.passed) {
-        const recipe = buildRecipeFromAi(groq.recipe, request, randomId, 'groq')
-        return successResponse(
-          appendCustomAllergyWarning(recipe, customAllergies),
-          'groq',
-          now,
-        )
+    if (groq.ok && groq.recipes) {
+      collectReviewed(groq.recipes, 'groq')
+    }
+  } else if (gemini.failureReason === 'timeout') {
+    geminiTimedOut = true
+  }
+
+  const suggestions: RecipeSuggestion[] = []
+
+  for (const ai of aiRecipes) {
+    const recipe = buildRecipeFromAi(ai.recipe, request, randomId, ai.source)
+    suggestions.push({
+      recipe: appendCustomAllergyWarning(recipe, customAllergies),
+      source: ai.source,
+    })
+  }
+
+  const fallbackNeeded = count - suggestions.length
+  if (fallbackNeeded > 0) {
+    const dishName = request.dishName?.trim() || undefined
+    let dishPool: FallbackRecipe[]
+    let dishWarning: string | null = null
+    if (dishName) {
+      const matching = filterFallbackPoolByDishName(FALLBACK_RECIPES, dishName)
+      if (matching.length > 0) {
+        dishPool = matching
+      } else {
+        dishPool = FALLBACK_RECIPES
+        dishWarning = `No BiteWise library recipe matched the dish "${dishName}", so a close alternative was used instead.`
       }
-      // Failed safety validation → fall through to the labelled fallback.
+    } else {
+      dishPool = FALLBACK_RECIPES
+    }
+
+    // Each pass removes the already-selected recipes from the pool, so the
+    // deterministic seed rotation can never repeat a suggestion.
+    const usedIds = new Set<string>()
+    for (let index = 0; index < fallbackNeeded; index += 1) {
+      const effectivePool = dishPool.filter((recipe) => !usedIds.has(recipe.id))
+      if (effectivePool.length === 0) {
+        break
+      }
+      const fallback = selectFallbackRecipe(
+        request.allergies,
+        request.dietaryPreferences,
+        request.cuisine,
+        request.maxCookingMinutes,
+        seed + index,
+        effectivePool,
+        undefined,
+        customAllergies,
+      )
+
+      if (!fallback.recipe) {
+        break
+      }
+
+      usedIds.add(fallback.recipe.id)
+      const recipe = buildRecipeFromFallback(fallback.recipe, request)
+      recipe.warnings.push(...fallback.warnings)
+      if (dishWarning) {
+        recipe.warnings.push(dishWarning)
+      }
+      if (geminiTimedOut) {
+        recipe.warnings.push(AI_TIMEOUT_HINT)
+      }
+      suggestions.push({
+        recipe: appendCustomAllergyWarning(recipe, customAllergies),
+        source: 'fallback',
+      })
     }
   }
 
-  const fallback = selectFallbackRecipe(
-    request.allergies,
-    request.dietaryPreferences,
-    request.cuisine,
-    request.maxCookingMinutes,
-    seed,
-    undefined,
-    undefined,
-    customAllergies,
-  )
-
-  if (!fallback.recipe) {
+  if (suggestions.length === 0) {
     return errorResponse(
       422,
       'ALLERGEN_CONFLICT',
@@ -144,19 +211,7 @@ export async function generateRecipe(
     )
   }
 
-  const recipe = buildRecipeFromFallback(fallback.recipe, request)
-  const body = successResponse(recipe, 'fallback', now).body as RecipeGenerateSuccess
-
-  // Merge fallback-selection warnings (soft constraint relaxations).
-  body.recipe.warnings = [...fallback.warnings, ...body.recipe.warnings]
-  if (customAllergies.length > 0) {
-    body.recipe.warnings.push(CUSTOM_ALLERGY_WARNING)
-  }
-  if (gemini.failureReason === 'timeout') {
-    body.recipe.warnings.push(AI_TIMEOUT_HINT)
-  }
-
-  return { status: 200, body }
+  return successResponse(suggestions, now)
 }
 
 /**
@@ -325,17 +380,15 @@ export function assembleRecipe(input: {
 }
 
 function successResponse(
-  recipe: GeneratedRecipe,
-  source: 'gemini' | 'groq' | 'fallback',
+  suggestions: RecipeSuggestion[],
   now: () => Date,
 ): GenerationOutcome {
   return {
     status: 200,
     body: {
-      recipe,
-      source,
+      suggestions,
       generatedAt: now().toISOString(),
-    },
+    } satisfies RecipeGenerateSuccess,
   }
 }
 

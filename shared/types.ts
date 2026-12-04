@@ -118,6 +118,19 @@ export interface RecipeGenerateRequest {
    * fallback results rotate even for identical inputs.
    */
   seed?: number
+  /**
+   * Optional name of the specific dish the user wants to cook (2026-12-05
+   * expansion). Steers the AI prompt toward that exact dish and, on the
+   * fallback path, selects library recipes whose titles match it.
+   */
+  dishName?: string
+  /**
+   * How many distinct recipe suggestions to return (2026-12-05 expansion).
+   * Defaults to 1 for pre-existing clients. The AI is asked for this many
+   * distinct recipes in one call; unfilled slots are topped up from the
+   * BiteWise library with honest per-suggestion source labels.
+   */
+  recipeCount?: number
 }
 
 /** A single ingredient line in a generated recipe. */
@@ -179,10 +192,20 @@ export interface GeneratedRecipe {
 /** Where the recipe came from. Never misrepresent fallback as AI-generated. */
 export type RecipeSource = 'gemini' | 'groq' | 'fallback'
 
-/** Success response of POST /api/recipes/generate. */
-export interface RecipeGenerateSuccess {
+/** One suggested recipe plus its honest source label. */
+export interface RecipeSuggestion {
   recipe: GeneratedRecipe
   source: RecipeSource
+}
+
+/** Success response of POST /api/recipes/generate. */
+export interface RecipeGenerateSuccess {
+  /**
+   * The suggested recipes (2026-12-05 expansion: one request returns
+   * multiple suggestions). Ordered: AI-reviewed recipes first, then
+   * library fallbacks. Always at least one on success.
+   */
+  suggestions: RecipeSuggestion[]
   generatedAt: string
 }
 

@@ -511,6 +511,42 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
 ]
 
 /**
+ * Filter a fallback pool down to recipes whose titles match a requested
+ * dish name (2026-12-05 specific-dish expansion). Best-effort matching:
+ * a recipe matches when its title contains every meaningful word of the
+ * request (with simple plural tolerance). An empty result means no
+ * library recipe matches, and the caller relaxes honestly with a warning.
+ */
+export function filterFallbackPoolByDishName(
+  pool: FallbackRecipe[],
+  dishName: string,
+): FallbackRecipe[] {
+  const tokens = dishName
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((token) => token.length >= 3)
+  if (tokens.length === 0) {
+    return []
+  }
+
+  const titleMatches = (recipe: FallbackRecipe, token: string): boolean => {
+    const words = recipe.title
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+    return words.some(
+      (word) =>
+        word === token ||
+        (token.length >= 4 && word.startsWith(token)) ||
+        (word.length >= 4 && token.startsWith(word)),
+    )
+  }
+
+  return pool.filter((recipe) => tokens.every((token) => titleMatches(recipe, token)))
+}
+
+/**
  * Select a deterministic fallback recipe.
  *
  * Allergies (registry and free-text), vegetarian/vegan preferences and

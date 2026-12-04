@@ -16,12 +16,13 @@ import {
   buildMealPlanPrompt,
   buildPrompt,
   geminiMealPlanSchema,
-  geminiRecipeSchema,
+  geminiRecipeBatchSchema,
   normalizeMealPlanDayIndices,
   type GeminiFailureReason,
   type GeminiMealPlan,
   type GeminiRecipe,
 } from './gemini'
+import { RECIPE_COUNT_MAX } from './registries'
 import type {
   MealPlanGenerateRequest,
   RecipeGenerateRequest,
@@ -45,7 +46,8 @@ export const GROQ_TIMEOUT_MS = 12_000
 export type GroqFailureReason = GeminiFailureReason
 export type GroqResult = {
   ok: boolean
-  recipe?: GeminiRecipe
+  /** Every distinct recipe the model produced (2026-12-05 expansion). */
+  recipes?: GeminiRecipe[]
   failureReason?: GroqFailureReason
 }
 export type GroqMealPlanResult = {
@@ -54,17 +56,22 @@ export type GroqMealPlanResult = {
   failureReason?: GroqFailureReason
 }
 
-/** System prompt describing the exact JSON contract for a single recipe. */
+/** System prompt describing the exact JSON contract for recipe suggestions. */
 const RECIPE_SYSTEM_PROMPT = [
   'You are a home-cooking assistant for an app that generates affordable recipes.',
   'Reply with ONLY a single JSON object and nothing else. No markdown fences, no explanation.',
   'The JSON object must have exactly this shape:',
-  '{"recipeName": string, "description": string, "cuisine": string,',
-  '"dietTags": string[], "ingredients": [{"name": string, "quantity": number, "unit": string}],',
-  '"instructions": string[], "preparationTime": integer minutes,',
-  '"cookingTime": integer minutes, "servings": integer}.',
-  '"instructions" MUST be a JSON ARRAY of separate step strings, for example',
-  '["Chop the onion.", "Fry the egg.", "Serve with rice."]. Never one long string.',
+  '{"recipes": [recipe objects]}. The "recipes" array holds as many distinct',
+  'recipes as the user asked for.',
+  'Each recipe object has the shape {"recipeName": string, "description": string,',
+  '"cuisine": string, "dietTags": string[], "ingredients": [{"name": string,',
+  '"quantity": number, "unit": string}], "instructions": string[],',
+  '"preparationTime": integer minutes, "cookingTime": integer minutes,',
+  '"servings": integer, "equipment": string[]}.',
+  '"instructions" in every recipe MUST be a JSON ARRAY of separate step strings,',
+  'for example ["Chop the onion.", "Fry the egg.", "Serve with rice."]. Never one long string.',
+  'When several recipes are requested they must be clearly different dishes or',
+  'clearly different versions of the requested dish. Never repeat a recipe.',
   'Quantities must be realistic. Units must be simple (g, ml, piece, cup, tbsp, tsp).',
   'Every ingredient must have a specific measurable quantity. Never "to taste", "a pinch" or "as needed".',
   'Write the name, description and instructions as plain natural sentences. Never use em-dashes (—) anywhere; use full stops or commas instead.',
@@ -138,7 +145,7 @@ function coerceRecipeInstructions(value: unknown): unknown {
 }
 
 /**
- * Call Groq chat completions with JSON mode for a single recipe.
+ * Call Groq chat completions with JSON mode for recipe suggestions.
  * `fetchImpl` is injected so tests never hit the network.
  */
 export async function generateRecipeWithGroq(
@@ -168,11 +175,14 @@ export async function generateRecipeWithGroq(
         model,
         messages: [
           { role: 'system', content: RECIPE_SYSTEM_PROMPT },
-          { role: 'user', content: `${buildPrompt(request)} Reply with only the JSON object.` },
+          { role: 'user', content: `${buildPrompt(request)} Reply with only the JSON object holding the recipes array.` },
         ],
         temperature: 0.7,
         response_format: { type: 'json_object' },
         reasoning_effort: 'low',
+        // Generous completion budget: several recipes in one reply can
+        // exceed the default cap and truncate the JSON mid-string.
+        max_tokens: 4000,
       }),
       signal: controller.signal,
     })
@@ -330,11 +340,25 @@ function parseRecipeText(text: string): GroqResult {
     return { ok: false, failureReason: 'invalid-json' }
   }
 
-  const recipe = geminiRecipeSchema.safeParse(coerceRecipeInstructions(parsedJson))
-  if (!recipe.success) {
+  // Normalise both accepted shapes: the requested {"recipes": [...]}
+  // wrapper and a bare single-recipe object. Coerce each recipe's quirky
+  // fields before schema validation.
+  if (typeof parsedJson === 'object' && parsedJson !== null) {
+    const record = parsedJson as Record<string, unknown>
+    if (Array.isArray(record.recipes)) {
+      record.recipes = record.recipes
+        .slice(0, RECIPE_COUNT_MAX)
+        .map((recipe) => coerceRecipeInstructions(recipe))
+    } else if (typeof record.recipeName === 'string') {
+      parsedJson = { recipes: [coerceRecipeInstructions(record)] }
+    }
+  }
+
+  const batch = geminiRecipeBatchSchema.safeParse(parsedJson)
+  if (!batch.success) {
     return { ok: false, failureReason: 'schema-rejected' }
   }
-  return { ok: true, recipe: recipe.data }
+  return { ok: true, recipes: batch.data.recipes }
 }
 
 function parseMealPlanText(text: string, days: number): GroqMealPlanResult {

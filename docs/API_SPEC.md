@@ -14,7 +14,7 @@ Repository inspection at the time of review found:
 - `functions/api/meal-plans/generate.ts` implements `POST /api/meal-plans/generate` (§20) on top of `shared/meal-plan-generation.ts`, `shared/grocery.ts` and `shared/budget.ts`.
 - No other `functions/` routes exist yet; their sections remain planned contracts.
 
-For the implemented endpoints, request and response behaviour is enforced by code: server-side Zod validation (`shared/request-schema.ts`), the generation orchestrators (`shared/recipe-generation.ts`, `shared/meal-plan-generation.ts`) and HTTP adapters in `functions/`. The shared layer has 585 passing Vitest tests (53 suites) covering validation, allergen safety (including free-text custom-allergy name matching), nutrition/cost computation, budget arithmetic, grocery consolidation, the Groq second rung, fallback triggers, fallback-library consistency (1300 hand-authored recipes, exactly 100 per cuisine, explicit equipment tags on every recipe, at least ten single-appliance recipes per non-stove appliance, cuisine/diet/allergen coverage), AI equipment-tag defaulting, recipe reference-photo resolution (TheMealDB keyless layer plus the optional Pexels backstop) and response shape. Live production behaviour was verified on the deployed Cloudflare Pages URL after the Phase 3 deployment (2026-12-02) and again after the Phase 4 deployment (2026-12-02): `GET /api/health` returns `ok`, the Phase 4 build is live on all routes, and `POST /api/meal-plans/generate` returned a validated labelled fallback plan (source `fallback`, seven days, four slots per day, app-computed cost and nutrition, budget over-spend warning) with correct 400/405/415 error shapes. During the Phase 4 check the Gemini API was quota-limited, so both generation endpoints served the designed fallback path. A recheck after the Groq rung deployment (2026-12-02) confirmed the full chain live: nine consecutive `POST /api/meal-plans/generate` requests were served by Gemini (`source: "gemini"`), Groq (`source: "groq"`) and the labelled library fallback (`source: "fallback"`), and `/api/recipes/generate` returned a real Gemini recipe; nutrition, cost, allergens and warnings were app-computed in every response.
+For the implemented endpoints, request and response behaviour is enforced by code: server-side Zod validation (`shared/request-schema.ts`), the generation orchestrators (`shared/recipe-generation.ts`, `shared/meal-plan-generation.ts`) and HTTP adapters in `functions/`. The shared layer has 593 passing Vitest tests (53 suites) covering validation, allergen safety (including free-text custom-allergy name matching), nutrition/cost computation, budget arithmetic, grocery consolidation, the Groq second rung, fallback triggers, multi-suggestion generation with per-suggestion source labels and library top-up (2026-12-05), specific-dish steering of the AI prompt and the fallback title match (2026-12-05), fallback-library consistency (1300 hand-authored recipes, exactly 100 per cuisine, explicit equipment tags on every recipe, at least ten single-appliance recipes per non-stove appliance, cuisine/diet/allergen coverage), AI equipment-tag defaulting and response shape. Live production behaviour was verified on the deployed Cloudflare Pages URL after the Phase 3 deployment (2026-12-02) and again after the Phase 4 deployment (2026-12-02): `GET /api/health` returns `ok`, the Phase 4 build is live on all routes, and `POST /api/meal-plans/generate` returned a validated labelled fallback plan (source `fallback`, seven days, four slots per day, app-computed cost and nutrition, budget over-spend warning) with correct 400/405/415 error shapes. During the Phase 4 check the Gemini API was quota-limited, so both generation endpoints served the designed fallback path. A recheck after the Groq rung deployment (2026-12-02) confirmed the full chain live: nine consecutive `POST /api/meal-plans/generate` requests were served by Gemini (`source: "gemini"`), Groq (`source: "groq"`) and the labelled library fallback (`source: "fallback"`), and `/api/recipes/generate` returned a real Gemini recipe; nutrition, cost, allergens and warnings were app-computed in every response.
 
 Before any endpoint is marked Implemented, its function file must exist at the documented route path and its request/response behaviour must match this specification. If implementation differs, the code and this document must be updated together.
 
@@ -210,7 +210,7 @@ Success responses use named root keys appropriate to the endpoint:
 | Response type | Root keys |
 |---|---|
 | Health | `status`, `service`, `checkedAt` |
-| Recipe generation | `recipe`, `source`, `generatedAt` |
+| Recipe generation | `suggestions` (array of `{ recipe, source }`), `generatedAt` (2026-12-05) |
 | Meal-plan generation | `plan`, `source`, `generatedAt` |
 | Substitution | `original`, `alternatives`, `warnings` |
 | Cooking steps | `recipeId`, `steps`, `source`, `generatedAt` |
@@ -557,7 +557,7 @@ Minimal or no explicit limit. This endpoint must not call Gemini or Firebase.
 
 ## 19. POST `/api/recipes/generate`
 
-**Status:** Implemented — `functions/api/recipes/generate.ts` on top of the shared generation core (`shared/recipe-generation.ts`, `shared/gemini.ts`, `shared/fallback-recipes.ts`). The `budget` request field from the original plan is **not yet accepted** and is deferred to a later phase; the optional `seed` field was added for deterministic regenerate rotation.
+**Status:** Implemented — `functions/api/recipes/generate.ts` on top of the shared generation core (`shared/recipe-generation.ts`, `shared/gemini.ts`, `shared/fallback-recipes.ts`). The `budget` request field from the original plan is **not yet accepted** and is deferred to a later phase; the optional `seed` field was added for deterministic regenerate rotation, and the optional `dishName` and `recipeCount` fields plus the multi-suggestion response shape arrived with the 2026-12-05 expansion.
 
 ### Purpose
 
@@ -600,11 +600,13 @@ No path or query parameters. Body fields are defined in the validation rules.
   "servings": 2,
   "country": "MY",
   "currency": "MYR",
-  "seed": 0
+  "seed": 0,
+  "dishName": "nasi lemak",
+  "recipeCount": 3
 }
 ```
 
-`allergies`, `dietaryPreferences`, `cuisine` and `fitnessGoal` use the registry ids defined in `shared/registries.ts` (e.g. `balanced_eating`, `indian`, `peanut`). `customAllergies` (2026-12) accepts free-text allergies beyond the registry: they are passed to the AI as strict requirements and deterministically matched against recipe ingredient names (conservative substring match — see `checkCustomAllergens` in `shared/allergen-check.ts`). `seed` (optional, 0–1000) rotates fallback selection deterministically; the client increments it on regenerate.
+`allergies`, `dietaryPreferences`, `cuisine` and `fitnessGoal` use the registry ids defined in `shared/registries.ts` (e.g. `balanced_eating`, `indian`, `peanut`). `customAllergies` (2026-12) accepts free-text allergies beyond the registry: they are passed to the AI as strict requirements and deterministically matched against recipe ingredient names (conservative substring match — see `checkCustomAllergens` in `shared/allergen-check.ts`). `seed` (optional, 0–1000) rotates fallback selection deterministically; the client increments it on regenerate. `dishName` (optional, 2026-12-05) names the specific dish the user wants to cook: it steers the AI prompts toward that exact dish and, on the fallback path, filters the library by title match (an honest "dish not found" warning is attached when nothing matches). `recipeCount` (optional, 2026-12-05, 1–4, default 1 for pre-existing clients) asks for several distinct recipe suggestions in one request; the AI is asked for that many distinct recipes and any unfilled slots are topped up from the BiteWise library.
 
 ### Validation rules
 
@@ -624,57 +626,69 @@ Server-side validation is Zod (`shared/request-schema.ts`) and is the security b
 | `country` | string | No | Literal `MY`; default `MY` |
 | `currency` | string | No | Literal `MYR`; default `MYR` |
 | `seed` | integer | No | 0–1000; used for deterministic fallback rotation |
+| `dishName` | string | No | 1–80 chars after trim; `A–Z a–z 0–9 space - ' ( ) , .` only; steers the AI prompt and the fallback title match (2026-12-05) |
+| `recipeCount` | integer | No | 1–4; default 1 (pre-existing clients); how many distinct suggestions to return (2026-12-05) |
 | `budget` | object | Deferred | Not accepted in this phase |
 
 ### Example success response JSON — implemented
 
 ```json
 {
-  "recipe": {
-    "recipeId": "<uuid-for-gemini | fallback-<id>-s<seed> for fallback>",
-    "recipeName": "<recipe-name>",
-    "description": "<short-description>",
-    "cuisine": "Indian",
-    "dietTags": ["balanced"],
-    "ingredients": [
-      {
-        "name": "egg",
-        "quantity": 2,
-        "unit": "piece",
-        "isAvailable": true,
-        "estimatedPrice": 0,
-        "currency": "MYR",
-        "priceSource": "<source-or-null>",
-        "priceLastUpdated": "<iso-date-or-null>"
-      }
-    ],
-    "instructions": ["<step-1>", "<step-2>"],
-    "preparationTime": 5,
-    "cookingTime": 15,
-    "servings": 2,
-    "nutritionPerServing": {
-      "calories": 0,
-      "protein": 0,
-      "carbohydrates": 0,
-      "fat": 0,
-      "basis": "reference-data"
+  "suggestions": [
+    {
+      "recipe": {
+        "recipeId": "<uuid-for-gemini | fallback-<id>-s<seed> for fallback>",
+        "recipeName": "<recipe-name>",
+        "description": "<short-description>",
+        "cuisine": "Indian",
+        "dietTags": ["balanced"],
+        "ingredients": [
+          {
+            "name": "egg",
+            "quantity": 2,
+            "unit": "piece",
+            "isAvailable": true,
+            "estimatedPrice": 0,
+            "currency": "MYR",
+            "priceSource": "<source-or-null>",
+            "priceLastUpdated": "<iso-date-or-null>"
+          }
+        ],
+        "instructions": ["<step-1>", "<step-2>"],
+        "preparationTime": 5,
+        "cookingTime": 15,
+        "servings": 2,
+        "nutritionPerServing": {
+          "calories": 0,
+          "protein": 0,
+          "carbohydrates": 0,
+          "fat": 0,
+          "basis": "reference-data"
+        },
+        "estimatedCost": {
+          "total": 0,
+          "perServing": 0,
+          "currency": "MYR",
+          "basis": "estimated"
+        },
+        "allergens": ["egg"],
+        "warnings": ["Check packaging and cross-contamination information."],
+        "equipment": ["stove"]
+      },
+      "source": "gemini"
     },
-    "estimatedCost": {
-      "total": 0,
-      "perServing": 0,
-      "currency": "MYR",
-      "basis": "estimated"
-    },
-    "allergens": ["egg"],
-    "warnings": ["Check packaging and cross-contamination information."],
-    "equipment": ["stove"]
-  },
-  "source": "gemini",
+    {
+      "recipe": { "recipeId": "fallback-<library-id>-s<seed>", "...": "..." },
+      "source": "fallback"
+    }
+  ],
   "generatedAt": "<iso-8601-timestamp>"
 }
 ```
 
-If fallback is used, the same structure applies with `"source": "fallback"` and a `recipeId` of the form `fallback-<library-id>-s<seed>`. `nutritionPerServing.basis` is `partial-reference-data` when any ingredient is missing from the reference catalogue. `equipment` (2026-12) lists the registry appliance ids the recipe needs — trusted hand-authored tags for library recipes; for AI recipes the model's own declaration, validated against the registry, with `["stove"]` as the honest default when the model states nothing valid (`[]` means genuinely no-cook). Recipe photography was removed entirely (2026-12): the `imageUrl` field no longer exists in responses (the runtime TheMealDB/Pexels resolution layer and the client's local dish photo library were both deleted), and recipe cards render without images. The client re-validates this entire shape with Zod before displaying anything.
+The response shape changed on 2026-12-05: the former top-level `recipe`/`source` pair was replaced by a `suggestions` array of `{ recipe, source }` entries (one per requested suggestion). Suggestions are ordered AI-first: recipes the AI produced and that passed the deterministic safety review (deduplicated by name) come first, library fallbacks fill the remaining slots so the client always receives the requested count whenever safe recipes exist. Each suggestion carries its own honest `source` (`gemini`, `groq` or `fallback`); a mixed set is normal. A model answering with a bare single recipe object instead of the requested `{"recipes": [...]}` wrapper is accepted and normalised (one AI suggestion plus library top-ups).
+
+If fallback is used, the same recipe structure applies with `source` `"fallback"` and a `recipeId` of the form `fallback-<library-id>-s<seed>`. When `dishName` is set but no library title matches it, the fallback recipes carry the honest warning that no library recipe matched the dish. `nutritionPerServing.basis` is `partial-reference-data` when any ingredient is missing from the reference catalogue. `equipment` (2026-12) lists the registry appliance ids the recipe needs — trusted hand-authored tags for library recipes; for AI recipes the model's own declaration, validated against the registry, with `["stove"]` as the honest default when the model states nothing valid (`[]` means genuinely no-cook). Recipe photography was removed entirely (2026-12): the `imageUrl` field no longer exists in responses (the runtime TheMealDB/Pexels resolution layer and the client's local dish photo library were both deleted), and recipe cards render without images. The client re-validates this entire shape with Zod before displaying anything.
 
 ### Example error response JSON — implemented
 
@@ -710,7 +724,7 @@ When no safe recipe exists (declared allergens conflict with every fallback cand
 | 429 | Rate limit exceeded (`RATE_LIMITED`, includes `Retry-After`) |
 | 503 | Firebase token verification temporarily unavailable |
 
-Gemini quota errors (429/5xx), timeouts, invalid JSON, schema violations and failed safety validation never surface as API errors — they always produce a labelled fallback recipe with status 200.
+Gemini quota errors (429/5xx), timeouts, invalid JSON, schema violations and failed safety validation never surface as API errors — they always produce labelled fallback suggestions with status 200.
 
 ### Rate-limit behaviour
 
@@ -722,14 +736,14 @@ Gemini quota errors (429/5xx), timeouts, invalid JSON, schema violations and fai
 
 ### Relevant business rules
 
-- `source` must be exactly `gemini`, `groq` or `fallback`.
+- Every suggestion's `source` must be exactly `gemini`, `groq` or `fallback` (per suggestion, not per response, since 2026-12-05).
 - Nutrition is calculated from reference data, never accepted from Gemini.
 - Cost is calculated from catalogue estimates, never accepted from Gemini.
 - Known allergens are filtered deterministically.
 - Unknown ingredients are not marked safe.
 - Fallback is never labelled AI-generated.
 - Packaging and cross-contamination warnings are included where allergens are relevant.
-- The API returns a recipe suggestion; saving is performed by the client through guest storage or Firestore.
+- The API returns recipe suggestions (as many as `recipeCount`, whenever safe recipes exist); saving is performed by the client through guest storage or Firestore.
 
 ---
 

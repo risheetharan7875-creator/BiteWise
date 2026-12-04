@@ -15,8 +15,7 @@ import type {
   CuisineId,
   DietaryPreferenceId,
   FitnessGoalId,
-  GeneratedRecipe,
-  RecipeSource,
+  RecipeSuggestion,
 } from '@shared/types'
 
 export interface RecipeGenerationInput {
@@ -31,12 +30,15 @@ export interface RecipeGenerationInput {
   maxCookingMinutes: number
   servings: number
   seed?: number
+  /** Optional name of the specific dish the user wants to cook. */
+  dishName?: string
+  /** How many distinct recipe suggestions to request (2026-12-05). */
+  recipeCount?: number
 }
 
 export interface RecipeGenerationResult {
   ok: boolean
-  recipe?: GeneratedRecipe
-  source?: RecipeSource
+  suggestions?: RecipeSuggestion[]
   generatedAt?: string
   error?: string
 }
@@ -68,25 +70,31 @@ const ingredientSchema = z.object({
 })
 
 const responseSchema = z.object({
-  recipe: z.object({
-    recipeId: z.string().min(1),
-    recipeName: z.string().min(1),
-    description: z.string().min(1),
-    cuisine: z.string().min(1),
-    dietTags: z.array(z.string()),
-    ingredients: z.array(ingredientSchema).min(1),
-    instructions: z.array(z.string().min(1)).min(1),
-    preparationTime: z.number().nonnegative(),
-    cookingTime: z.number().positive(),
-    servings: z.number().positive(),
-    nutritionPerServing: nutritionSchema,
-    estimatedCost: costSchema,
-    allergens: z.array(z.string()),
-    warnings: z.array(z.string()),
-    /** Registry equipment ids (2026-12); sanitised again on persistence. */
-    equipment: z.array(z.enum(EQUIPMENT_IDS)).optional(),
-  }),
-  source: z.enum(['gemini', 'groq', 'fallback']),
+  suggestions: z
+    .array(
+      z.object({
+        recipe: z.object({
+          recipeId: z.string().min(1),
+          recipeName: z.string().min(1),
+          description: z.string().min(1),
+          cuisine: z.string().min(1),
+          dietTags: z.array(z.string()),
+          ingredients: z.array(ingredientSchema).min(1),
+          instructions: z.array(z.string().min(1)).min(1),
+          preparationTime: z.number().nonnegative(),
+          cookingTime: z.number().positive(),
+          servings: z.number().positive(),
+          nutritionPerServing: nutritionSchema,
+          estimatedCost: costSchema,
+          allergens: z.array(z.string()),
+          warnings: z.array(z.string()),
+          /** Registry equipment ids (2026-12); sanitised again on persistence. */
+          equipment: z.array(z.enum(EQUIPMENT_IDS)).optional(),
+        }),
+        source: z.enum(['gemini', 'groq', 'fallback']),
+      }),
+    )
+    .min(1),
   generatedAt: z.string().min(1),
 })
 
@@ -165,6 +173,10 @@ export async function requestRecipeGeneration(
         country: 'MY',
         currency: 'MYR',
         ...(input.seed !== undefined ? { seed: input.seed } : {}),
+        ...(input.dishName !== undefined && input.dishName.trim() !== ''
+          ? { dishName: input.dishName.trim() }
+          : {}),
+        ...(input.recipeCount !== undefined ? { recipeCount: input.recipeCount } : {}),
       }),
     })
   } catch {
@@ -199,8 +211,7 @@ export async function requestRecipeGeneration(
 
   return {
     ok: true,
-    recipe: parsed.data.recipe,
-    source: parsed.data.source,
+    suggestions: parsed.data.suggestions,
     generatedAt: parsed.data.generatedAt,
   }
 }

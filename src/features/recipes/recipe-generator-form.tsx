@@ -9,8 +9,10 @@ import {
   CUISINES,
   CUSTOM_ALLERGIES_MAX,
   CUSTOM_ALLERGY_NAME_MAX_LENGTH,
+  DISH_NAME_MAX_LENGTH,
   DIETARY_PREFERENCES,
   FITNESS_GOALS,
+  RECIPE_COUNT_OPTIONS,
 } from '@shared/registries'
 import { COMMON_INGREDIENT_IDS } from '@shared/ingredient-data'
 import type {
@@ -44,6 +46,15 @@ const customAllergyName = z
     message: 'Custom allergies may only contain letters, spaces, hyphens and apostrophes.',
   })
 
+/** Optional specific-dish steering (2026-12-05). Empty means "any dish". */
+const dishName = z
+  .string()
+  .trim()
+  .max(DISH_NAME_MAX_LENGTH, `Dish name must be ${DISH_NAME_MAX_LENGTH} characters or fewer.`)
+  .refine((value) => value === '' || /^[a-zA-Z0-9\s\-'(),.]+$/.test(value), {
+    message: 'Dish name may only contain letters, numbers, spaces and simple punctuation.',
+  })
+
 const formSchema = z.object({
   availableIngredients: z
     .array(ingredientName)
@@ -67,6 +78,14 @@ const formSchema = z.object({
     .int('Servings must be a whole number.')
     .min(1, 'At least 1 serving.')
     .max(12, 'At most 12 servings.'),
+  dishName,
+  recipeCount: z.coerce
+    .number()
+    .int('Recipe suggestions must be a whole number.')
+    .refine(
+      (value) => RECIPE_COUNT_OPTIONS.includes(value),
+      'Choose a suggestion count option.',
+    ),
 })
 
 type FormValues = z.output<typeof formSchema>
@@ -100,6 +119,8 @@ export function RecipeGeneratorForm({ onSubmit, isGenerating }: RecipeGeneratorF
       fitnessGoal: 'balanced_eating',
       maxCookingMinutes: 30,
       servings: 2,
+      dishName: '',
+      recipeCount: 3,
     },
   })
 
@@ -120,6 +141,8 @@ export function RecipeGeneratorForm({ onSubmit, isGenerating }: RecipeGeneratorF
       fitnessGoal: values.fitnessGoal,
       maxCookingMinutes: values.maxCookingMinutes,
       servings: values.servings,
+      ...(values.dishName.trim() !== '' ? { dishName: values.dishName.trim() } : {}),
+      recipeCount: values.recipeCount,
     })
   })
 
@@ -269,6 +292,53 @@ export function RecipeGeneratorForm({ onSubmit, isGenerating }: RecipeGeneratorF
             </div>
           </div>
 
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <label htmlFor="dish-name" className="block text-label text-ink">
+                Specific dish <span className="text-subtle">(optional)</span>
+              </label>
+              <Input
+                id="dish-name"
+                type="text"
+                maxLength={DISH_NAME_MAX_LENGTH}
+                placeholder="e.g. nasi lemak, aglio e olio"
+                {...register('dishName')}
+                aria-invalid={errors.dishName ? 'true' : undefined}
+              />
+              {errors.dishName ? (
+                <p role="alert" className="text-body-sm text-danger">
+                  {errors.dishName.message}
+                </p>
+              ) : (
+                <p className="text-caption text-subtle">
+                  Know what you want to cook? Name it and every suggestion will be
+                  that dish, fitted to your ingredients.
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="recipe-count" className="block text-label text-ink">
+                Recipe suggestions
+              </label>
+              <select
+                id="recipe-count"
+                {...register('recipeCount')}
+                aria-invalid={errors.recipeCount ? 'true' : undefined}
+                className="h-10 w-full rounded-md border border-input bg-surface px-3 text-body-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {RECIPE_COUNT_OPTIONS.map((count) => (
+                  <option key={count} value={count}>
+                    {count} choices
+                  </option>
+                ))}
+              </select>
+              <p className="text-caption text-subtle">
+                Each generate gives you several distinct recipes to pick from.
+              </p>
+            </div>
+          </div>
+
           <Button
             type="submit"
             variant="chilli"
@@ -279,12 +349,12 @@ export function RecipeGeneratorForm({ onSubmit, isGenerating }: RecipeGeneratorF
             {isGenerating ? (
               <>
                 <LoaderCircle className="animate-spin" aria-hidden="true" />
-                Generating recipe…
+                Generating recipes…
               </>
             ) : (
               <>
                 <Sparkles aria-hidden="true" />
-                Generate recipe
+                Generate recipes
               </>
             )}
           </Button>

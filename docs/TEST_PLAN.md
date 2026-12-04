@@ -347,11 +347,15 @@ For every endpoint where applicable:
 | ID | Endpoint | Scenario | Expected |
 |---|---|---|---|
 | API-H-01 | `GET /api/health` | Valid GET | 200 status object |
-| API-G-01 | `POST /api/recipes/generate` | Valid request, Gemini available | 200 recipe with `source: "gemini"` |
+| API-G-01 | `POST /api/recipes/generate` | Valid request, Gemini available | 200 suggestions with per-suggestion `source: "gemini"` (2026-12-05 shape) |
 | API-G-02 | `POST /api/recipes/generate` | Gemini 429 | 200 labelled fallback or safe quota/fallback error |
 | API-G-03 | `POST /api/recipes/generate` | Allergy conflict | Deterministic conflict handling |
 | API-G-04 | `POST /api/recipes/generate` | Invalid servings | 400 INVALID_REQUEST |
 | API-G-05 | `POST /api/recipes/generate` | Invalid Gemini JSON | 200 fallback if safe, otherwise 502 |
+| API-G-06 | `POST /api/recipes/generate` | `recipeCount: 3`, AI returns one recipe | 200 with one `gemini` suggestion plus two `fallback` top-ups, never duplicates |
+| API-G-07 | `POST /api/recipes/generate` | `recipeCount: 0` or `5` | 400 INVALID_REQUEST |
+| API-G-08 | `POST /api/recipes/generate` | `dishName` with unsupported characters | 400 INVALID_REQUEST |
+| API-G-09 | `POST /api/recipes/generate` | `dishName` with no library match, AI down | 200 fallback recipes with the honest "no library recipe matched" warning |
 | API-M-01 | `POST /api/meal-plans/generate` | Valid 7-day request | 7-day structured plan |
 | API-M-02 | `POST /api/meal-plans/generate` | `days: 6` | 400 INVALID_REQUEST |
 | API-S-01 | `POST /api/substitutions/suggest` | Budget reason | Alternatives with deterministic saving |

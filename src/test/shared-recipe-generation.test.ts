@@ -60,11 +60,11 @@ describe('generateRecipe — Gemini success path', () => {
 
     expect(outcome.status).toBe(200)
     const body = outcome.body as unknown as {
-      source: string
-      recipe: Record<string, unknown>
+      suggestions: Array<{ source: string; recipe: Record<string, unknown> }>
     }
-    expect(body.source).toBe('gemini')
-    expect(body.recipe.recipeName).toBe('Test Egg Rice')
+    expect(body.suggestions).toHaveLength(1)
+    expect(body.suggestions[0].source).toBe('gemini')
+    expect(body.suggestions[0].recipe.recipeName).toBe('Test Egg Rice')
   })
 
   it('computes nutrition from reference data, never from Gemini', async () => {
@@ -72,12 +72,14 @@ describe('generateRecipe — Gemini success path', () => {
 
     const outcome = await generateRecipe(baseRequest, env)
     const body = outcome.body as {
-      recipe: { nutritionPerServing: { calories: number; basis: string } }
+      suggestions: Array<{
+        recipe: { nutritionPerServing: { calories: number; basis: string } }
+      }>
     }
 
     // 2 eggs (100 g → 143 kcal) + 150 g rice (547.5 kcal) = 690.5 / 2 servings
-    expect(body.recipe.nutritionPerServing.calories).toBe(345)
-    expect(body.recipe.nutritionPerServing.basis).toBe('reference-data')
+    expect(body.suggestions[0].recipe.nutritionPerServing.calories).toBe(345)
+    expect(body.suggestions[0].recipe.nutritionPerServing.basis).toBe('reference-data')
   })
 
   it('computes cost from the catalogue and skips available ingredients', async () => {
@@ -88,20 +90,22 @@ describe('generateRecipe — Gemini success path', () => {
       env,
     )
     const body = outcome.body as {
-      recipe: {
-        ingredients: Array<{ name: string; isAvailable: boolean; estimatedPrice: number }>
-        estimatedCost: { total: number; perServing: number; basis: string }
-      }
+      suggestions: Array<{
+        recipe: {
+          ingredients: Array<{ name: string; isAvailable: boolean; estimatedPrice: number }>
+          estimatedCost: { total: number; perServing: number; basis: string }
+        }
+      }>
     }
 
-    const egg = body.recipe.ingredients.find((i) => i.name === 'Egg')
-    const rice = body.recipe.ingredients.find((i) => i.name === 'White rice')
+    const egg = body.suggestions[0].recipe.ingredients.find((i) => i.name === 'Egg')
+    const rice = body.suggestions[0].recipe.ingredients.find((i) => i.name === 'White rice')
 
     expect(egg?.isAvailable).toBe(true)
     expect(egg?.estimatedPrice).toBe(0)
     expect(rice?.isAvailable).toBe(false)
-    expect(body.recipe.estimatedCost.total).toBeCloseTo(0.9, 2) // 150 g rice @ RM0.60/100 g
-    expect(body.recipe.estimatedCost.basis).toBe('estimated')
+    expect(body.suggestions[0].recipe.estimatedCost.total).toBeCloseTo(0.9, 2) // 150 g rice @ RM0.60/100 g
+    expect(body.suggestions[0].recipe.estimatedCost.basis).toBe('estimated')
   })
 
   it('scales quantities when Gemini ignores the serving size', async () => {
@@ -111,12 +115,14 @@ describe('generateRecipe — Gemini success path', () => {
 
     const outcome = await generateRecipe(baseRequest, env)
     const body = outcome.body as {
-      recipe: { servings: number; ingredients: Array<{ name: string; quantity: number }> }
+      suggestions: Array<{
+        recipe: { servings: number; ingredients: Array<{ name: string; quantity: number }> }
+      }>
     }
 
-    expect(body.recipe.servings).toBe(2)
-    expect(body.recipe.ingredients.find((i) => i.name === 'Egg')?.quantity).toBe(1)
-    expect(body.recipe.ingredients.find((i) => i.name === 'White rice')?.quantity).toBe(75)
+    expect(body.suggestions[0].recipe.servings).toBe(2)
+    expect(body.suggestions[0].recipe.ingredients.find((i) => i.name === 'Egg')?.quantity).toBe(1)
+    expect(body.suggestions[0].recipe.ingredients.find((i) => i.name === 'White rice')?.quantity).toBe(75)
   })
 
   it('carries the model-declared equipment tags on the generated recipe', async () => {
@@ -125,18 +131,22 @@ describe('generateRecipe — Gemini success path', () => {
     )
 
     const outcome = await generateRecipe(baseRequest, env)
-    const body = outcome.body as { recipe: { equipment?: string[] } }
+    const body = outcome.body as {
+      suggestions: Array<{ recipe: { equipment?: string[] } }>
+    }
 
-    expect(body.recipe.equipment).toEqual(['microwave'])
+    expect(body.suggestions[0].recipe.equipment).toEqual(['microwave'])
   })
 
   it('defaults to the stove baseline when the model states no equipment', async () => {
     stubFetch(() => Promise.resolve(geminiHttpOk(geminiRecipePayload)))
 
     const outcome = await generateRecipe(baseRequest, env)
-    const body = outcome.body as { recipe: { equipment?: string[] } }
+    const body = outcome.body as {
+      suggestions: Array<{ recipe: { equipment?: string[] } }>
+    }
 
-    expect(body.recipe.equipment).toEqual(['stove'])
+    expect(body.suggestions[0].recipe.equipment).toEqual(['stove'])
   })
 
   it('defaults to the stove baseline when the model invents unregistered appliances', async () => {
@@ -145,9 +155,11 @@ describe('generateRecipe — Gemini success path', () => {
     )
 
     const outcome = await generateRecipe(baseRequest, env)
-    const body = outcome.body as { recipe: { equipment?: string[] } }
+    const body = outcome.body as {
+      suggestions: Array<{ recipe: { equipment?: string[] } }>
+    }
 
-    expect(body.recipe.equipment).toEqual(['stove'])
+    expect(body.suggestions[0].recipe.equipment).toEqual(['stove'])
   })
 
   it('does not send the API key in the request body', async () => {
@@ -159,6 +171,259 @@ describe('generateRecipe — Gemini success path', () => {
     const call = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
     expect(call[0]).toContain('gemini-test-model:generateContent')
     expect(JSON.stringify(call[1].body)).not.toContain('test-key')
+  })
+})
+
+describe('generateRecipe — multiple suggestions (2026-12-05 expansion)', () => {
+  const secondRecipePayload = {
+    ...geminiRecipePayload,
+    recipeName: 'Test Egg Fried Rice',
+    ingredients: [
+      { name: 'egg', quantity: 2, unit: 'piece' },
+      { name: 'white rice', quantity: 200, unit: 'g' },
+    ],
+  }
+
+  const thirdRecipePayload = {
+    ...geminiRecipePayload,
+    recipeName: 'Test Egg Porridge',
+    ingredients: [
+      { name: 'egg', quantity: 1, unit: 'piece' },
+      { name: 'white rice', quantity: 120, unit: 'g' },
+    ],
+  }
+
+  it('returns every distinct AI recipe when the model answers with a batch', async () => {
+    stubFetch(() =>
+      Promise.resolve(
+        geminiHttpOk({
+          recipes: [geminiRecipePayload, secondRecipePayload, thirdRecipePayload],
+        }),
+      ),
+    )
+
+    const outcome = await generateRecipe({ ...baseRequest, recipeCount: 3 }, env)
+    const body = outcome.body as {
+      suggestions: Array<{ source: string; recipe: { recipeName: string; recipeId: string } }>
+    }
+
+    expect(outcome.status).toBe(200)
+    expect(body.suggestions).toHaveLength(3)
+    for (const suggestion of body.suggestions) {
+      expect(suggestion.source).toBe('gemini')
+      expect(suggestion.recipe.recipeId).toMatch(/^gemini-/)
+    }
+    expect(body.suggestions.map((s) => s.recipe.recipeName)).toEqual([
+      'Test Egg Rice',
+      'Test Egg Fried Rice',
+      'Test Egg Porridge',
+    ])
+  })
+
+  it('accepts a single bare recipe object from the model as a one-item batch', async () => {
+    stubFetch(() => Promise.resolve(geminiHttpOk(geminiRecipePayload)))
+
+    const outcome = await generateRecipe({ ...baseRequest, recipeCount: 3 }, env)
+    const body = outcome.body as {
+      suggestions: Array<{ source: string; recipe: { recipeName: string } }>
+    }
+
+    // One AI recipe plus two library top-ups.
+    expect(body.suggestions).toHaveLength(3)
+    expect(body.suggestions[0].source).toBe('gemini')
+    expect(body.suggestions[0].recipe.recipeName).toBe('Test Egg Rice')
+    expect(body.suggestions[1].source).toBe('fallback')
+    expect(body.suggestions[2].source).toBe('fallback')
+  })
+
+  it('tops up unfilled slots from the library with honest per-suggestion sources', async () => {
+    stubFetch(() =>
+      Promise.resolve(geminiHttpOk({ recipes: [geminiRecipePayload] })),
+    )
+
+    const outcome = await generateRecipe({ ...baseRequest, recipeCount: 3 }, env)
+    const body = outcome.body as {
+      suggestions: Array<{ source: string; recipe: { recipeId: string } }>
+    }
+
+    expect(body.suggestions).toHaveLength(3)
+    expect(body.suggestions.map((s) => s.source)).toEqual(['gemini', 'fallback', 'fallback'])
+    const ids = body.suggestions.map((s) => s.recipe.recipeId)
+    expect(new Set(ids).size).toBe(3)
+  })
+
+  it('caps the suggestion count when the model returns more recipes than requested', async () => {
+    stubFetch(() =>
+      Promise.resolve(
+        geminiHttpOk({
+          recipes: [
+            geminiRecipePayload,
+            secondRecipePayload,
+            thirdRecipePayload,
+            { ...geminiRecipePayload, recipeName: 'Test Egg Omelette' },
+            { ...geminiRecipePayload, recipeName: 'Test Egg Soup' },
+          ],
+        }),
+      ),
+    )
+
+    const outcome = await generateRecipe({ ...baseRequest, recipeCount: 2 }, env)
+    const body = outcome.body as {
+      suggestions: Array<{ recipe: { recipeName: string } }>
+    }
+
+    expect(body.suggestions).toHaveLength(2)
+  })
+
+  it('deduplicates AI recipes that repeat the same name', async () => {
+    stubFetch(() =>
+      Promise.resolve(
+        geminiHttpOk({
+          recipes: [geminiRecipePayload, { ...geminiRecipePayload, cookingTime: 12 }],
+        }),
+      ),
+    )
+
+    const outcome = await generateRecipe({ ...baseRequest, recipeCount: 2 }, env)
+    const body = outcome.body as {
+      suggestions: Array<{ source: string; recipe: { recipeName: string } }>
+    }
+
+    expect(body.suggestions).toHaveLength(2)
+    expect(body.suggestions[0].source).toBe('gemini')
+    // The repeat was replaced by a library recipe, not a duplicate.
+    expect(body.suggestions[1].source).toBe('fallback')
+  })
+
+  it('drops only the unsafe AI recipe and tops up the rest', async () => {
+    // "peanut butter" is not a catalogue item, so only the free-text
+    // custom-allergy name check catches it (registry allergy matching
+    // works through catalogue metadata).
+    const unsafeRecipe = {
+      ...secondRecipePayload,
+      ingredients: [
+        { name: 'peanut butter', quantity: 30, unit: 'g' },
+        { name: 'white rice', quantity: 150, unit: 'g' },
+      ],
+    }
+    stubFetch(() =>
+      Promise.resolve(geminiHttpOk({ recipes: [unsafeRecipe, geminiRecipePayload] })),
+    )
+
+    const outcome = await generateRecipe(
+      { ...baseRequest, customAllergies: ['peanut'], recipeCount: 2 },
+      env,
+    )
+    const body = outcome.body as {
+      suggestions: Array<{
+        source: string
+        recipe: { recipeName: string; allergens: string[] }
+      }>
+    }
+
+    expect(body.suggestions).toHaveLength(2)
+    // The safe AI recipe comes first; the unsafe one was dropped.
+    expect(body.suggestions[0].recipe.recipeName).toBe('Test Egg Rice')
+    expect(body.suggestions[0].source).toBe('gemini')
+    expect(body.suggestions[1].source).toBe('fallback')
+    for (const suggestion of body.suggestions) {
+      expect(suggestion.recipe.recipeName).not.toBe('Test Egg Fried Rice')
+    }
+  })
+
+  it('rotates the fallback top-ups when the seed changes', async () => {
+    stubFetch(() => Promise.resolve(new Response('unavailable', { status: 500 })))
+
+    const first = await generateRecipe({ ...baseRequest, recipeCount: 3, seed: 0 }, env)
+    const second = await generateRecipe({ ...baseRequest, recipeCount: 3, seed: 1 }, env)
+
+    const firstBody = first.body as { suggestions: Array<{ recipe: { recipeId: string } }> }
+    const secondBody = second.body as { suggestions: Array<{ recipe: { recipeId: string } }> }
+
+    expect(firstBody.suggestions).toHaveLength(3)
+    expect(secondBody.suggestions).toHaveLength(3)
+    const firstIds = new Set(firstBody.suggestions.map((s) => s.recipe.recipeId))
+    const secondIds = new Set(secondBody.suggestions.map((s) => s.recipe.recipeId))
+    expect([...firstIds].filter((id) => secondIds.has(id)).length).toBeLessThan(3)
+  })
+
+  it('returns a 422 error only when no safe recipe exists at all', async () => {
+    stubFetch(() => Promise.resolve(new Response('unavailable', { status: 500 })))
+
+    // Every ingredient name contains at least one vowel, so declaring the
+    // vowels themselves as custom allergies deterministically conflicts
+    // with every library recipe and empties the hard-filtered pool.
+    const outcome = await generateRecipe(
+      {
+        ...baseRequest,
+        customAllergies: ['a', 'e', 'i', 'o', 'u'],
+      },
+      env,
+    )
+
+    expect(outcome.status).toBe(422)
+    const body = outcome.body as { error: { code: string } }
+    expect(body.error.code).toBe('ALLERGEN_CONFLICT')
+  })
+})
+
+describe('generateRecipe — specific dish steering (2026-12-05 expansion)', () => {
+  it('tells the AI the exact dish the user wants', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(geminiHttpOk(geminiRecipePayload)))
+    stubFetch(fetchMock as unknown as typeof fetch)
+
+    await generateRecipe(
+      { ...baseRequest, dishName: 'nasi lemak', recipeCount: 2 },
+      env,
+    )
+
+    const call = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    const bodyText = JSON.stringify(call[1].body)
+    expect(bodyText).toContain('nasi lemak')
+    expect(bodyText).toContain('specific dish')
+  })
+
+  it('selects library fallbacks whose titles match the requested dish', async () => {
+    stubFetch(() => Promise.resolve(new Response('unavailable', { status: 500 })))
+
+    const outcome = await generateRecipe(
+      { ...baseRequest, dishName: 'rendang', recipeCount: 3 },
+      env,
+    )
+    const body = outcome.body as {
+      suggestions: Array<{
+        source: string
+        recipe: { recipeName: string; recipeId: string }
+      }>
+    }
+
+    expect(body.suggestions.length).toBeGreaterThanOrEqual(1)
+    for (const suggestion of body.suggestions) {
+      expect(suggestion.source).toBe('fallback')
+      expect(suggestion.recipe.recipeName.toLowerCase()).toContain('rendang')
+    }
+  })
+
+  it('warns honestly when the dish has no library match', async () => {
+    stubFetch(() => Promise.resolve(new Response('unavailable', { status: 500 })))
+
+    const outcome = await generateRecipe(
+      { ...baseRequest, dishName: 'quixotic zephyr bake', recipeCount: 2 },
+      env,
+    )
+    const body = outcome.body as {
+      suggestions: Array<{
+        recipe: { recipeName: string; warnings: string[] }
+      }>
+    }
+
+    expect(body.suggestions).toHaveLength(2)
+    for (const suggestion of body.suggestions) {
+      expect(suggestion.recipe.warnings.join(' ')).toContain(
+        'No BiteWise library recipe matched',
+      )
+      expect(suggestion.recipe.recipeName.toLowerCase()).not.toContain('quixotic')
+    }
   })
 })
 
@@ -185,19 +450,19 @@ describe('generateRecipe — fallback triggers', () => {
     stubFetch(() => Promise.resolve(new Response('rate limited', { status: 429 })))
 
     const outcome = await generateRecipe(baseRequest, env)
-    const body = outcome.body as { source: string }
+    const body = outcome.body as { suggestions: Array<{ source: string }> }
 
     expect(outcome.status).toBe(200)
-    expect(body.source).toBe('fallback')
+    expect(body.suggestions[0].source).toBe('fallback')
   })
 
   it('falls back on Gemini HTTP 5xx', async () => {
     stubFetch(() => Promise.resolve(new Response('boom', { status: 503 })))
 
     const outcome = await generateRecipe(baseRequest, env)
-    const body = outcome.body as { source: string }
+    const body = outcome.body as { suggestions: Array<{ source: string }> }
 
-    expect(body.source).toBe('fallback')
+    expect(body.suggestions[0].source).toBe('fallback')
   })
 
   it('falls back on invalid JSON in the Gemini response', async () => {
@@ -213,9 +478,9 @@ describe('generateRecipe — fallback triggers', () => {
     )
 
     const outcome = await generateRecipe(baseRequest, env)
-    const body = outcome.body as { source: string }
+    const body = outcome.body as { suggestions: Array<{ source: string }> }
 
-    expect(body.source).toBe('fallback')
+    expect(body.suggestions[0].source).toBe('fallback')
   })
 
   it('falls back when the Gemini payload fails the schema', async () => {
@@ -223,9 +488,9 @@ describe('generateRecipe — fallback triggers', () => {
     stubFetch(() => Promise.resolve(geminiHttpOk(invalid)))
 
     const outcome = await generateRecipe(baseRequest, env)
-    const body = outcome.body as { source: string }
+    const body = outcome.body as { suggestions: Array<{ source: string }> }
 
-    expect(body.source).toBe('fallback')
+    expect(body.suggestions[0].source).toBe('fallback')
   })
 
   it('falls back on timeout', async () => {
@@ -236,10 +501,12 @@ describe('generateRecipe — fallback triggers', () => {
     })
 
     const outcome = await generateRecipe(baseRequest, env)
-    const body = outcome.body as { source: string; recipe: { warnings: string[] } }
+    const body = outcome.body as {
+      suggestions: Array<{ source: string; recipe: { warnings: string[] } }>
+    }
 
-    expect(body.source).toBe('fallback')
-    expect(body.recipe.warnings.join(' ')).toContain('took too long')
+    expect(body.suggestions[0].source).toBe('fallback')
+    expect(body.suggestions[0].recipe.warnings.join(' ')).toContain('took too long')
   })
 
   it('falls back when GEMINI_API_KEY is not configured', async () => {
@@ -247,9 +514,9 @@ describe('generateRecipe — fallback triggers', () => {
     stubFetch(fetchMock as unknown as typeof fetch)
 
     const outcome = await generateRecipe(baseRequest, {})
-    const body = outcome.body as { source: string }
+    const body = outcome.body as { suggestions: Array<{ source: string }> }
 
-    expect(body.source).toBe('fallback')
+    expect(body.suggestions[0].source).toBe('fallback')
     // No provider was contacted at all — the runtime photo lookup layer
     // was removed (2026-12), so nothing leaves the machine on fallback.
     expect(fetchMock.mock.calls).toHaveLength(0)
@@ -261,14 +528,16 @@ describe('generateRecipe — fallback triggers', () => {
 
     const outcome = await generateRecipe(baseRequest, env)
     const body = outcome.body as {
-      source: string
-      recipe: { preparationTime: number; cookingTime: number }
+      suggestions: Array<{
+        source: string
+        recipe: { preparationTime: number; cookingTime: number }
+      }>
     }
 
-    expect(body.source).toBe('fallback')
-    expect(body.recipe.preparationTime + body.recipe.cookingTime).toBeLessThanOrEqual(
-      baseRequest.maxCookingMinutes,
-    )
+    expect(body.suggestions[0].source).toBe('fallback')
+    expect(
+      body.suggestions[0].recipe.preparationTime + body.suggestions[0].recipe.cookingTime,
+    ).toBeLessThanOrEqual(baseRequest.maxCookingMinutes)
   })
 })
 
@@ -299,11 +568,39 @@ describe('generateRecipe — Groq second rung', () => {
     })
 
     const outcome = await generateRecipe(baseRequest, groqEnv)
-    const body = outcome.body as { source: string; recipe: { recipeId: string } }
+    const body = outcome.body as {
+      suggestions: Array<{ source: string; recipe: { recipeId: string } }>
+    }
 
     expect(outcome.status).toBe(200)
-    expect(body.source).toBe('groq')
-    expect(body.recipe.recipeId).toMatch(/^groq-/)
+    expect(body.suggestions[0].source).toBe('groq')
+    expect(body.suggestions[0].recipe.recipeId).toMatch(/^groq-/)
+  })
+
+  it('fills the whole set from Groq when the model returns a batch', async () => {
+    stubFetch((url: unknown) => {
+      if (String(url).includes('groq.com')) {
+        return Promise.resolve(
+          groqHttpOk({
+            recipes: [
+              geminiRecipePayload,
+              { ...geminiRecipePayload, recipeName: 'Test Egg Fried Rice' },
+            ],
+          }),
+        )
+      }
+      return Promise.resolve(new Response('rate limited', { status: 429 }))
+    })
+
+    const outcome = await generateRecipe({ ...baseRequest, recipeCount: 2 }, groqEnv)
+    const body = outcome.body as {
+      suggestions: Array<{ source: string; recipe: { recipeName: string } }>
+    }
+
+    expect(body.suggestions).toHaveLength(2)
+    for (const suggestion of body.suggestions) {
+      expect(suggestion.source).toBe('groq')
+    }
   })
 
   it('still succeeds via Groq when Gemini is not configured', async () => {
@@ -317,18 +614,18 @@ describe('generateRecipe — Groq second rung', () => {
     const outcome = await generateRecipe(baseRequest, {
       GROQ_API_KEY: 'groq-test-key',
     })
-    const body = outcome.body as { source: string }
+    const body = outcome.body as { suggestions: Array<{ source: string }> }
 
-    expect(body.source).toBe('groq')
+    expect(body.suggestions[0].source).toBe('groq')
   })
 
   it('falls back to the library when both providers fail', async () => {
     stubFetch(() => Promise.resolve(new Response('rate limited', { status: 429 })))
 
     const outcome = await generateRecipe(baseRequest, groqEnv)
-    const body = outcome.body as { source: string }
+    const body = outcome.body as { suggestions: Array<{ source: string }> }
 
-    expect(body.source).toBe('fallback')
+    expect(body.suggestions[0].source).toBe('fallback')
   })
 
   it('does not call Groq after a Gemini timeout', async () => {
@@ -340,9 +637,9 @@ describe('generateRecipe — Groq second rung', () => {
     stubFetch(fetchMock as unknown as typeof fetch)
 
     const outcome = await generateRecipe(baseRequest, groqEnv)
-    const body = outcome.body as { source: string }
+    const body = outcome.body as { suggestions: Array<{ source: string }> }
 
-    expect(body.source).toBe('fallback')
+    expect(body.suggestions[0].source).toBe('fallback')
     const urls = (fetchMock.mock.calls as unknown as Array<[string]>).map(([url]) => url)
     const aiUrls = urls.filter((url) => !url.includes('themealdb.com'))
     expect(aiUrls).toHaveLength(1)
@@ -360,9 +657,9 @@ describe('generateRecipe — Groq second rung', () => {
       { ...baseRequest, allergies: ['egg'] },
       groqEnv,
     )
-    const body = outcome.body as { source: string }
+    const body = outcome.body as { suggestions: Array<{ source: string }> }
 
-    expect(body.source).toBe('fallback')
+    expect(body.suggestions[0].source).toBe('fallback')
     // One Gemini call, no Groq retry, no photo lookups.
     const urls = (fetchMock.mock.calls as unknown as Array<[string]>).map(([url]) => url)
     expect(urls.filter((url) => !url.includes('themealdb.com'))).toHaveLength(1)
@@ -376,9 +673,9 @@ describe('generateRecipe — Groq second rung', () => {
       { ...baseRequest, allergies: ['egg'] },
       groqEnv,
     )
-    const body = outcome.body as { source: string }
+    const body = outcome.body as { suggestions: Array<{ source: string }> }
 
-    expect(body.source).toBe('fallback')
+    expect(body.suggestions[0].source).toBe('fallback')
   })
 })
 
@@ -392,12 +689,14 @@ describe('generateRecipe — deterministic allergen safety', () => {
       env,
     )
     const body = outcome.body as {
-      source: string
-      recipe: { allergens: string[] }
+      suggestions: Array<{
+        source: string
+        recipe: { allergens: string[] }
+      }>
     }
 
-    expect(body.source).toBe('fallback')
-    expect(body.recipe.allergens).not.toContain('Egg')
+    expect(body.suggestions[0].source).toBe('fallback')
+    expect(body.suggestions[0].recipe.allergens).not.toContain('Egg')
   })
 
   it('rejects a Gemini recipe whose ingredient NAME matches a free-text allergy', async () => {
@@ -416,12 +715,14 @@ describe('generateRecipe — deterministic allergen safety', () => {
       env,
     )
     const body = outcome.body as {
-      source: string
-      recipe: { recipeName: string }
+      suggestions: Array<{
+        source: string
+        recipe: { recipeName: string }
+      }>
     }
 
-    expect(body.source).toBe('fallback')
-    expect(body.recipe.recipeName).not.toBe(bananaRecipe.recipeName)
+    expect(body.suggestions[0].source).toBe('fallback')
+    expect(body.suggestions[0].recipe.recipeName).not.toBe(bananaRecipe.recipeName)
   })
 
   it('surfaces the custom-allergy limits warning on every source', async () => {
@@ -432,11 +733,10 @@ describe('generateRecipe — deterministic allergen safety', () => {
       env,
     )
     const aiBody = aiOutcome.body as {
-      source: string
-      recipe: { warnings: string[] }
+      suggestions: Array<{ source: string; recipe: { warnings: string[] } }>
     }
-    expect(aiBody.source).toBe('gemini')
-    expect(aiBody.recipe.warnings.join(' ')).toContain('custom allergies')
+    expect(aiBody.suggestions[0].source).toBe('gemini')
+    expect(aiBody.suggestions[0].recipe.warnings.join(' ')).toContain('custom allergies')
 
     // Fallback source: same warning.
     stubFetch(() => Promise.resolve(new Response('unavailable', { status: 500 })))
@@ -445,21 +745,27 @@ describe('generateRecipe — deterministic allergen safety', () => {
       env,
     )
     const fallbackBody = fallbackOutcome.body as {
-      source: string
-      recipe: { warnings: string[]; ingredients: Array<{ name: string }> }
+      suggestions: Array<{
+        source: string
+        recipe: { warnings: string[]; ingredients: Array<{ name: string }> }
+      }>
     }
-    expect(fallbackBody.source).toBe('fallback')
-    expect(fallbackBody.recipe.warnings.join(' ')).toContain('custom allergies')
-    for (const ingredient of fallbackBody.recipe.ingredients) {
-      expect(ingredient.name.toLowerCase()).not.toContain('banana')
+    expect(fallbackBody.suggestions[0].source).toBe('fallback')
+    expect(fallbackBody.suggestions[0].recipe.warnings.join(' ')).toContain('custom allergies')
+    for (const suggestion of fallbackBody.suggestions) {
+      for (const ingredient of suggestion.recipe.ingredients) {
+        expect(ingredient.name.toLowerCase()).not.toContain('banana')
+      }
     }
   })
 
   it('adds no custom-allergy warning when none are declared', async () => {
     stubFetch(() => Promise.resolve(geminiHttpOk(geminiRecipePayload)))
     const outcome = await generateRecipe(baseRequest, env)
-    const body = outcome.body as { recipe: { warnings: string[] } }
-    expect(body.recipe.warnings.join(' ')).not.toContain('custom allergies')
+    const body = outcome.body as {
+      suggestions: Array<{ recipe: { warnings: string[] } }>
+    }
+    expect(body.suggestions[0].recipe.warnings.join(' ')).not.toContain('custom allergies')
   })
 })
 
@@ -471,10 +777,12 @@ describe('generateRecipe — fallback output properties', () => {
       { ...baseRequest, seed: 3 },
       env,
     )
-    const body = outcome.body as { source: string; recipe: { recipeId: string } }
+    const body = outcome.body as {
+      suggestions: Array<{ source: string; recipe: { recipeId: string } }>
+    }
 
-    expect(body.source).toBe('fallback')
-    expect(body.recipe.recipeId).toMatch(/^fallback-[\w-]+-s3$/)
+    expect(body.suggestions[0].source).toBe('fallback')
+    expect(body.suggestions[0].recipe.recipeId).toMatch(/^fallback-[\w-]+-s3$/)
   })
 
   it('computes fallback nutrition from reference data too', async () => {
@@ -482,10 +790,12 @@ describe('generateRecipe — fallback output properties', () => {
 
     const outcome = await generateRecipe(baseRequest, env)
     const body = outcome.body as {
-      recipe: { nutritionPerServing: { calories: number }; estimatedCost: { currency: string } }
+      suggestions: Array<{
+        recipe: { nutritionPerServing: { calories: number }; estimatedCost: { currency: string } }
+      }>
     }
 
-    expect(body.recipe.nutritionPerServing.calories).toBeGreaterThan(0)
-    expect(body.recipe.estimatedCost.currency).toBe('MYR')
+    expect(body.suggestions[0].recipe.nutritionPerServing.calories).toBeGreaterThan(0)
+    expect(body.suggestions[0].recipe.estimatedCost.currency).toBe('MYR')
   })
 })
