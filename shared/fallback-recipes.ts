@@ -5,15 +5,16 @@
  * Every ingredient references the trusted catalogue by canonical name,
  * so allergens, nutrition and cost are derived from reference data.
  *
- * The library holds 501 hand-authored recipes: 12 originals in this file,
- * 107 cuisine additions, 13 equipment-specific student recipes and 369
- * thematic additions (everyday rice, noodles, skillet proteins, vegetarian
- * mains, eggs, soups, fish, chicken, beef, street food, salads, desserts,
- * pantry staples) in `shared/fallback-library/`. Every recipe declares its
- * equipment tags explicitly (2026-12): `[]` means a genuinely no-cook
- * recipe, and a missing tag on an AI-generated recipe resolves to the
- * stove baseline. Cuisine, diet and allergen coverage is enforced by
- * `src/test/shared-fallback-recipes.test.ts`.
+ * The library holds 1300 hand-authored recipes: 12 originals in this file,
+ * 107 cuisine additions, 13 equipment-specific student recipes, 369 thematic
+ * additions (everyday rice, noodles, skillet proteins, vegetarian mains,
+ * eggs, soups, fish, chicken, beef, street food, salads, desserts, pantry
+ * staples) and 799 traditional-and-everyday expansions across 20 files in
+ * `shared/fallback-library/`, topping every offered cuisine up to exactly
+ * 100 recipes. Every recipe declares its equipment tags explicitly
+ * (2026-12): `[]` means a genuinely no-cook recipe, and a missing tag on an
+ * AI-generated recipe resolves to the stove baseline. Cuisine, diet and
+ * allergen coverage is enforced by `src/test/shared-fallback-recipes.test.ts`.
  */
 
 import { checkAllergens, checkCustomAllergens } from './allergen-check'
@@ -48,6 +49,29 @@ import { DESSERT_SWEET_RECIPES } from './fallback-library/desserts-and-sweets'
 import { PANTRY_STAPLE_RECIPES } from './fallback-library/pantry-staples'
 import { THAI_FALLBACK_RECIPES } from './fallback-library/thai'
 import { WESTERN_FALLBACK_RECIPES } from './fallback-library/western'
+import { CHINESE_TRADITIONAL_RECIPES } from './fallback-library/chinese-traditional'
+import { INDIAN_TRADITIONAL_RECIPES } from './fallback-library/indian-traditional'
+import { INDIAN_EVERYDAY_RECIPES } from './fallback-library/indian-everyday'
+import { MALAY_TRADITIONAL_RECIPES } from './fallback-library/malay-traditional'
+import { MALAY_EVERYDAY_RECIPES } from './fallback-library/malay-everyday'
+import { MALAYSIAN_TRADITIONAL_RECIPES } from './fallback-library/malaysian-traditional'
+import { WESTERN_TRADITIONAL_RECIPES } from './fallback-library/western-traditional'
+import { THAI_TRADITIONAL_RECIPES } from './fallback-library/thai-traditional'
+import { THAI_EVERYDAY_RECIPES } from './fallback-library/thai-everyday'
+import { INDONESIAN_TRADITIONAL_RECIPES } from './fallback-library/indonesian-traditional'
+import { INDONESIAN_EVERYDAY_RECIPES } from './fallback-library/indonesian-everyday'
+import { ITALIAN_TRADITIONAL_RECIPES } from './fallback-library/italian-traditional'
+import { ITALIAN_EVERYDAY_RECIPES } from './fallback-library/italian-everyday'
+import { MEXICAN_TRADITIONAL_RECIPES } from './fallback-library/mexican-traditional'
+import { MEXICAN_EVERYDAY_RECIPES } from './fallback-library/mexican-everyday'
+import { JAPANESE_TRADITIONAL_RECIPES } from './fallback-library/japanese-traditional'
+import { JAPANESE_EVERYDAY_RECIPES } from './fallback-library/japanese-everyday'
+import { KOREAN_TRADITIONAL_RECIPES } from './fallback-library/korean-traditional'
+import { KOREAN_EVERYDAY_RECIPES } from './fallback-library/korean-everyday'
+import { MIDDLE_EASTERN_TRADITIONAL_RECIPES } from './fallback-library/middle-eastern-traditional'
+import { MIDDLE_EASTERN_EVERYDAY_RECIPES } from './fallback-library/middle-eastern-everyday'
+import { AFRICAN_TRADITIONAL_RECIPES } from './fallback-library/african-traditional'
+import { AFRICAN_EVERYDAY_RECIPES } from './fallback-library/african-everyday'
 
 export interface FallbackIngredient {
   name: string
@@ -461,6 +485,29 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
   ...SALAD_BOWL_RECIPES,
   ...DESSERT_SWEET_RECIPES,
   ...PANTRY_STAPLE_RECIPES,
+  ...CHINESE_TRADITIONAL_RECIPES,
+  ...INDIAN_TRADITIONAL_RECIPES,
+  ...INDIAN_EVERYDAY_RECIPES,
+  ...MALAY_TRADITIONAL_RECIPES,
+  ...MALAY_EVERYDAY_RECIPES,
+  ...MALAYSIAN_TRADITIONAL_RECIPES,
+  ...WESTERN_TRADITIONAL_RECIPES,
+  ...THAI_TRADITIONAL_RECIPES,
+  ...THAI_EVERYDAY_RECIPES,
+  ...INDONESIAN_TRADITIONAL_RECIPES,
+  ...INDONESIAN_EVERYDAY_RECIPES,
+  ...ITALIAN_TRADITIONAL_RECIPES,
+  ...ITALIAN_EVERYDAY_RECIPES,
+  ...MEXICAN_TRADITIONAL_RECIPES,
+  ...MEXICAN_EVERYDAY_RECIPES,
+  ...JAPANESE_TRADITIONAL_RECIPES,
+  ...JAPANESE_EVERYDAY_RECIPES,
+  ...KOREAN_TRADITIONAL_RECIPES,
+  ...KOREAN_EVERYDAY_RECIPES,
+  ...MIDDLE_EASTERN_TRADITIONAL_RECIPES,
+  ...MIDDLE_EASTERN_EVERYDAY_RECIPES,
+  ...AFRICAN_TRADITIONAL_RECIPES,
+  ...AFRICAN_EVERYDAY_RECIPES,
 ]
 
 /**

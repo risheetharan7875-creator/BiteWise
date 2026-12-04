@@ -3,7 +3,7 @@
 Status: **Written**. Phases 1–5 capabilities (frontend foundation, authentication/guest mode, AI recipe generation, Smart Budget Planner, Weekly Meal Planner, Cook With Me, Nutrition Tracker and Progress Dashboard) are **Implemented**; Phase 6 A (Student Survival Mode), Phase 6 B (guided Cook With Me flow) and Phase 6 C (recipe editor with user-picked ingredient substitution) are **Implemented**; Phase 7 (Ask BiteWise in-app assistant with confirmation-gated food logging, §26) is **Implemented**.  
 Last reviewed: 2026-12-03  
 Source of truth: BiteWise Master Prompt.  
-Implementation evidence: React + Vite + TypeScript application with 489 passing Vitest tests, Firebase Authentication, guest/Firestore persistence, Cloudflare Pages Functions for recipe and meal-plan generation, a 501-recipe labelled fallback library with explicit equipment tags on every recipe and at least ten single-appliance recipes per non-stove appliance, a nutrition tracker with confirmed food logs, and a deployed production build at `https://bitewise-7v0.pages.dev`.
+Implementation evidence: React + Vite + TypeScript application with 489 passing Vitest tests, Firebase Authentication, guest/Firestore persistence, Cloudflare Pages Functions for recipe and meal-plan generation, a 1300-recipe labelled fallback library (exactly 100 recipes per cuisine) with explicit equipment tags on every recipe and at least ten single-appliance recipes per non-stove appliance, a nutrition tracker with confirmed food logs, and a deployed production build at `https://bitewise-7v0.pages.dev`.
 
 | Document control | Value |
 |---|---|
@@ -1311,7 +1311,7 @@ As a first-year student with a rice cooker and RM 50 for the week, I want BiteWi
 A recipe is only suggestible if every piece of equipment it requires is in the student's selection. Requirements come from trusted data, not AI guesses:
 
 - Recipes carry an `equipment?: EquipmentId[]` field (validated enum: the seven items above; `[]` means genuinely no-cook).
-- The 501-recipe fallback library is hand-tagged on every recipe (same curation process as cuisine/diet labels, enforced by Vitest; 2026-12 completeness rule) with at least ten single-appliance recipes for every non-stove appliance (2026-12-03 library expansion).
+- The 1300-recipe fallback library is hand-tagged on every recipe (same curation process as cuisine/diet labels, enforced by Vitest; 2026-12 completeness rule) with at least ten single-appliance recipes for every non-stove appliance (2026-12-03 library expansion) and exactly 100 recipes per cuisine including that cuisine's traditional dishes (2026-12-05 expansion).
 - The Gemini and Groq recipe schemas gain the optional `equipment` field; the deterministic validation accepts only registry ids.
 - AI recipes use the model's own equipment declaration, validated against the registry; recipes with no (or junk) declaration default to requiring a **stove** (the baseline assumption) and the UI says so — no invented data.
 

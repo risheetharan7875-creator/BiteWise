@@ -65,9 +65,9 @@ function ingredientsCarryingAllergen(
 }
 
 describe('fallback recipe library consistency', () => {
-  it('is a 501-recipe library (2026-12 expansion to 500 recipes)', () => {
-    expect(FALLBACK_RECIPES.length).toBeGreaterThanOrEqual(500)
-    expect(FALLBACK_RECIPES.length).toBeLessThanOrEqual(520)
+  it('is a 1300-recipe library (2026-12-05 expansion to 100 per cuisine)', () => {
+    expect(FALLBACK_RECIPES.length).toBeGreaterThanOrEqual(1290)
+    expect(FALLBACK_RECIPES.length).toBeLessThanOrEqual(1310)
   })
 
   it('has unique recipe ids', () => {
@@ -160,6 +160,14 @@ describe('fallback recipe library consistency', () => {
 })
 
 describe('fallback recipe library coverage', () => {
+  it('offers exactly 100 recipes for every cuisine (2026-12-05 expansion)', () => {
+    const offeredCuisines = CUISINE_IDS.filter((cuisine) => cuisine !== 'any')
+    for (const cuisine of offeredCuisines) {
+      const count = FALLBACK_RECIPES.filter((recipe) => recipe.cuisine === cuisine).length
+      expect(count, `cuisine ${cuisine}`).toBe(100)
+    }
+  })
+
   it('covers every offered cuisine with at least five recipes', () => {
     const offeredCuisines = CUISINE_IDS.filter((cuisine) => cuisine !== 'any')
     for (const cuisine of offeredCuisines) {
