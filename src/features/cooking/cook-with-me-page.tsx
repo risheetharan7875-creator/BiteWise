@@ -88,7 +88,7 @@ function CookIndex() {
           {recipes.map((recipe) => (
             <Card key={recipe.id} className="overflow-hidden rounded-2xl">
               <CardContent className="space-y-3 p-4 sm:p-5">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="min-w-0 break-words text-h4 font-semibold text-ink">
                       {recipe.title}
