@@ -20,7 +20,6 @@ import type { MealSlot } from '@shared/types'
 
 import { ROUTES } from '@/app/routes'
 import { AppHeroHeader } from '@/components/common/app-hero-header'
-import { FoodImage } from '@/components/common/food-image'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/auth/auth-context'
@@ -454,11 +453,6 @@ export default function MealPlannerPage() {
 
                       {recipe ? (
                         <div className="overflow-hidden rounded-lg border border-border-soft bg-surface">
-                          <FoodImage
-                            recipeName={recipe.title}
-                            alt={recipe.title}
-                            className="h-20 w-full object-cover sm:h-24"
-                          />
                           <div className="space-y-2 p-2">
                             <p className="text-body-sm font-semibold leading-snug text-ink">
                               {recipe.title}

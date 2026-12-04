@@ -5,7 +5,6 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { FoodImage } from '@/components/common/food-image'
 import type { RecipeRecord } from '@/types/recipe'
 
 interface SavedRecipesListProps {
@@ -108,11 +107,6 @@ export function SavedRecipesList({
             return (
               <Card key={recipe.id} className="overflow-hidden rounded-2xl">
                 <CardContent className="space-y-3 py-4">
-                  <FoodImage
-                    recipeName={recipe.title}
-                    alt={`A reference photograph representing ${recipe.title}`}
-                    className="h-32 w-full rounded-lg object-cover"
-                  />
                   <div className="min-w-0">
                     <h3 className="text-h4 font-semibold text-ink">{recipe.title}</h3>
                     <p className="mt-1 text-body-sm text-muted-foreground">

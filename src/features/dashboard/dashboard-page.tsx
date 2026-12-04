@@ -32,10 +32,8 @@ import {
 } from '@shared/food-log'
 import { buildCalorieTrend, buildMealCompletion, buildWeeklySpending } from '@shared/dashboard'
 import { NUTRITION_ESTIMATE_DISCLAIMER } from '@shared/nutrition-targets'
-import type { MealSlot } from '@shared/types'
 
 import { AppHeroHeader } from '@/components/common/app-hero-header'
-import { FoodImage } from '@/components/common/food-image'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -69,12 +67,6 @@ const CHART_TOOLTIP_STYLE = {
   boxShadow: '0 6px 18px rgba(23, 32, 27, 0.10)',
 }
 
-/** Display order of meal slots inside a planned day. */
-const SLOT_ORDER: Record<MealSlot, number> = { breakfast: 0, lunch: 1, dinner: 2, snack: 3 }
-
-/** Trailing "(N servings)" suffix on recipe food log descriptions. */
-const SERVINGS_SUFFIX = /\s*\(\s*\d+\s+servings?\s*\)\s*$/i
-
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10)
 }
@@ -101,14 +93,6 @@ function greetingForHour(hour: number): string {
     return 'Good afternoon'
   }
   return 'Good evening'
-}
-
-interface UpcomingMeal {
-  date: string
-  slot: MealSlot
-  servings: number
-  /** Recipe title recovered from this week's food logs, when one exists. */
-  name: string | null
 }
 
 export default function DashboardPage() {
@@ -218,39 +202,6 @@ export default function DashboardPage() {
     return buildCalorieTrend(history, targets?.calories ?? 0)
   }, [logs, today, targets])
 
-  /**
-   * Planned meals still ahead (today onward). Plan documents only store
-   * recipe ids, so the display name is recovered from this week's own food
-   * logs when the recipe has already been logged; otherwise the slot label
-   * stands in. No new records are loaded for this.
-   */
-  const upcomingMeals = useMemo<UpcomingMeal[]>(() => {
-    if (!plan) {
-      return []
-    }
-    const nameByRecipeId = new Map<string, string>()
-    for (const log of weekLogs) {
-      if (log.recipeId && !nameByRecipeId.has(log.recipeId)) {
-        nameByRecipeId.set(log.recipeId, log.description)
-      }
-    }
-    return plan.days
-      .filter((day) => day.date >= today)
-      .flatMap((day) =>
-        day.meals
-          .filter((meal) => meal.recipeId)
-          .map((meal) => ({
-            date: day.date,
-            slot: meal.slot,
-            servings: meal.servings,
-            name: nameByRecipeId.get(meal.recipeId as string)?.replace(SERVINGS_SUFFIX, '') ?? null,
-          })),
-      )
-      .sort((a, b) =>
-        a.date === b.date ? SLOT_ORDER[a.slot] - SLOT_ORDER[b.slot] : a.date < b.date ? -1 : 1,
-      )
-  }, [plan, weekLogs, today])
-
   const displayName = user?.displayName ?? user?.email?.split('@')[0] ?? 'guest eater'
   const greeting = greetingForHour(new Date().getHours())
 
@@ -295,11 +246,12 @@ export default function DashboardPage() {
       <Card className="overflow-hidden rounded-2xl">
         <div className="grid md:grid-cols-2">
           <div className="relative min-h-44 md:min-h-56">
-            <FoodImage
-              recipeName={upcomingMeals[0]?.name}
+            <img
+              src="/images/dashboard-hero.jpg"
               alt="A spread of Malaysian home-cooked dishes"
-              eager
-              className="absolute inset-0 h-full w-full object-cover"
+              loading="eager"
+              decoding="async"
+              className="absolute inset-0 h-full w-full bg-primary-100 object-cover"
             />
             <span
               aria-hidden="true"

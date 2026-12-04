@@ -45,7 +45,6 @@ import {
 } from '@shared/nutrition-targets'
 
 import { AppHeroHeader } from '@/components/common/app-hero-header'
-import { FoodImage } from '@/components/common/food-image'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -864,11 +863,6 @@ export default function NutritionPage() {
 
                 {recipePreview && selectedRecipe ? (
                   <div className="flex items-center gap-3 rounded-xl border border-border-soft bg-canvas p-3">
-                    <FoodImage
-                      recipeName={selectedRecipe.title}
-                      alt={`${selectedRecipe.title}, a reference photograph of the dish`}
-                      className="size-16 shrink-0 rounded-lg"
-                    />
                     <div className="min-w-0">
                       <p className="text-body-sm font-medium text-ink">
                         {selectedRecipe.title} · {recipePreview.calories} kcal

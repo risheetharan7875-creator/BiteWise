@@ -11,7 +11,6 @@ import {
 
 import type { GeneratedRecipe } from '@shared/types'
 
-import { FoodImage } from '@/components/common/food-image'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
@@ -52,12 +51,6 @@ export function RecipeResult({
 
   return (
     <Card className="overflow-hidden rounded-2xl">
-      <FoodImage
-        recipeName={recipe.recipeName}
-        alt={`A reference photograph representing ${recipe.recipeName}`}
-        className="h-44 w-full rounded-t-2xl object-cover sm:h-52"
-        eager
-      />
       <CardHeader className="gap-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">

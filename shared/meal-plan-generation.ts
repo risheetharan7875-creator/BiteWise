@@ -97,11 +97,8 @@ export async function generateMealPlan(
   if (gemini.ok && gemini.plan) {
     geminiReview = reviewGeminiMealPlan(gemini.plan, request)
     if (geminiReview.passed) {
-      return successResponse(
-        buildPlanFromGemini(gemini.plan, request, planId, seed),
-        'gemini',
-        now,
-      )
+      const plan = buildPlanFromGemini(gemini.plan, request, planId, seed)
+      return successResponse(plan, 'gemini', now)
     }
   }
 
@@ -127,11 +124,8 @@ export async function generateMealPlan(
     if (groq.ok && groq.plan) {
       const review = reviewGeminiMealPlan(groq.plan, request)
       if (review.passed) {
-        return successResponse(
-          buildPlanFromGemini(groq.plan, request, planId, seed),
-          'groq',
-          now,
-        )
+        const plan = buildPlanFromGemini(groq.plan, request, planId, seed)
+        return successResponse(plan, 'groq', now)
       }
     }
   }
@@ -160,6 +154,12 @@ interface PlanReview {
   passed: boolean
   reason: 'day-count' | 'allergen' | 'diet' | 'day-shape' | 'recipe-index' | null
 }
+
+/**
+ * No server-side photograph is attached to plan recipes (2026-12):
+ * recipe photography was removed from the app entirely, and the
+ * `imageUrl` field no longer exists on plan recipes.
+ */
 
 /**
  * Deterministic safety review of Gemini output.

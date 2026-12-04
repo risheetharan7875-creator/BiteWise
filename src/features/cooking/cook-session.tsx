@@ -11,7 +11,6 @@ import {
   stepImpliedMinutes,
   stripStepNumbering,
 } from '@shared/guided-cooking'
-import { FoodImage } from '@/components/common/food-image'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -302,15 +301,8 @@ export function CookSession({ recipeId }: { recipeId: string }) {
 
   return (
     <div className="space-y-6">
-      {/* Hero band: featured dish photo with the recipe facts in a white
-          panel below it. */}
+      {/* Hero band: the recipe facts in a white panel. */}
       <div className="overflow-hidden rounded-2xl border border-border-soft bg-surface shadow-card">
-        <FoodImage
-          recipeName={recipe.title}
-          alt={`Photograph of ${recipe.title}`}
-          className="h-44 w-full object-cover sm:h-56"
-          eager
-        />
         <div className="flex flex-wrap items-start justify-between gap-3 p-5">
           <div className="min-w-0">
             <h2 className="flex items-center gap-2 font-display text-h2 font-bold text-forest">

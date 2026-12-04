@@ -21,7 +21,6 @@ import { findCheaperAlternatives, USER_PRICE_SOURCE } from '@shared/grocery'
 import type { AllergenId, DietaryPreferenceId } from '@shared/types'
 
 import { AppHeroHeader } from '@/components/common/app-hero-header'
-import { FoodImage } from '@/components/common/food-image'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -110,26 +109,6 @@ export default function BudgetPage() {
     }
     return grocery.lines.filter((line) => line.name.toLowerCase().includes(query))
   }, [grocery, grocerySearch])
-
-  /**
-   * Decorative food-photo strip for the summary hero: up to three recipe
-   * names from this week's plan, padded with the generic Malaysian table
-   * spread photograph when the plan has fewer meals.
-   */
-  const foodStripRecipeNames = useMemo(() => {
-    const titles: string[] = []
-    for (const day of plan?.days ?? []) {
-      for (const meal of day.meals) {
-        if (meal.recipeId) {
-          const title = recipeTitles[meal.recipeId]
-          if (title && !titles.includes(title)) {
-            titles.push(title)
-          }
-        }
-      }
-    }
-    return [...titles, null, null, null].slice(0, 3)
-  }, [plan, recipeTitles])
 
   /** Grocery estimate grouped by shopping category, for the breakdown chart. */
   const categoryBreakdown = useMemo(() => {
@@ -585,17 +564,6 @@ export default function BudgetPage() {
                       tone={summary.actualStatus}
                     />
                   </div>
-                </div>
-                <div className="flex items-center gap-2 overflow-x-auto">
-                  {foodStripRecipeNames.map((recipeName, index) => (
-                    <FoodImage
-                      key={`${index}-${recipeName ?? 'table'}`}
-                      recipeName={recipeName}
-                      alt="Grocery shopping photograph"
-                      className="h-14 w-20 shrink-0 rounded-lg sm:h-16 sm:w-24"
-                      eager={index === 0}
-                    />
-                  ))}
                 </div>
               </div>
             </CardContent>

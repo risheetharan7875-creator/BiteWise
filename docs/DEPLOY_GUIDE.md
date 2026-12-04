@@ -488,6 +488,12 @@ npx wrangler pages secret put GEMINI_API_KEY --project-name <PAGES_PROJECT_NAME>
 npx wrangler pages secret put GROQ_API_KEY --project-name <PAGES_PROJECT_NAME>
 ```
 
+Note: `PEXELS_API_KEY` was removed (2026-12) together with the runtime
+TheMealDB/Pexels photo resolution layer; recipe photography was removed
+from the app entirely (only the static dashboard hero image remains, in
+`public/images/dashboard-hero.jpg`), so the secret is no longer read. If
+it is still set, delete it.
+
 Rules:
 
 - Configure separately for each environment that needs AI.
@@ -760,6 +766,7 @@ Do not mark launch-ready until every item is **Verified**.
 - [ ] Groq API key created.
 - [ ] `GROQ_API_KEY` configured as Cloudflare encrypted secret.
 - [ ] `GROQ_MODEL_NAME` configured or left to the default.
+- [ ] Stale `PEXELS_API_KEY` secret deleted if it was ever set (the runtime recipe-photography layer and recipe photography in general were removed 2026-12; only the static `public/images/dashboard-hero.jpg` remains).
 - [ ] AI keys absent from frontend bundle.
 - [ ] AI keys absent from `VITE_` variables.
 - [ ] AI timeout and fallback verified (Gemini → Groq → library chain).

@@ -93,11 +93,14 @@ export async function generateRecipe(
   if (gemini.ok && gemini.recipe) {
     const review = reviewGeminiRecipe(gemini.recipe, request)
     if (review.passed) {
+      const recipe = buildRecipeFromAi(
+        gemini.recipe,
+        request,
+        randomId,
+        'gemini',
+      )
       return successResponse(
-        appendCustomAllergyWarning(
-          buildRecipeFromAi(gemini.recipe, request, randomId, 'gemini'),
-          customAllergies,
-        ),
+        appendCustomAllergyWarning(recipe, customAllergies),
         'gemini',
         now,
       )
@@ -111,11 +114,9 @@ export async function generateRecipe(
     if (groq.ok && groq.recipe) {
       const review = reviewGeminiRecipe(groq.recipe, request)
       if (review.passed) {
+        const recipe = buildRecipeFromAi(groq.recipe, request, randomId, 'groq')
         return successResponse(
-          appendCustomAllergyWarning(
-            buildRecipeFromAi(groq.recipe, request, randomId, 'groq'),
-            customAllergies,
-          ),
+          appendCustomAllergyWarning(recipe, customAllergies),
           'groq',
           now,
         )
@@ -208,6 +209,12 @@ export function reviewGeminiRecipe(
 
   return { passed: true, reason: null }
 }
+
+/**
+ * No server-side photograph is attached here (2026-12): recipe
+ * photography was removed from the app entirely, and the `imageUrl`
+ * field no longer exists on generated recipes.
+ */
 
 /** Assemble the final recipe payload from validated AI output. */
 function buildRecipeFromAi(

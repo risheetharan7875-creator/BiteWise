@@ -641,6 +641,17 @@ Local verification: 556 tests / 52 suites, typecheck, lint and build all pass. B
 
 Production verification: done (2026-12-04) after the deployment of commit `8083370` (bundle `index-DaP2hxOd.js`). All 18 photographs under `/images/food/` were byte-compared against the committed files (all 18 MATCH, e.g. `sambal-sardin.jpg` 188195 bytes); the deployed bundle contains the meehoon matcher and the `onError` image fallback; `/api/health` returns `ok`.
 
+### Recipe photography removal (2026-12-04)
+
+User decision: recipe and meal cards now carry **no photographs at all**; the only remaining food image is the static dashboard hero. Everything else related to recipe imagery was deleted:
+
+- The `FoodImage` component (`src/components/common/food-image.tsx`) and the local dish photo library (`src/lib/food-images.ts`) were deleted; the seventeen dish photographs in `public/images/food/` were removed and the generic table-spread photograph was kept as `public/images/dashboard-hero.jpg`, now rendered as a plain `<img>` on the dashboard (the now-orphaned `upcomingMeals` memo, `UpcomingMeal` type, `SLOT_ORDER` and `SERVINGS_SUFFIX` helpers were dropped from the dashboard page).
+- The `imageUrl` field was removed end-to-end: `GeneratedRecipe` in `shared/types.ts`, the client Zod schemas (`recipe-api.ts`, `meal-plan-api.ts`), the storable `RecipeRecord`/`GuestRecipe`/`RecipeDocument` types and every mapping in `recipe-store.ts` (including the `sanitiseImageUrl` guard), and the Student Survival suggestion view. The unused `imageQuery` photo-hint prompt instructions and schema entries were also dropped from `shared/gemini.ts` and `shared/groq.ts` (reverted to their committed state). Previously persisted records that still contain an `imageUrl` key keep working — Zod strips unknown keys and the store no longer copies the field.
+- Image blocks were removed from the recipe result, saved-recipes list, meal-planner day cards, Cook With Me index and session hero, nutrition log-a-recipe preview, student-mode suggestion cards and the budget summary photo strip (its `foodStripRecipeNames` memo went with it). The welcome/landing page's four lifestyle photographs and decorative ingredient SVGs are untouched, as is the dashboard hero.
+- Docs updated: `API_SPEC.md` (no `imageUrl` in responses), `DESIGN_SYSTEM.md`, `DEPLOY_GUIDE.md` and `public/images/CREDITS.md` (now covers only the dashboard hero, which is a Pexels photograph by Kent Ng; the four welcome-page lifestyle photographs still need their sources documented before any public commercial launch).
+
+Local verification: typecheck, lint and the full test suite pass (the two shared generation tests now assert that no photo provider is ever called; the removed photograph-resolution test expectations were dropped with the feature).
+
 ---
 
 ## Remaining configuration requirements

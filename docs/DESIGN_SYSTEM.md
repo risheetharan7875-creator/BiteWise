@@ -167,7 +167,7 @@ Usage rules for the refreshed app pages:
 - Progress semantics: protein `chilli-600`, carbohydrates `turmeric-500`, fat `forest`; budget fills reuse the existing status logic (forest / warning / danger).
 - Charts use `#D02F2C`, `#173F2E`, `#E89A0C`, `#FFA94D`, `#A9BCA6`, `#FFE3C2` on grid `#DDE5DC`.
 - Mobile keeps the same identity: a compact bottom tab bar with a red active indicator replaces the desktop rail.
-- Food photography comes from `public/images/food/` (real photographs, curated from Pexels and credited per file in `CREDITS.md`), matched to recipe names by the `FoodImage` component. It is representative of the dish type and never presented as the user's own cooking, and never AI-generated.
+- Recipe and meal cards carry no photography (2026-12): the `FoodImage` component, the local dish photo library and the runtime photo resolution were all removed. The only food photograph is the static dashboard hero (`public/images/dashboard-hero.jpg`, credited in `public/images/CREDITS.md`); the welcome page keeps its four lifestyle photographs and decorative ingredient illustrations.
 - No gradients; not every card a different colour; contrast and readability stay first.
 
 ---

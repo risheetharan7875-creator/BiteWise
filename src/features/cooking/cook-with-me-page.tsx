@@ -5,7 +5,6 @@ import { Link, useParams } from 'react-router-dom'
 import { ROUTES } from '@/app/routes'
 import { useAuth } from '@/auth/auth-context'
 import { AppHeroHeader } from '@/components/common/app-hero-header'
-import { FoodImage } from '@/components/common/food-image'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -88,11 +87,6 @@ function CookIndex() {
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {recipes.map((recipe) => (
             <Card key={recipe.id} className="overflow-hidden rounded-2xl">
-              <FoodImage
-                recipeName={recipe.title}
-                alt={`Photograph of ${recipe.title}`}
-                className="h-32 w-full object-cover sm:h-40"
-              />
               <CardContent className="space-y-3 p-4 sm:p-5">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">

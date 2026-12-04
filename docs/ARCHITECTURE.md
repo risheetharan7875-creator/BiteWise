@@ -100,7 +100,7 @@ flowchart LR
 | Runtime | Cloudflare Pages Functions | Confirmed |
 | Language | TypeScript | Confirmed |
 | Location | Root-level `/functions` directory | Confirmed |
-| Secret | `GEMINI_API_KEY` and `GROQ_API_KEY` as Cloudflare encrypted secrets | Confirmed |
+| Secret | `GEMINI_API_KEY` and `GROQ_API_KEY` as Cloudflare encrypted secrets (the optional `PEXELS_API_KEY` recipe-photography secret was removed 2026-12 with the TheMealDB/Pexels resolution layer) | Confirmed |
 | Model configuration | Backend environment setting | Confirmed |
 | Firebase Cloud Functions | Not used | Confirmed |
 | Firebase App Hosting | Not used | Confirmed |

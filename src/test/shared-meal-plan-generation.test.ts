@@ -297,9 +297,11 @@ describe('generateMealPlan — Groq second rung', () => {
     const body = outcome.body as { source: string }
 
     expect(body.source).toBe('fallback')
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    const call = fetchMock.mock.calls[0] as unknown as [string]
-    expect(call[0]).toContain('generativelanguage.googleapis.com')
+    // One Gemini call, no Groq retry, no photo lookups.
+    const urls = (fetchMock.mock.calls as unknown as Array<[string]>).map(([url]) => url)
+    const aiUrls = urls.filter((url) => !url.includes('themealdb.com'))
+    expect(aiUrls).toHaveLength(1)
+    expect(aiUrls[0]).toContain('generativelanguage.googleapis.com')
   })
 
   it('applies the same safety review to Groq plans', async () => {
@@ -331,7 +333,9 @@ describe('generateMealPlan — fallback path', () => {
     expect(body.plan.days).toHaveLength(7)
     expect(body.plan.recipes.length).toBeGreaterThan(0)
     expect(body.plan.warnings.join(' ')).toContain('library plan was used')
-    expect(fetchMock).not.toHaveBeenCalled()
+    // No provider was contacted at all — the runtime photo lookup layer
+    // was removed (2026-12), so nothing leaves the machine on fallback.
+    expect(fetchMock.mock.calls).toHaveLength(0)
   })
 
   it('is deterministic for the same seed', async () => {
@@ -454,5 +458,28 @@ describe('generateMealPlan — equipment constraints (Phase 6)', () => {
 
     expect(outcome.status).toBe(200)
     expect(body.plan.warnings.join(' ')).not.toContain('equipment')
+  })
+})
+
+describe('generateMealPlan — photograph resolution is disabled', () => {
+  /**
+   * Recipe photography was removed entirely (2026-12): no runtime
+   * TheMealDB/Pexels resolution and no local dish library. Plan recipe
+   * cards carry no images at all.
+   */
+  it('never calls a photo provider', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(geminiHttpOk(geminiPlanPayload())))
+
+    const outcome = await generateMealPlan(
+      baseRequest,
+      env,
+      { fetchImpl: fetchMock as unknown as typeof fetch },
+    )
+    const body = outcome.body as { plan: { recipes: unknown[] } }
+
+    expect(body.plan.recipes).toHaveLength(1)
+    const urls = (fetchMock.mock.calls as unknown as Array<[string]>).map(([url]) => url)
+    expect(urls.some((url) => url.includes('themealdb.com'))).toBe(false)
+    expect(urls.some((url) => url.includes('api.pexels.com'))).toBe(false)
   })
 })

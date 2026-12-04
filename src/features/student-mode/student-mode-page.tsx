@@ -32,7 +32,6 @@ import {
 } from '@shared/student-mode'
 
 import { AppHeroHeader } from '@/components/common/app-hero-header'
-import { FoodImage } from '@/components/common/food-image'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -541,11 +540,6 @@ export default function StudentModePage() {
                   key={suggestion.key}
                   className="flex flex-col overflow-hidden rounded-xl border border-border-soft bg-canvas transition-shadow hover:shadow-card"
                 >
-                  <FoodImage
-                    recipeName={suggestion.title}
-                    alt={suggestion.title}
-                    className="h-28 w-full object-cover sm:h-32"
-                  />
                   <div className="flex flex-1 flex-col gap-2.5 p-4">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <h3 className="min-w-0 text-label font-semibold text-ink">

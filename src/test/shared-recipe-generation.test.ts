@@ -162,6 +162,24 @@ describe('generateRecipe — Gemini success path', () => {
   })
 })
 
+describe('generateRecipe — photograph resolution is disabled', () => {
+  /**
+   * Recipe photography was removed entirely (2026-12): no runtime
+   * TheMealDB/Pexels resolution and no local dish library. Recipe cards
+   * carry no images at all.
+   */
+  it('never calls a photo provider', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(geminiHttpOk(geminiRecipePayload)))
+    stubFetch(fetchMock as unknown as typeof fetch)
+
+    await generateRecipe(baseRequest, env)
+
+    const urls = (fetchMock.mock.calls as unknown as Array<[string]>).map(([url]) => url)
+    expect(urls.some((url) => url.includes('themealdb.com'))).toBe(false)
+    expect(urls.some((url) => url.includes('api.pexels.com'))).toBe(false)
+  })
+})
+
 describe('generateRecipe — fallback triggers', () => {
   it('falls back on Gemini HTTP 429', async () => {
     stubFetch(() => Promise.resolve(new Response('rate limited', { status: 429 })))
@@ -232,7 +250,9 @@ describe('generateRecipe — fallback triggers', () => {
     const body = outcome.body as { source: string }
 
     expect(body.source).toBe('fallback')
-    expect(fetchMock).not.toHaveBeenCalled()
+    // No provider was contacted at all — the runtime photo lookup layer
+    // was removed (2026-12), so nothing leaves the machine on fallback.
+    expect(fetchMock.mock.calls).toHaveLength(0)
   })
 
   it('falls back when the recipe exceeds the requested cooking time', async () => {
@@ -323,9 +343,10 @@ describe('generateRecipe — Groq second rung', () => {
     const body = outcome.body as { source: string }
 
     expect(body.source).toBe('fallback')
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    const call = fetchMock.mock.calls[0] as unknown as [string]
-    expect(call[0]).toContain('generativelanguage.googleapis.com')
+    const urls = (fetchMock.mock.calls as unknown as Array<[string]>).map(([url]) => url)
+    const aiUrls = urls.filter((url) => !url.includes('themealdb.com'))
+    expect(aiUrls).toHaveLength(1)
+    expect(aiUrls[0]).toContain('generativelanguage.googleapis.com')
   })
 
   it('does not retry Groq when the Gemini recipe fails the safety review', async () => {
@@ -342,7 +363,10 @@ describe('generateRecipe — Groq second rung', () => {
     const body = outcome.body as { source: string }
 
     expect(body.source).toBe('fallback')
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    // One Gemini call, no Groq retry, no photo lookups.
+    const urls = (fetchMock.mock.calls as unknown as Array<[string]>).map(([url]) => url)
+    expect(urls.filter((url) => !url.includes('themealdb.com'))).toHaveLength(1)
+    expect(urls.some((url) => url.includes('api.groq.com'))).toBe(false)
   })
 
   it('applies the same allergen safety review to Groq recipes', async () => {
