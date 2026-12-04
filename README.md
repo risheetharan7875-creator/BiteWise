@@ -622,6 +622,10 @@ Two user-requested style changes (commit `9c05771`, bundle `index-0-nQhpcT.js`, 
 
 Production verification: done (2026-12-04). On the live `/meal-planner` all seven day pills (Monday through Sunday, including today's Friday) carry the identical primary styling with no chilli pill remaining; on `/budget` the "Delete" button carries `text-danger hover:bg-danger-bg`. Zero console errors on both pages; no data was written.
 
+### Today-pill restoration (2026-12-04)
+
+At the user's request the red "today" day pill was restored one day after its removal (commit `107b6ba`, file restored byte-for-byte from the pre-removal commit `00192c3`): the current weekday renders in `bg-chilli-600 text-white` while all other days keep the `bg-primary-50 text-primary-900` styling. No functional changes; typecheck and the full suite pass. Production verification: done (2026-12-04) — on the live `/meal-planner` Friday (the current day) renders as the only red pill and the other six days carry the primary styling; zero console errors.
+
 ### Bold Malaysian food-tech UI refresh for the seven internal pages (2026-12-03)
 
 The seven internal app pages (dashboard, recipe generator incl. the editor page, budget planner, nutrition tracker, meal planner, student mode and Cook With Me) plus the app shell were restyled to the user's approved "Bold Modern Malaysian Food-Tech" reference design, while the public homepage, login and signup pages keep their original editorial design byte-for-byte (they render through `PublicLayout`, which was not touched). All changes are strictly presentational: every feature's logic, services, persistence, labels, aria attributes, honest empty/error states and test-visible behaviour are unchanged (556 tests / 52 suites, typecheck, lint and build all pass).
