@@ -995,7 +995,7 @@ Executed on 2026-12-05 against the working tree and the production deployment. E
 | 2026-12-05 | Gates | `npm run build` | Pass | `index-7c3fqf1x.js` (1,949.99 kB / 535.84 kB gzip); `student-mode-page-eCmBO4e-.js` (7,635.94 kB / 1,527.97 kB gzip) |
 | 2026-12-05 | Security | Firestore live matrix | Pass | Owner read 200; every cross-tenant read/write 403; batch 403 with own path absent; catalogue write 403; unauth private read 403 (see `SECURITY_CHECKLIST.md` §31) |
 | 2026-12-05 | Security | API live matrix | Pass | 405/415/400/401/403/413 on the documented probes; valid generation 200 `source: gemini` (see §31) |
-| 2026-12-05 | Accessibility | Lighthouse (dashboard) | Pass with fixes | Accessibility 0.96, Best Practices 1.0, SEO 0.83; contrast token and `robots.txt` fixed |
+| 2026-12-05 | Accessibility | Lighthouse (dashboard) | Pass | Pre-fix audit 0.96 / 1.0 / 0.83 exposed the contrast and `robots.txt` defects; after the fixes and redeploy the live audit is **1.0 / 1.0 / 1.0 with zero failures and zero console errors** |
 | 2026-12-05 | Deployment | Direct route loads | Pass | `/dashboard`, `/recipes`, `/budget`, `/nutrition`, `/meal-planner`, `/student-mode`, `/cook` all loaded with real content and zero console errors |
 | 2026-12-05 | Dependencies | `npm audit --omit=dev` | Fail (disclosed) | 5 high advisories in transitive `@grpc/grpc-js` / `websocket-driver`; fix requires a breaking Firebase downgrade |
 
@@ -1026,9 +1026,9 @@ Executed on 2026-12-05 against the working tree and the production deployment. E
 
 | Defect | Severity | Fix | Verification |
 |---|---|---|---|
-| `text-subtle` labels failed WCAG AA (2.91–3.07:1 on cream/white) | Medium (accessibility) | Token changed to `#66736B` (≥4.59:1 on cream, white and canvas) in `tailwind.config.ts` and `DESIGN_SYSTEM.md` | Token contrast recomputed; gates re-run |
-| Success badge failed AA by rounding (4.48:1) | Low | Success token changed to `#2C7749` (4.87:1 on `success-bg`) | Contrast recomputed; gates re-run |
-| `/robots.txt` served the SPA HTML (18 Lighthouse errors) | Low (SEO) | Added valid `public/robots.txt` | File added; deployment check pending |
+| `text-subtle` labels failed WCAG AA (2.91–3.07:1 on cream/white) | Medium (accessibility) | Token changed to `#66736B` (≥4.59:1 on cream, white and canvas) in `tailwind.config.ts` and `DESIGN_SYSTEM.md` | Token contrast recomputed; gates re-run; live Lighthouse Accessibility 1.0 |
+| Success badge failed AA by rounding (4.48:1) | Low | Success token changed to `#2C7749` (4.87:1 on `success-bg`) | Contrast recomputed; gates re-run; live Lighthouse 1.0 |
+| `/robots.txt` served the SPA HTML (18 Lighthouse errors) | Low (SEO) | Added valid `public/robots.txt` | Live `/robots.txt` returns 200 `text/plain`; live SEO 1.0 |
 | Student-mode chunk is 7.64 MB (1.53 MB gzip) | Medium (performance) | Not fixed (requires splitting the bundled fallback library) | Build output; disclosed as a limitation |
 
 ---
