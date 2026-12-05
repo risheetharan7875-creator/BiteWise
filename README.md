@@ -302,7 +302,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Environment files are optional for this phase because no external services are initialised. Copy `.dev.vars.example` to `.dev.vars` only when developing Cloudflare Functions locally.
+Environment files: `.env.local` holds the public Firebase web config for local development. Cloudflare Functions need `GEMINI_API_KEY` and `GROQ_API_KEY` as encrypted secrets (see Environment variables below); copy `.dev.vars.example` to `.dev.vars` only when running Pages Functions locally.
 
 ### npm scripts
 
@@ -320,6 +320,43 @@ Environment files are optional for this phase because no external services are i
 ### Design tokens
 
 Brand colours, typography, radii and shadows are centralised in `tailwind.config.ts`. shadcn/ui semantic CSS variables live in `src/index.css`. Both follow `docs/DESIGN_SYSTEM.md`. Do not create feature-specific colours.
+
+### Hackathon demo guide
+
+A five-minute demo that shows every feature without inventing data:
+
+1. **Landing page** — open `https://bitewise-7v0.pages.dev` and point out the editorial hero and the guest entry.
+2. **Guest → account** — sign in with the demo account (or sign up). Guest data created before sign-up is imported automatically and the guest store is cleared.
+3. **AI Recipe Generator** — `/recipes` → pick a few ingredients → generate. Show several distinct suggestions, the per-serving cost estimate and the allergen note. Save one.
+4. **Weekly Meal Planner** — `/meal-planner` → generate a week. Show 21 meals, the estimate, and "I ate this" (which asks for confirmation before logging).
+5. **Smart Budget Planner** — `/budget` → set RM 80/week → show the grocery list, the estimate vs actual split, and "Mark purchased".
+6. **Nutrition Tracker** — `/nutrition` → show the confirmed log, daily totals, macros and the 14-day history.
+7. **Student Survival Mode** — `/student-mode` → set a tight budget, equipment and time limit → show the ranked, filtered suggestions.
+8. **Cook With Me** — open a saved recipe → guided steps, timer, checklist → complete and log.
+9. **Progress Dashboard** — `/dashboard` → the same budget, spending, calories and completion numbers, with no sample data.
+10. **Ask BiteWise** — open the assistant, ask a question, and confirm a proposed food log only if you want it recorded.
+
+What to say honestly: costs are estimates from the app catalogue, AI output can be imperfect, and the production Gemini-failure path was not forced (the fallback chain is covered by automated tests). See `docs/DEPLOY_GUIDE.md` for rollback.
+
+### Known limitations (2026-12-05)
+
+- `npm audit --omit=dev` reports 5 high advisories in transitive Firebase packages; the offered fix is a breaking Firebase downgrade and was not applied.
+- The student-mode chunk is 7.64 MB (1.53 MB gzip) and should be code-split.
+- Rate limits are per-isolate and best-effort; a live 429 was not observed.
+- Google sign-in and password reset are implemented but were not exercised end-to-end in this review.
+- The production Gemini-failure path was not forced without Cloudflare secret access.
+- Mobile layout was checked at a 912px viewport (below the `lg` breakpoint), not on physical devices.
+- Playwright E2E and Firebase-emulator rules tests are planned, not implemented.
+
+### Remaining post-hackathon improvements
+
+- Code-split the Student Survival Mode library and review the main bundle size.
+- Add Playwright journeys and emulator-backed Firestore rules tests to CI.
+- Force the Gemini-failure path in a preview environment and verify the labelled fallback live.
+- Exercise Google sign-in and password reset end-to-end.
+- Upgrade Firebase when a non-breaking advisory fix is available.
+- Add account deletion and a data-export path.
+- Add monitoring/alerting for Functions errors and Firestore denials.
 
 ---
 
@@ -372,7 +409,7 @@ Rules:
 
 ## Verification results
 
-Executed on 2026-12-02 in this repository.
+Executed in this repository; the latest full gate run was 2026-12-05, and the Phase 7/8 production checks were performed on the deployed site.
 
 | Check | Result | Evidence |
 |---|---|---|
