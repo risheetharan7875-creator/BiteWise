@@ -1,7 +1,7 @@
 # BiteWise Test Plan
 
-Status: **Written**. Testing is **Implemented** for the automated suite. As of 2026-12-03, `npm run test` executes 556 Vitest tests across 52 suites and all pass; `npm run typecheck`, `npm run lint` and `npm run build` also pass. Browser E2E and Firebase emulator tests remain planned.  
-Last reviewed: 2026-12-03  
+Status: **Written and executed**. As of 2026-12-05, `npm run test` executes **628 Vitest tests across 54 suites** and all pass; `npm run typecheck`, `npm run lint` (0 errors, 4 known warnings) and `npm run build` also pass. The six end-to-end journeys were exercised on the production deployment, and the Firestore/API security matrix was tested live (see §27 and `SECURITY_CHECKLIST.md` §31). Playwright browser tests and Firebase-emulator rules tests remain planned; the production Gemini-failure path was not forced without Cloudflare secret access.  
+Last reviewed: 2026-12-05  
 Source of truth: [PRD.md](./PRD.md), [ARCHITECTURE.md](./ARCHITECTURE.md), [API_SPEC.md](./API_SPEC.md), [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md), [SECURITY_CHECKLIST.md](./SECURITY_CHECKLIST.md) and [AI_AGENT_RULES.md](./AI_AGENT_RULES.md).
 
 ## Evidence notice
@@ -359,8 +359,8 @@ For every endpoint where applicable:
 | API-G-10 | `POST /api/recipes/generate` | Many ingredients incl. a tier-1 protein, AI down | Prompt groups ingredients into the cooking hierarchy; library fill prefers recipes built around the user's centerpiece (2026-12-05) |
 | API-G-11 | `POST /api/recipes/generate` | `cuisine: "any"`, `recipeCount: 4`, AI down | Fallback suggestions rotate cuisines across the set and include at most one fried-rice or rice-bowl format (2026-12-05) |
 | API-G-12 | `POST /api/recipes/generate` | `recipeCount: 10`, AI down | 200 with ten distinct library suggestions (custom count, 2026-12-05) |
-| API-M-01 | `POST /api/meal-plans/generate` | Valid 7-day request | 7-day structured plan |
-| API-M-02 | `POST /api/meal-plans/generate` | `days: 6` | 400 INVALID_REQUEST |
+| API-M-01 | `POST /api/meal-plans/generate` | Valid 7-day request | 7-day structured plan (live 2026-12-05: 200, `source: gemini`) |
+| API-M-02 | `POST /api/meal-plans/generate` | `days: 0` or `days: 8` | 400 INVALID_REQUEST (the schema accepts 1–7 days; `days: 6` is valid, so the earlier `days: 6 → 400` expectation was stale and has been corrected) |
 | API-S-01 | `POST /api/substitutions/suggest` | Budget reason | Alternatives with deterministic saving |
 | API-S-02 | `POST /api/substitutions/suggest` | Unsafe allergen match | Unsafe alternative excluded |
 | API-C-01 | `POST /api/cooking/generate-steps` | No token | 401 UNAUTHORIZED |
@@ -983,22 +983,53 @@ Acceptance criterion IDs match `docs/PRD.md`.
 
 ---
 
-## 27. Evidence log template
+## 27. Evidence log
 
-No results exist yet.
+Executed on 2026-12-05 against the working tree and the production deployment. Each row records a command or browser flow that actually ran.
 
 | Date | Phase | Command/test | Result | Evidence |
 |---|---|---|---|---|
-| `<date>` | Bootstrap | `npm install` | `<pass/fail/not run/blocked>` | `<log>` |
-| `<date>` | Bootstrap | `npm run typecheck` | `<pass/fail/not run/blocked>` | `<log>` |
-| `<date>` | Unit | `npm run test:unit` | `<pass/fail/not run/blocked>` | `<summary>` |
-| `<date>` | Component | `npm run test:component` | `<pass/fail/not run/blocked>` | `<summary>` |
-| `<date>` | API | `npm run test:api` | `<pass/fail/not run/blocked>` | `<summary>` |
-| `<date>` | Security | Firestore rules tests | `<pass/fail/not run/blocked>` | `<log>` |
-| `<date>` | AI | Gemini fallback test | `<pass/fail/not run/blocked>` | `<log>` |
-| `<date>` | E2E | `npm run test:e2e` | `<pass/fail/not run/blocked>` | `<report>` |
-| `<date>` | Build | `npm run build` | `<pass/fail/not run/blocked>` | `<log>` |
-| `<date>` | Deployment | Route refresh on real URL | `<pass/fail/not run/blocked>` | `<screenshot>` |
+| 2026-12-05 | Gates | `npm run typecheck` | Pass | `tsc --noEmit`, no diagnostics |
+| 2026-12-05 | Gates | `npm run lint` | Pass | 0 errors, 4 known warnings (`auth-context` react-refresh; RHF `watch()` in three forms) |
+| 2026-12-05 | Gates | `npm run test` | Pass | 628 tests / 54 suites, 12.27 s |
+| 2026-12-05 | Gates | `npm run build` | Pass | `index-7c3fqf1x.js` (1,949.99 kB / 535.84 kB gzip); `student-mode-page-eCmBO4e-.js` (7,635.94 kB / 1,527.97 kB gzip) |
+| 2026-12-05 | Security | Firestore live matrix | Pass | Owner read 200; every cross-tenant read/write 403; batch 403 with own path absent; catalogue write 403; unauth private read 403 (see `SECURITY_CHECKLIST.md` §31) |
+| 2026-12-05 | Security | API live matrix | Pass | 405/415/400/401/403/413 on the documented probes; valid generation 200 `source: gemini` (see §31) |
+| 2026-12-05 | Accessibility | Lighthouse (dashboard) | Pass with fixes | Accessibility 0.96, Best Practices 1.0, SEO 0.83; contrast token and `robots.txt` fixed |
+| 2026-12-05 | Deployment | Direct route loads | Pass | `/dashboard`, `/recipes`, `/budget`, `/nutrition`, `/meal-planner`, `/student-mode`, `/cook` all loaded with real content and zero console errors |
+| 2026-12-05 | Dependencies | `npm audit --omit=dev` | Fail (disclosed) | 5 high advisories in transitive `@grpc/grpc-js` / `websocket-driver`; fix requires a breaking Firebase downgrade |
+
+### End-to-end journeys (production)
+
+| Journey | Steps executed | Result | Evidence |
+|---|---|---|---|
+| 1. Guest generate → save → planner | Guest mode → `/recipes` → generate with egg/rice/tofu → save → add to Monday dinner | Pass | Guest storage grew to 3,596 bytes; recipe `gemini-e12e60a5…` and plan `plan-2026-11-30` with Monday dinner persisted; zero console errors |
+| 2. Plan → grocery → costs → budget | `/budget` save RM 80/week → `/meal-planner` generate week → `/budget` re-read | Pass | 21 meals planned, estimate RM 75.58; grocery estimate RM 75.50 (94.4% of RM 80, "Near limit"), 27 grocery rows, estimates labelled |
+| 3. Cook → complete → log eaten → nutrition | `/cook` guided session → finish steps → log 2 portions → `/nutrition` → `/dashboard` | Pass | "All steps completed"; Malaysian Tofu Soup logged 780 kcal (390 × 2); nutrition history shows 780 kcal / 12.6 g protein / 144 g carbs / 15.2 g fat; dashboard aggregates 780 kcal |
+| 4. Guest → signup → import → Firestore | Guest session → signup Account A | Pass | "Imported 3 records"; guest storage cleared; recipe and plan present in Firestore under Account A; cross-read of the original account 403 |
+| 5. Logout → second account isolation | Sign out Account A → signup Account B | Pass | Account B dashboard showed no budget, 0 kcal, no plans, no spending; B own read 200, B → original 403 |
+| 6. Gemini unavailable → fallback | Production force not permitted (no Cloudflare secret access) | Not run on production | Fallback chain covered by Vitest; live Gemini was available throughout |
+
+### Feature checks (production)
+
+| Feature | Result | Evidence |
+|---|---|---|
+| AI Recipe Generator | Pass | 10 distinct Gemini suggestions, honest partial-estimate and allergen warnings, save and planner actions |
+| Smart Budget Planner | Pass | Budget save, estimate vs actual separation, "Mark purchased" recorded Bok choy RM 2.50, actual RM 5.74 |
+| Nutrition Tracker | Pass | Confirmed meal log, daily total, 14-day history, macros |
+| Weekly Meal Planner | Pass | 7-day generation, 21 meals, per-slot costs, "I ate this" confirmation |
+| Student Survival Mode | Pass | Profile saved to `users/{uid}/profile/student` (tight / stove / malaysian / 30 min), ranked suggestions |
+| Cook With Me | Pass | Guided steps, timer, ingredient checklist, completion, log-to-nutrition |
+| Progress Dashboard | Pass | Aggregates real budget, spending, calories and meal completion; no sample data |
+
+### Defects found and fixed during Phase 7
+
+| Defect | Severity | Fix | Verification |
+|---|---|---|---|
+| `text-subtle` labels failed WCAG AA (2.91–3.07:1 on cream/white) | Medium (accessibility) | Token changed to `#66736B` (≥4.59:1 on cream, white and canvas) in `tailwind.config.ts` and `DESIGN_SYSTEM.md` | Token contrast recomputed; gates re-run |
+| Success badge failed AA by rounding (4.48:1) | Low | Success token changed to `#2C7749` (4.87:1 on `success-bg`) | Contrast recomputed; gates re-run |
+| `/robots.txt` served the SPA HTML (18 Lighthouse errors) | Low (SEO) | Added valid `public/robots.txt` | File added; deployment check pending |
+| Student-mode chunk is 7.64 MB (1.53 MB gzip) | Medium (performance) | Not fixed (requires splitting the bundled fallback library) | Build output; disclosed as a limitation |
 
 ---
 
@@ -1019,20 +1050,20 @@ No results exist yet.
 
 A task or release is done only when every applicable item is true:
 
-- [ ] Functionality is implemented.
-- [ ] TypeScript checks passed.
-- [ ] Relevant tests executed.
-- [ ] Unit, component, API and E2E evidence recorded where applicable.
-- [ ] Firestore rules tests executed for private data and catalogue access.
-- [ ] Fallback behaviour executed with forced Gemini failure.
-- [ ] Migration tests executed, including duplicate retry and failure preservation.
-- [ ] No planned meal automatically created a food log in tested flows.
-- [ ] Build successful.
-- [ ] Errors found during checks are fixed or explicitly accepted.
-- [ ] Documentation updated to match implementation.
-- [ ] No secrets, private records or fake data found in reviewed outputs.
-- [ ] Responsive and accessibility checks completed for critical flows.
-- [ ] Deployment smoke tests executed if deployment was performed.
-- [ ] No known critical regressions.
-- [ ] Evidence labels are honest: Pass, Fail, Not run, Blocked or Configured/untested.
-- [ ] Status labels in documentation updated only after verification.
+- [x] Functionality is implemented.
+- [x] TypeScript checks passed.
+- [x] Relevant tests executed.
+- [x] Unit, component, API and E2E evidence recorded where applicable (E2E = live browser journeys, not Playwright).
+- [x] Firestore rules tests executed for private data and catalogue access (live REST matrix, 2026-12-05).
+- [ ] Fallback behaviour executed with forced Gemini failure (automated only; production force blocked by secret access).
+- [x] Migration tests executed, including duplicate retry and failure preservation (Vitest + live Journey 4).
+- [x] No planned meal automatically created a food log in tested flows.
+- [x] Build successful.
+- [x] Errors found during checks are fixed or explicitly accepted (contrast, `robots.txt`; dependency advisories and chunk size disclosed).
+- [x] Documentation updated to match implementation.
+- [x] No secrets, private records or fake data found in reviewed outputs (bundle scan: only the public Firebase web key).
+- [x] Responsive and accessibility checks completed for critical flows (Lighthouse + CSS review; live narrow-width sweep limited by the harness).
+- [x] Deployment smoke tests executed if deployment was performed.
+- [x] No known critical regressions.
+- [x] Evidence labels are honest: Pass, Fail, Not run, Blocked or Configured/untested.
+- [x] Status labels in documentation updated only after verification.

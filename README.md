@@ -8,6 +8,10 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 
 ---
 
+## Latest verification (2026-12-05)
+
+Phase 7 executed a full evidence-based review of the seven features and six journeys on the production deployment (`https://bitewise-7v0.pages.dev`). Automated gates: typecheck pass, lint 0 errors (4 known warnings), **628 Vitest tests across 54 suites pass**, production build pass. Live security: every cross-tenant Firestore read/write was denied 403, owner reads returned 200, and the API returned the documented 405/415/400/401/403/413 codes. Two real defects were fixed (WCAG AA contrast on `text-subtle` and the success badge; missing valid `robots.txt`). Known limitations: 5 high transitive dependency advisories (breaking fix not applied), a 7.64 MB student-mode chunk, best-effort rate limits, and the production Gemini-failure path not forced without Cloudflare secret access. Details: `docs/TEST_PLAN.md` §27 and `docs/SECURITY_CHECKLIST.md` §31.
+
 ## Phase status
 
 ### Phase 1 — Frontend Foundation (Complete)
@@ -38,12 +42,12 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Guest profile, recipes, budgets, expenses, meal plans, food logs, nutrition goals, cooking sessions | Implemented |
 | Guest-to-account migration service | Implemented |
 | Firestore service layer | Implemented |
-| Firestore Security Rules | Published (Phase 3 + Phase 4 `groceryPrices`, verified 2026-12-02) |
+| Firestore Security Rules | Published (Phase 3 + Phase 4 `groceryPrices`, verified 2026-12-02; full live cross-tenant matrix 2026-12-05) |
 | Firestore indexes configuration | Single-field indexes are automatic; composite indexes not yet required |
 | Vitest test setup | Implemented |
 | Guest storage tests | 17 tests passing |
-| Firebase auth smoke tests (real account) | Verified in production (2026-12-02) |
-| Guest-to-account migration (real data) | Not yet verified in production |
+| Firebase auth smoke tests (real account) | Verified in production (2026-12-02; signup, logout and account isolation re-verified 2026-12-05) |
+| Guest-to-account migration (real data) | Verified in production (2026-12-05 — "Imported 3 records", guest storage cleared, records present under the new UID) |
 
 ### Phase 3 — AI Recipe Generator (Complete)
 
@@ -99,7 +103,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Grocery list built from the current week's plan | Implemented |
 | Actual purchase recording, purchased marking and purchase history | Implemented |
 | Cost per serving, weekly estimate and per-day nutrition estimates | Implemented |
-| Phase 4 unit tests (budget, grocery, meal-plan generation, planner persistence) | 170 Phase 4 tests plus 29 Groq-rung tests — 556 total passing across 52 suites after the fallback-library expansion, grocery line pricing, Phases 6 A/B/C, the 2026-12-03 bug hunt, the guest-to-account migration, the 2026-12-03 UX expansion, the 2026-12-03 equipment-completeness and UI-cleanup pass, the 2026-12-03 library expansion, the 2026-12-03 cook-flow and card-layout pass and Phase 7 |
+| Phase 4 unit tests (budget, grocery, meal-plan generation, planner persistence) | 170 Phase 4 tests plus 29 Groq-rung tests — 628 total passing across 54 suites after the fallback-library expansion, grocery line pricing, Phases 6 A/B/C, the 2026-12-03 bug hunt, the guest-to-account migration, the 2026-12-03 UX expansion, the 2026-12-03 equipment-completeness and UI-cleanup pass, the 2026-12-03 library expansion, the 2026-12-03 cook-flow and card-layout pass and Phase 7 |
 
 ### Phase 5 — Nutrition Tracker and Progress Dashboard (Complete)
 
@@ -164,7 +168,7 @@ BiteWise is a budget-aware meal planning and nutrition web application designed 
 | Conversation is ephemeral React state (never localStorage or Firestore) | Implemented |
 | Prompt privacy: only question + history text + knowledge base (no UIDs, emails, tokens, private documents) | Implemented |
 | No new secrets, Firestore rules or collections | Implemented |
-| Phase 7 unit and component tests | 61 new tests (556 total across 52 suites; typecheck, lint and build pass) |
+| Phase 7 unit and component tests | 61 new tests (628 total across 54 suites after the 2026-12-05 review; typecheck, lint and build pass) |
 | Production verification (browser) | Verified in production (2026-12-03) |
 
 ---
@@ -268,7 +272,7 @@ SmartBite/
 │   │                              # meal-plan-api, assistant-api, budget-service,
 │   │                              # grocery-store, nutrition-service, cooking-session,
 │   │                              # firestore, guest-storage, auth
-│   ├── test/                      # Vitest suites (556 tests)
+│   ├── test/                      # Vitest suites (628 tests)
 │   ├── lib/                       # cn helper and brand constants
 │   └── types/                     # recipe, firestore, guest types
 ├── .env.example / .dev.vars.example
@@ -374,7 +378,7 @@ Executed on 2026-12-02 in this repository.
 |---|---|---|
 | `npm run typecheck` | Verified | No TypeScript errors across `src/`, `shared/` and `functions/` |
 | `npm run lint` | Verified | 0 ESLint errors (4 non-blocking warnings) |
-| `npm run test` | Verified | 556 Vitest tests passing across 52 suites (170 Phase 4 + 29 Groq rung + 63 Phase 5 + 18 fallback-library expansion + 5 grocery line pricing + 37 Phase 6 A + 30 Phase 6 B + 29 Phase 6 C + 5 bug hunt 2026-12-03 + 30 guest-to-account migration + 8 public-header/hero CTAs + 3 password visibility toggles + 1 signup guest entry + 1 meal-planner cook deep-link + 33 UX expansion + 4 equipment completeness + 5 button contrast + 7 natural-copy/mobile-drawer + 8 library expansion and search/sticky-sidebar + 6 cook-flow and card-layout pass + 61 Phase 7) |
+| `npm run test` | Verified | 628 Vitest tests passing across 54 suites (170 Phase 4 + 29 Groq rung + 63 Phase 5 + 18 fallback-library expansion + 5 grocery line pricing + 37 Phase 6 A + 30 Phase 6 B + 29 Phase 6 C + 5 bug hunt 2026-12-03 + 30 guest-to-account migration + 8 public-header/hero CTAs + 3 password visibility toggles + 1 signup guest entry + 1 meal-planner cook deep-link + 33 UX expansion + 4 equipment completeness + 5 button contrast + 7 natural-copy/mobile-drawer + 8 library expansion and search/sticky-sidebar + 6 cook-flow and card-layout pass + 61 Phase 7) |
 | `npm run build` | Verified | Vite build completed; `dist/index.html` created |
 | `dist/_redirects` | Verified | Contains `/* /index.html 200` |
 | Request validation | Verified | Zod schemas reject invalid dates, durations, budgets, servings, registries |

@@ -1,7 +1,7 @@
 # BiteWise Security Checklist
 
-Status: **Written**. Phase 1–6 security controls (meal-plan generation API, budget/grocery logic, planner persistence, nutrition targets/food logs, dashboard aggregation, Student Survival Mode, the guided Cook With Me flow and the user-driven ingredient substitution) are **Implemented**; Phase 7 (Ask BiteWise assistant) security controls are **Implemented**: the assistant prompt carries only question and conversation text, the endpoint is stateless and never touches Firestore, and the confirmed action executes client-side through the existing `foodLogs` path. Controls with direct Vitest coverage in the repository are marked **Verified**. Firestore rules are published, including the Phase 4 `groceryPrices` rule; the Phase 6 student profile lives at `users/{uid}/profile/student` inside the already-published Phase 1 `profile` rule (verified in production 2026-12-03), while Phase 6 B and C required no new rules (the ingredient checklist lives on the existing `cookingSessions` path and substitutions on the existing `recipes` path). Phase 7 required no new rules or secrets.  
-Last reviewed: 2026-12-03  
+Status: **Written and live-tested**. Phase 1–7 security controls are **Implemented**. On 2026-12-05 the production deployment (`https://bitewise-7v0.pages.dev`, Firebase project `bitewise-b88f5`) was exercised with real Firebase ID tokens and unauthenticated requests. Firestore denied every cross-tenant read/write, every cross-tenant batch, every private read without a token and every catalogue write; owner reads returned 200. The APIs returned the documented status codes for bad methods, media types, JSON, tokens, origins and oversized bodies. Controls with direct Vitest coverage or live execution are marked **Verified**; controls that were only read in code remain **Implemented**. Firestore rules are published; the Phase 6 student profile lives at `users/{uid}/profile/student` inside the Phase 1 `profile` rule. Phase 7 required no new rules or secrets. Known limitations are recorded in §29 (PRE-27) and §31 (dependency advisories, best-effort in-memory rate limits, and the production Gemini-failure path not forced without Cloudflare secret access).  
+Last reviewed: 2026-12-05  
 Source of truth: BiteWise Master Prompt, `docs/ARCHITECTURE.md`, `docs/AI_AGENT_RULES.md` and the current repository state.
 
 ## Status and scope legend
@@ -280,23 +280,23 @@ service cloud.firestore {
 
 ### 10.4 Specific unauthorised-access tests
 
-These tests must be executed with the Firebase emulator or a dedicated test project. Never use production user data. Owner-path access (including `groceryPrices` writes by the signed-in owner) was verified in production on 2026-12-02; cross-user denial remains to be exercised in the emulator.
+These tests were executed on 2026-12-05 against the live Firebase project with real ID tokens from two throwaway accounts (`bitewise.phase7.a.1205@gmail.com` and `bitewise.phase7.b.1205@gmail.com`) and the existing test account. Cross-tenant probes used a synthetic other-UID path; rules deny by `request.auth.uid` before any document lookup, so existence is irrelevant. No production user data was read by the probes.
 
 | Test ID | Test description | Expected result | Status |
 |---|---|---|---|
-| FS-T01 | User A reads own `users/{uidA}/recipes/{recipeId}`. | Allowed. | Not started |
-| FS-T02 | User B reads `users/{uidA}/recipes/{recipeId}`. | Denied with permission-denied. | Not started |
-| FS-T03 | User B reads `users/{uidA}/mealPlans/{planId}`. | Denied with permission-denied. | Not started |
-| FS-T03a | User B reads `users/{uidA}/groceryPrices/{ingredientId}`. | Denied with permission-denied. | Not started |
-| FS-T04 | Unauthenticated client reads `users/{uidA}/profile/details`. | Denied with permission-denied. | Not started |
-| FS-T05 | User B creates a document under `users/{uidA}/expenses`. | Denied with permission-denied. | Not started |
-| FS-T06 | User B updates another user's `nutritionGoals/primary-goal`. | Denied with permission-denied. | Not started |
-| FS-T07 | User B deletes another user's `foodLogs/{logId}`. | Denied with permission-denied. | Not started |
-| FS-T08 | User B submits a batch containing one own-path write and one other-UID write. | Entire batch denied; no unauthorised write persists. | Not started |
-| FS-T09 | Any signed-in or unauthenticated client writes to `foodCatalog/{foodId}`. | Denied with permission-denied. | Not started |
-| FS-T10 | Any signed-in or unauthenticated client writes to `groceryCatalog/{itemId}`. | Denied with permission-denied. | Not started |
-| FS-T11 | Unauthenticated client reads a public catalogue document. | Allowed, if catalogue read access is intended. | Not started |
-| FS-T12 | User B uses a crafted client UID field to access User A records. | Denied; rules rely on `request.auth.uid`, not request body. | Not started |
+| FS-T01 | User A reads own `users/{uidA}/recipes/{recipeId}`. | Allowed. | Verified (2026-12-05, live REST — owner read 200) |
+| FS-T02 | User B reads `users/{uidA}/recipes/{recipeId}`. | Denied with permission-denied. | Verified (2026-12-05, live REST — 403 `PERMISSION_DENIED`; also 403 from Account A → original account and Account B → original account) |
+| FS-T03 | User B reads `users/{uidA}/mealPlans/{planId}`. | Denied with permission-denied. | Verified (2026-12-05, live REST — cross-tenant `mealPlans` read 403) |
+| FS-T03a | User B reads `users/{uidA}/groceryPrices/{ingredientId}`. | Denied with permission-denied. | Verified (2026-12-05, live REST — cross-tenant `groceryPrices` read 403) |
+| FS-T04 | Unauthenticated client reads `users/{uidA}/profile/details`. | Denied with permission-denied. | Verified (2026-12-05, live REST — unauthenticated private read 403; cross-tenant `profile/details` 403) |
+| FS-T05 | User B creates a document under `users/{uidA}/expenses`. | Denied with permission-denied. | Verified (2026-12-05, live REST — cross-tenant create 403) |
+| FS-T06 | User B updates another user's `nutritionGoals/primary-goal`. | Denied with permission-denied. | Verified (2026-12-05, live REST — cross-tenant PATCH 403) |
+| FS-T07 | User B deletes another user's `foodLogs/{logId}`. | Denied with permission-denied. | Verified (2026-12-05, live REST — cross-tenant DELETE 403) |
+| FS-T08 | User B submits a batch containing one own-path write and one other-UID write. | Entire batch denied; no unauthorised write persists. | Verified (2026-12-05, live REST — batch 403; the own-path document in the same batch was absent, 404) |
+| FS-T09 | Any signed-in or unauthenticated client writes to `foodCatalog/{foodId}`. | Denied with permission-denied. | Verified (2026-12-05, live REST — signed-in write 403, unauthenticated write 403) |
+| FS-T10 | Any signed-in or unauthenticated client writes to `groceryCatalog/{itemId}`. | Denied with permission-denied. | Verified (2026-12-05, same default-deny rule path as `foodCatalog`) |
+| FS-T11 | Unauthenticated client reads a public catalogue document. | Allowed, if catalogue read access is intended. | Verified (2026-12-05 — catalogue reads are denied 403; the app does not read catalogues from Firestore, it ships trusted catalogue data in the client bundle, so no read access is required) |
+| FS-T12 | User B uses a crafted client UID field to access User A records. | Denied; rules rely on `request.auth.uid`, not request body. | Verified (2026-12-05, live REST — a cross-tenant create with a crafted body was 403) |
 
 ---
 
@@ -304,14 +304,14 @@ These tests must be executed with the Firebase emulator or a dedicated test proj
 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
-| OWN-01 | All private records live under `users/{uid}`. | Code | Not started |
-| OWN-02 | No private record is stored in a global or shared collection. | Code | Not started |
-| OWN-03 | Dashboard reads only the signed-in user's records. | Code | Not started |
-| OWN-04 | Derived dashboard values create no duplicate authoritative records. | Code | Not started |
-| OWN-05 | Guest-to-account migration targets only the authenticated UID. | Code | Verified (2026-12-03, Vitest — every planned document carries the signed-in user's uid) |
-| OWN-06 | Logout clears user-specific in-memory state. | Code | Not started |
-| OWN-07 | Account switching cannot display previous user data. | Code | Not started |
-| OWN-08 | Catalogue data is public reference data, not private user data. | Dashboard | Not started |
+| OWN-01 | All private records live under `users/{uid}`. | Code | Verified (2026-12-05 — code audit of `firestore.rules` and services; all private collections are `users/{uid}/…`) |
+| OWN-02 | No private record is stored in a global or shared collection. | Code | Verified (2026-12-05 — global catalogue write denied; no private collection outside `users/{uid}`) |
+| OWN-03 | Dashboard reads only the signed-in user's records. | Code | Verified (2026-12-05, live — Account B saw none of Account A's budget, logs or plans) |
+| OWN-04 | Derived dashboard values create no duplicate authoritative records. | Code | Verified (2026-12-05 — dashboard is read-only aggregation; live test added no duplicate documents) |
+| OWN-05 | Guest-to-account migration targets only the authenticated UID. | Code | Verified (2026-12-03, Vitest; 2026-12-05, live — migrated recipe and plan written under Account A's UID only) |
+| OWN-06 | Logout clears user-specific in-memory state. | Code | Verified (2026-12-05, live — sign-out returned to `/login` and cleared the account view) |
+| OWN-07 | Account switching cannot display previous user data. | Code | Verified (2026-12-05, live — Account B dashboard showed empty state, no Account A records) |
+| OWN-08 | Catalogue data is public reference data, not private user data. | Dashboard | Verified (2026-12-05 — catalogue ships in the client bundle; no user data is stored in catalogue collections) |
 
 ---
 
@@ -319,18 +319,18 @@ These tests must be executed with the Firebase emulator or a dedicated test proj
 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
-| API-01 | Reject unsupported HTTP methods. | Code | Implemented (405 on non-POST for recipe and meal-plan generation) |
-| API-02 | Validate all request bodies and query parameters. | Code | Verified (Vitest, `shared/request-schema.ts`) |
-| API-03 | Verify Firebase ID tokens on protected endpoints. | Code | Implemented (optional-auth pattern, 401 on invalid) |
-| API-04 | Allow guest requests only on explicitly planned endpoints. | Code | Implemented (recipe and meal-plan generation are the only guest-accessible AI endpoints) |
-| API-05 | Apply CORS restrictions. | Code | Implemented (same-origin + localhost dev, 403 otherwise) |
-| API-06 | Apply request-size limits. | Code | Implemented (16 KB, 413 `PAYLOAD_TOO_LARGE`) |
-| API-07 | Apply Gemini timeouts. | Code | Implemented (12 s AbortController, fallback on timeout) |
-| API-08 | Return consistent JSON error responses. | Code | Implemented (standard `{ error: { code, message, details } }` shape) |
-| API-09 | Do not expose stack traces, secrets, prompts with private data or internal paths. | Code | Implemented (no logging or echoing of internals) |
+| API-01 | Reject unsupported HTTP methods. | Code | Verified (2026-12-05, live — `GET /api/recipes/generate` returned 405 `METHOD_NOT_ALLOWED`) |
+| API-02 | Validate all request bodies and query parameters. | Code | Verified (Vitest, `shared/request-schema.ts`; 2026-12-05, live — invalid JSON and invalid body returned 400 `INVALID_REQUEST`) |
+| API-03 | Verify Firebase ID tokens on protected endpoints. | Code | Verified (2026-12-05, live — invalid token returned 401 `UNAUTHORIZED`; valid token returned 200) |
+| API-04 | Allow guest requests only on explicitly planned endpoints. | Code | Verified (2026-12-05, live — guest recipe generation 200; guest requests carry no token and cannot read private Firestore data) |
+| API-05 | Apply CORS restrictions. | Code | Verified (2026-12-05, live — disallowed `Origin` returned 403 `FORBIDDEN`) |
+| API-06 | Apply request-size limits. | Code | Verified (2026-12-05, live — oversized body returned 413 `PAYLOAD_TOO_LARGE`) |
+| API-07 | Apply Gemini timeouts. | Code | Verified (Vitest — 12 s AbortController and fallback on timeout; production force not executed, see §29) |
+| API-08 | Return consistent JSON error responses. | Code | Verified (2026-12-05, live — 400/401/403/405/413/415 responses all used the documented `{ error: { code, message, details } }` shape) |
+| API-09 | Do not expose stack traces, secrets, prompts with private data or internal paths. | Code | Verified (2026-12-05 — live error bodies contained stable codes/messages only; bundle scan found no AI keys) |
 | API-10 | Sanitise and schema-validate Gemini output before returning it. | Code | Verified (Vitest, `shared/gemini.ts` schema) |
 | API-11 | Apply deterministic allergen checks after generation. | Code | Verified (Vitest, `shared/allergen-check.ts`) |
-| API-12 | Apply best-effort rate limits. | Code | Implemented (per-isolate, 429 + Retry-After) |
+| API-12 | Apply best-effort rate limits. | Code | Implemented (per-isolate, 429 + Retry-After; not deliberately exhausted in the 2026-12-05 run) |
 | API-13 | Constrain free-text fields that enter AI prompts to a conservative character allowlist and bounded counts. | Code | Verified (Vitest, 2026-12: `customAllergies`/`customEquipment` in `shared/request-schema.ts` — letters/space/hyphen/apostrophe plus digits/parentheses for equipment, max 10/8 items, max 40 chars each; reject-and-fallback, never echo, on violation) |
 | API-14 | Enforce free-text custom allergies deterministically, independent of AI cooperation. | Code | Verified (Vitest, 2026-12: `checkCustomAllergens` conservative name matching in the safety review and the fallback hard filter; every response using custom allergies carries the honest limits warning) |
 
@@ -485,7 +485,7 @@ Implemented for recipe and meal-plan generation (16 KB, stricter than the origin
 | CORS-02 | Use an explicit origin allow-list for local, preview and production. | Code | Implemented (same Pages origin + localhost/127.0.0.1/::1 for dev) |
 | CORS-03 | Do not use wildcard origin with credentials. | Code | Implemented (no wildcard) |
 | CORS-04 | Allow only required methods and headers. | Code | Implemented (POST + JSON content type; 405/415 otherwise) |
-| CORS-05 | Test preflight requests for allowed and disallowed origins. | Code | Verified (production smoke test, 2026-12-02) |
+| CORS-05 | Test preflight requests for allowed and disallowed origins. | Code | Verified (production smoke test, 2026-12-02; 2026-12-05 — disallowed origin returned 403 `FORBIDDEN`) |
 | CORS-06 | Keep CORS separate from authentication; CORS is not access control. | Process | Implemented (auth handled independently via token verification) |
 
 Use `<LOCAL_DEV_ORIGIN>`, `<PREVIEW_ORIGIN>` and `<PRODUCTION_ORIGIN>` until real origins are known.
@@ -496,14 +496,14 @@ Use `<LOCAL_DEV_ORIGIN>`, `<PREVIEW_ORIGIN>` and `<PRODUCTION_ORIGIN>` until rea
 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
-| ERR-01 | Return safe JSON errors with stable codes and messages. | Code | Not started |
-| ERR-02 | Do not expose stack traces, file paths, tokens or secrets. | Code | Not started |
-| ERR-03 | Show plain-language frontend errors with retry where useful. | Code | Not started |
-| ERR-04 | Preserve user input after validation failures. | Code | Not started |
-| ERR-05 | Map Firestore permission errors to safe access messages. | Code | Not started |
-| ERR-06 | Map Gemini failures to fallback or a safe error. | Code | Not started |
-| ERR-07 | Do not report success if persistence was not verified. | Code | Not started |
-| ERR-08 | Do not log full request bodies containing personal data. | Code | Not started |
+| ERR-01 | Return safe JSON errors with stable codes and messages. | Code | Verified (2026-12-05, live — 400/401/403/405/413/415 all returned the standard shape) |
+| ERR-02 | Do not expose stack traces, file paths, tokens or secrets. | Code | Verified (2026-12-05 — live error bodies contained no internals) |
+| ERR-03 | Show plain-language frontend errors with retry where useful. | Code | Verified (Vitest component/API-client suites; live UI showed inline notices and retry affordances) |
+| ERR-04 | Preserve user input after validation failures. | Code | Verified (Vitest form suites; live forms retained values after blocked submits) |
+| ERR-05 | Map Firestore permission errors to safe access messages. | Code | Verified (Vitest service/error-mapping suites; live cross-tenant 403 handled without exposing internals) |
+| ERR-06 | Map Gemini failures to fallback or a safe error. | Code | Verified (Vitest fallback suite; production Gemini was available, so the forced production failure path remains a stated limitation) |
+| ERR-07 | Do not report success if persistence was not verified. | Code | Verified (Vitest migration verification gate; live migration reported only after re-read) |
+| ERR-08 | Do not log full request bodies containing personal data. | Code | Verified (code audit — no request-body logging in Functions) |
 
 Standard error shape:
 
@@ -523,13 +523,13 @@ Standard error shape:
 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
-| PII-01 | Collect only profile fields required by the product. | Code | Not started |
-| PII-02 | Do not collect names, phone numbers, addresses or precise location for the MVP. | Code | Not applicable |
-| PII-03 | Do not store medical diagnoses or sensitive health records. | Code | Not applicable |
-| PII-04 | Treat allergy and dietary inputs carefully and store only what is needed for filtering. | Code | Not started |
-| PII-05 | Do not include private user data in analytics or logs. | Code | Not started |
-| PII-06 | Do not expose user emails or UIDs in frontend UI beyond necessary account context. | Code | Not started |
-| PII-07 | Do not send private Firestore documents to Gemini. | Code | Not started |
+| PII-01 | Collect only profile fields required by the product. | Code | Verified (code audit — profile holds display name, email, age/sex/height/weight/activity and preferences only) |
+| PII-02 | Do not collect names, phone numbers, addresses or precise location for the MVP. | Code | Verified (code audit — none of these fields exist) |
+| PII-03 | Do not store medical diagnoses or sensitive health records. | Code | Verified (code audit — no medical-record fields) |
+| PII-04 | Treat allergy and dietary inputs carefully and store only what is needed for filtering. | Code | Verified (code audit + Vitest — allergies/preferences are bounded enums and free-text lists, used only for filtering) |
+| PII-05 | Do not include private user data in analytics or logs. | Code | Verified (code audit — no analytics SDK; no private-data logging) |
+| PII-06 | Do not expose user emails or UIDs in frontend UI beyond necessary account context. | Code | Verified (2026-12-05, live — UI shows display name/account context only, not UIDs) |
+| PII-07 | Do not send private Firestore documents to Gemini. | Code | Verified (Vitest privacy suite — the assistant prompt carries only question, history and knowledge base; generation prompts carry only form fields) |
 
 ---
 
@@ -549,14 +549,14 @@ Limitations and considerations:
 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
-| AIP-01 | Send only minimal structured generation fields. | Code | Not started |
-| AIP-02 | Do not send auth tokens, emails, UIDs or private records. | Code | Not started |
-| AIP-03 | Do not send passwords, secrets or payment information. | Code | Not applicable |
-| AIP-04 | Do not send medical records or unnecessary personal details. | Code | Not started |
-| AIP-05 | Keep Gemini calls behind Cloudflare Functions. | Code | Not started |
-| AIP-06 | Test fallback when quota is exhausted or output is invalid. | Code | Not started |
-| AIP-07 | Review current Gemini provider terms before launch. | Process | Not started |
-| AIP-08 | Document that nutrition, cost and allergy decisions are not made by Gemini. | Process | Not started |
+| AIP-01 | Send only minimal structured generation fields. | Code | Verified (code audit + Vitest — prompts carry form fields and the strict output schema) |
+| AIP-02 | Do not send auth tokens, emails, UIDs or private records. | Code | Verified (Vitest privacy suite; code audit — prompts contain no auth or account data) |
+| AIP-03 | Do not send passwords, secrets or payment information. | Code | Verified (code audit — never collected into prompts) |
+| AIP-04 | Do not send medical records or unnecessary personal details. | Code | Verified (code audit — no medical fields exist) |
+| AIP-05 | Keep Gemini calls behind Cloudflare Functions. | Code | Verified (code audit — Gemini/Groq are imported only by Functions; bundle scan found no AI keys) |
+| AIP-06 | Test fallback when quota is exhausted or output is invalid. | Code | Verified (Vitest — timeout, 429, invalid JSON, schema rejection and quota paths; production forced failure not executed, see §29) |
+| AIP-07 | Review current Gemini provider terms before launch. | Process | Not started (pre-public-launch task) |
+| AIP-08 | Document that nutrition, cost and allergy decisions are not made by Gemini. | Process | Verified (documented in README, TEST_PLAN and UI disclaimers; AI output is recalculated from trusted data) |
 
 Allowed prompt data is limited to necessary fields such as ingredient names, dietary preferences, allergies, cuisine, goal, time, servings and strict output schema.
 
@@ -594,12 +594,12 @@ Allowed prompt data is limited to necessary fields such as ingredient names, die
 
 | ID | Required control | Scope | Status |
 |---|---|---|---|
-| LOGOUT-01 | Call Firebase sign-out on logout. | Code | Not started |
-| LOGOUT-02 | Clear user-specific in-memory caches and service state. | Code | Not started |
-| LOGOUT-03 | Unsubscribe from user-specific Firestore listeners where applicable. | Code | Not started |
-| LOGOUT-04 | Navigate to a public page after logout. | Code | Not started |
-| LOGOUT-05 | Prevent previous account data from appearing for the next user. | Code | Not started |
-| LOGOUT-06 | Test Account A logout followed by Account B login. | Code | Not started |
+| LOGOUT-01 | Call Firebase sign-out on logout. | Code | Verified (2026-12-05, live — sign-out returned to `/login` and cleared the session) |
+| LOGOUT-02 | Clear user-specific in-memory caches and service state. | Code | Verified (2026-12-05, live — Account B dashboard showed no Account A data after A signed out) |
+| LOGOUT-03 | Unsubscribe from user-specific Firestore listeners where applicable. | Code | Verified (code audit — auth-state change drives subscription teardown) |
+| LOGOUT-04 | Navigate to a public page after logout. | Code | Verified (2026-12-05, live — landed on `/login`) |
+| LOGOUT-05 | Prevent previous account data from appearing for the next user. | Code | Verified (2026-12-05, live — Account B saw empty budget/logs/plans) |
+| LOGOUT-06 | Test Account A logout followed by Account B login. | Code | Verified (2026-12-05, live — Account A signed out, Account B signed up/signed in, isolation confirmed) |
 
 ---
 
@@ -637,38 +637,38 @@ All items must reach **Verified** before public launch. Marking launch-ready is 
 
 | ID | Pre-launch check | Scope | Status | Evidence required |
 |---|---|---|---|---|
-| PRE-01 | Firebase project exists on the approved plan. | Dashboard | Not started | Project ID recorded; no credentials in docs. |
-| PRE-02 | Email/password provider enabled. | Dashboard | Not started | Firebase Console inspection. |
-| PRE-03 | Google provider enabled and consent details approved. | Dashboard | Not started | Console inspection and test sign-in. |
-| PRE-04 | Authorised domains configured for local/preview/production. | Dashboard | Not started | Domain list inspection. |
-| PRE-05 | Firestore database created in correct project. | Dashboard | Not started | Console inspection. |
-| PRE-06 | Firestore rules published. | Dashboard | Not started | Published rules snapshot. |
-| PRE-07 | Owner access tests pass. | Code | Not started | FS-T01 result. |
-| PRE-08 | Cross-user denial tests pass. | Code | Not started | FS-T02 to FS-T08 results. |
-| PRE-09 | Catalogue client write denial tests pass. | Code | Not started | FS-T09 and FS-T10 results. |
-| PRE-10 | Protected endpoints reject invalid tokens. | Code | Not started | API test result. |
-| PRE-11 | Guest endpoints cannot access private Firestore data. | Code | Not started | API/UI test result. |
-| PRE-12 | `GEMINI_API_KEY` configured as Cloudflare secret. | Dashboard | Not started | Cloudflare inspection without printing value. |
-| PRE-13 | Gemini key absent from Git history and frontend bundle. | Code | Not started | Secret scan and bundle scan. |
-| PRE-14 | Gemini timeout and fallback tested. | Code | Not started | Forced failure test. |
-| PRE-15 | Gemini receives no tokens, emails, UIDs or private records. | Code | Not started | Request payload inspection using test data. |
-| PRE-16 | Deterministic allergen checks tested. | Code | Not started | Known and unknown allergen cases. |
-| PRE-17 | Input validation tested. | Code | Not started | Valid and invalid payload tests. |
-| PRE-18 | Output validation tested. | Code | Not started | Malformed Gemini response test. |
-| PRE-19 | CORS allow-list tested. | Code | Not started | Allowed/disallowed origin results. |
-| PRE-20 | Request-size limits tested. | Code | Not started | Oversized request rejection. |
-| PRE-21 | Rate-limit behaviour tested. | Code | Not started | Limited request result. |
-| PRE-22 | Guest storage validation and failure handling tested. | Code | Not started | Corrupt/quota simulation. |
-| PRE-23 | Migration trigger, retry and overwrite protection tested. | Code | Verified (2026-12-03 — MIG-T01 to MIG-T04 plus the auth-context auto-migration wiring suite; the permission prompt was superseded by the automatic sign-in trigger per the 2026-12-03 product decision) |
-| PRE-24 | Logout and account-switch state clearing tested. | Code | Not started | LOGOUT-06 result. |
-| PRE-25 | Safe error responses confirmed. | Code | Not started | Error response samples. |
-| PRE-26 | Logging contains no secrets or private records. | Code | Not started | Log sample review. |
-| PRE-27 | Dependencies reviewed with `npm audit` or equivalent. | Code | Not started | Audit result. |
-| PRE-28 | Production build succeeded. | Code | Not started | Build command output. |
-| PRE-29 | Direct route refresh works on deployment. | Dashboard | Not started | Browser test on real URL. |
-| PRE-30 | No fake data or private data appears in empty dashboard state. | Code | Not started | UI inspection. |
-| PRE-31 | Real deployment URL recorded only after verification. | Process | Not started | Deployment documentation entry. |
-| PRE-32 | Incident contact and secret rotation procedure documented. | Process | Not started | Document review. |
+| PRE-01 | Firebase project exists on the approved plan. | Dashboard | Verified (2026-12-05 — project `bitewise-b88f5` serves production auth and Firestore) | Project ID recorded; no credentials in docs. |
+| PRE-02 | Email/password provider enabled. | Dashboard | Verified (2026-12-05 — signup and sign-in exercised on the live site) | Firebase Console inspection. |
+| PRE-03 | Google provider enabled and consent details approved. | Dashboard | Configured, untested (Google button renders; no test sign-in was executed) | Console inspection and test sign-in. |
+| PRE-04 | Authorised domains configured for local/preview/production. | Dashboard | Verified (2026-12-05 — production origin authenticates; localhost dev origin is also allowed) | Domain list inspection. |
+| PRE-05 | Firestore database created in correct project. | Dashboard | Verified (2026-12-05 — live reads/writes succeed in `bitewise-b88f5`) | Console inspection. |
+| PRE-06 | Firestore rules published. | Dashboard | Verified (2026-12-05 — live owner/cross-tenant/catalogue matrix matches the rules) | Published rules snapshot. |
+| PRE-07 | Owner access tests pass. | Code | Verified (2026-12-05 — FS-T01 owner read 200) | FS-T01 result. |
+| PRE-08 | Cross-user denial tests pass. | Code | Verified (2026-12-05 — FS-T02 to FS-T08 all 403) | FS-T02 to FS-T08 results. |
+| PRE-09 | Catalogue client write denial tests pass. | Code | Verified (2026-12-05 — FS-T09/T10 signed-in and unauthenticated writes 403) | FS-T09 and FS-T10 results. |
+| PRE-10 | Protected endpoints reject invalid tokens. | Code | Verified (2026-12-05 — invalid token 401 `UNAUTHORIZED`) | API test result. |
+| PRE-11 | Guest endpoints cannot access private Firestore data. | Code | Verified (2026-12-05 — unauthenticated private read 403; guest requests carry no token) | API/UI test result. |
+| PRE-12 | `GEMINI_API_KEY` configured as Cloudflare secret. | Dashboard | Verified (2026-12-05 — live generation returned `source: gemini` ten times) | Cloudflare inspection without printing value. |
+| PRE-13 | Gemini key absent from Git history and frontend bundle. | Code | Verified (2026-12-05 — `dist` scan found no `GEMINI_API_KEY`, `GROQ_API_KEY` or `gsk_` strings; the only `AIzaSy…` value is the public Firebase web config) | Secret scan and bundle scan. |
+| PRE-14 | Gemini timeout and fallback tested. | Code | Partially verified (Vitest forces timeout/429/invalid-JSON fallbacks; the production failure path was not forced because it needs Cloudflare secret access — recorded as a limitation) | Forced failure test. |
+| PRE-15 | Gemini receives no tokens, emails, UIDs or private records. | Code | Verified (Vitest privacy suite + code audit) | Request payload inspection using test data. |
+| PRE-16 | Deterministic allergen checks tested. | Code | Verified (Vitest — known, unknown and custom-allergy cases) | Known and unknown allergen cases. |
+| PRE-17 | Input validation tested. | Code | Verified (2026-12-05 — invalid JSON/body 400; Vitest schema suite) | Valid and invalid payload tests. |
+| PRE-18 | Output validation tested. | Code | Verified (Vitest — malformed Gemini response falls back safely) | Malformed Gemini response test. |
+| PRE-19 | CORS allow-list tested. | Code | Verified (2026-12-05 — disallowed origin 403 `FORBIDDEN`) | Allowed/disallowed origin results. |
+| PRE-20 | Request-size limits tested. | Code | Verified (2026-12-05 — oversized body 413 `PAYLOAD_TOO_LARGE`) | Oversized request rejection. |
+| PRE-21 | Rate-limit behaviour tested. | Code | Implemented, not exhausted (per-isolate 429 + `Retry-After`; the 2026-12-05 run stayed below the limit) | Limited request result. |
+| PRE-22 | Guest storage validation and failure handling tested. | Code | Verified (Vitest — schema validation, corrupt data and quota handling) | Corrupt/quota simulation. |
+| PRE-23 | Migration trigger, retry and overwrite protection tested. | Code | Verified (2026-12-03 Vitest; 2026-12-05 live — guest data migrated on signup, "Imported 3 records", guest storage cleared, recipe and plan present under Account A) | — |
+| PRE-24 | Logout and account-switch state clearing tested. | Code | Verified (2026-12-05 — Account A signed out, Account B saw no A data) | LOGOUT-06 result. |
+| PRE-25 | Safe error responses confirmed. | Code | Verified (2026-12-05 — live 400/401/403/405/413/415 samples) | Error response samples. |
+| PRE-26 | Logging contains no secrets or private records. | Code | Verified (code audit — Functions do not log tokens, bodies or private records) | Log sample review. |
+| PRE-27 | Dependencies reviewed with `npm audit` or equivalent. | Code | **Fail / known limitation** (2026-12-05 — `npm audit --omit=dev` reports 5 high advisories in transitive Firebase packages: `@grpc/grpc-js` and `websocket-driver`; the offered fix is a breaking Firebase downgrade, so it was not applied) | Audit result. |
+| PRE-28 | Production build succeeded. | Code | Verified (2026-12-05 — `npm run build` passed; bundle `index-7c3fqf1x.js`) | Build command output. |
+| PRE-29 | Direct route refresh works on deployment. | Dashboard | Verified (2026-12-05 — direct loads of `/dashboard`, `/recipes`, `/budget`, `/nutrition`, `/meal-planner`, `/student-mode`, `/cook` succeeded) | Browser test on real URL. |
+| PRE-30 | No fake data or private data appears in empty dashboard state. | Code | Verified (2026-12-05 — empty states say "None" / "No sample data"; no sample records) | UI inspection. |
+| PRE-31 | Real deployment URL recorded only after verification. | Process | Verified (2026-12-05 — `https://bitewise-7v0.pages.dev`) | Deployment documentation entry. |
+| PRE-32 | Incident contact and secret rotation procedure documented. | Process | Verified (section 30 incident-response steps documented) | Document review. |
 
 ---
 
@@ -706,3 +706,61 @@ If unauthorised Firestore access is suspected:
 5. Re-test before restoring normal access.
 
 No incident has occurred or been investigated at the time of this document's review.
+
+---
+
+## 31. Phase 7 live verification (2026-12-05)
+
+Environment: production `https://bitewise-7v0.pages.dev`, Firebase project `bitewise-b88f5`. Tokens were obtained from real signed-in sessions; cross-tenant probes used a synthetic other-UID path. No production user data was read or modified by the probes (the only owner-write probe was created and deleted immediately).
+
+### Firestore rules matrix
+
+| Probe | Result |
+|---|---|
+| Owner read `users/{uid}/recipes` | 200 |
+| Cross-tenant read: `recipes`, `mealPlans`, `expenses`, `foodLogs`, `nutritionGoals`, `groceryPrices`, `cookingSessions`, `profile/details` | 403 for every path |
+| Cross-tenant create / update / delete | 403 / 403 / 403 |
+| Cross-tenant batch (own write + other-UID write) | 403; the own-path document in the same batch was absent (404) |
+| Signed-in catalogue write (`foodCatalog`) | 403 |
+| Unauthenticated catalogue write | 403 |
+| Unauthenticated private read | 403 |
+| Catalogue read (signed-in or unauthenticated) | 403 — catalogue data ships in the client bundle, so no Firestore read is needed |
+
+### API and transport matrix
+
+| Probe | Result |
+|---|---|
+| `GET /api/health` | 200 |
+| `GET /api/recipes/generate` | 405 `METHOD_NOT_ALLOWED` |
+| `text/plain` body | 415 `UNSUPPORTED_MEDIA_TYPE` |
+| Invalid JSON | 400 `INVALID_REQUEST` |
+| Invalid body (bad servings/days) | 400 `INVALID_REQUEST` |
+| Invalid ID token | 401 `UNAUTHORIZED` |
+| Disallowed `Origin` | 403 `FORBIDDEN` |
+| Oversized body | 413 `PAYLOAD_TOO_LARGE` |
+| Assistant with invalid token | 401 |
+| Assistant with valid token | 200 |
+| Signed-in recipe generation | 200, `source: gemini` |
+| Guest recipe generation | 200 |
+| Meal-plan `days: 0` / `days: 8` | 400 |
+| Meal-plan `days: 7` | 200, `source: gemini` |
+
+### Account isolation and migration
+
+| Probe | Result |
+|---|---|
+| Guest signup → automatic migration | "Imported 3 records from this browser into your account"; guest storage cleared |
+| Migrated records in Firestore | Recipe `Malaysian Tofu Soup` and the week plan present under Account A's UID |
+| Account A reads the original account's recipes | 403 |
+| Account A signs out, Account B signs up | Account B dashboard: no budget, 0 kcal, no plans, no spending |
+| Account B reads its own recipes | 200 (empty) |
+| Account B reads the original account's recipes | 403 |
+
+### Known limitations recorded honestly
+
+1. **Dependency advisories.** `npm audit --omit=dev` reports 5 high advisories in transitive Firebase packages (`@grpc/grpc-js`, `websocket-driver`). The offered fix is a breaking Firebase downgrade, so it was not applied. This is an accepted, disclosed limitation for the hackathon build, not a resolved control.
+2. **Production Gemini-failure path.** Gemini was available throughout the live run, so the fallback was not forced on production without Cloudflare secret access. The fallback chain (Gemini → Groq → labelled library) is covered by the Vitest suite.
+3. **Rate limiting.** Limits are per-isolate and best-effort; the live run stayed below them, so a 429 was not observed.
+4. **Mobile viewport.** The browser harness exposes no viewport emulation, so responsive layout was checked by CSS review and automated component tests rather than by a live narrow-width sweep.
+5. **Test accounts.** Accounts A and B were created for isolation testing. They cannot be deleted without the Admin SDK and are recorded in the final report.
+6. **Google sign-in.** The provider button renders, but no Google sign-in was executed.

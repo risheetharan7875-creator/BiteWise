@@ -180,7 +180,7 @@ Neutral colours provide structure and readability.
 |---|---|---|---|
 | `neutral.ink` | `#17201B` | `ink` | Primary text |
 | `neutral.muted` | `#66736B` | `muted` | Secondary text |
-| `neutral.subtle` | `#8A968E` | `subtle` | Captions and disabled-like text |
+| `neutral.subtle` | `#66736B` | `subtle` | Captions and disabled-like text (lightest caption tone that meets WCAG AA 4.5:1 on cream, white and canvas) |
 | `neutral.surface` | `#FFFFFF` | `surface` | Cards, dialogs, inputs |
 | `neutral.canvas` | `#F4F7F2` | `canvas` | Muted content background |
 | `neutral.border` | `#DDE5DC` | `border-soft` | Borders and dividers |
@@ -201,7 +201,7 @@ Semantic colours communicate status and must always be paired with text or icons
 
 | Token | Hex | Tailwind name | Use |
 |---|---|---|---|
-| `success.600` | `#2F7D4F` | `success` | Saved, completed, within budget |
+| `success.600` | `#2C7749` | `success` | Saved, completed, within budget (AA on success background) |
 | `success.50` | `#E8F5EC` | `success-bg` | Success alert background |
 | `warning.600` | `#B7791F` | `warning` | Estimates, budget warnings |
 | `warning.50` | `#FFF4D6` | `warning-bg` | Warning alert background |
@@ -257,13 +257,13 @@ export default {
         peach: "#FFE3C2",
         ink: "#17201B",
         muted: "#66736B",
-        subtle: "#8A968E",
+        subtle: "#66736B",
         surface: "#FFFFFF",
         canvas: "#F4F7F2",
         "border-soft": "#DDE5DC",
         "border-strong": "#BFC9BF",
         success: {
-          DEFAULT: "#2F7D4F",
+          DEFAULT: "#2C7749",
           bg: "#E8F5EC",
         },
         warning: {

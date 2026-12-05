@@ -96,13 +96,13 @@ const config: Config = {
         mint: '#D9F2E6',
         peach: '#FFE3C2',
         ink: '#17201B',
-        subtle: '#8A968E',
+        subtle: '#66736B',
         surface: '#FFFFFF',
         canvas: '#F4F7F2',
         'border-soft': '#DDE5DC',
         'border-strong': '#BFC9BF',
         success: {
-          DEFAULT: '#2F7D4F',
+          DEFAULT: '#2C7749',
           bg: '#E8F5EC',
         },
         warning: {
