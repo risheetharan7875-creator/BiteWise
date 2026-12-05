@@ -44,8 +44,8 @@ Every case below remains a requirement or test specification. Words such as “e
 | Equipment rules | Untagged (AI) recipes default to stove, empty tag list means no-cook, `isRecipeCookableWith` requires every item owned, `isEquipmentId` storage guard (incl. `oven`, rejecting `blender`), human labels for all seven appliances |
 | Time and friendliness | Prep+cook totals, max-time filter, beginner-friendly (≤7 steps and ≤30 min), batch-friendly (≥4 servings) |
 | Ranking | Hard filters (equipment, time, allergens, cuisine label, free-text custom allergies), cost-dominant ordering, one-pot and batch boosts, experience-scaled step weight, title tie-break, reason strings |
-| Catalogue pricing | `studentCostPerServing` prices catalogue-only recipes, returns null for unknown ingredients (never artificially cheap) and non-positive servings, prices all 1300 fallback recipes |
-| Fallback library | Explicit equipment tag on every recipe (2026-12 completeness), equipment tags validated against the registry, at least ten single-appliance recipes for every non-stove appliance (incl. oven; 2026-12-03 library expansion), 15+ one-pot tags, 1300-recipe composition (12 originals + 107 cuisine + 13 equipment student + 369 thematic + 799 traditional-and-everyday expansion), exactly 100 recipes per cuisine, African cuisine served for the `african` request |
+| Catalogue pricing | `studentCostPerServing` prices catalogue-only recipes, returns null for unknown ingredients (never artificially cheap) and non-positive servings, prices all 6500 fallback recipes |
+| Fallback library | Explicit equipment tag on every recipe (2026-12 completeness), equipment tags validated against the registry, at least ten single-appliance recipes for every non-stove appliance (incl. oven; 2026-12-03 library expansion), 15+ one-pot tags, 6500-recipe composition (12 originals + 107 cuisine + 13 equipment student + 369 thematic + 799 + 5200 traditional-and-everyday expansion), exactly 500 recipes per cuisine, African cuisine served for the `african` request |
 | Equipment-aware selection | `selectFallbackRecipe` never proposes recipes needing unselected equipment across 40 seeds, rice-cooker-only students get rice-cooker recipes (no-cook `[]` recipes legitimately pass any filter), untagged (stove-default) recipes excluded for stove-less users, allergen + vegetarian + equipment + custom-allergy name filters compose |
 | Meal-plan generation | Fallback plans only contain equipment-compatible recipes, AI plans carry the honest "cannot verify AI cooking methods" warning, stove-only and no-equipment requests carry no equipment warning |
 | AI equipment tags (2026-12) | Model-declared registry equipment travels onto the generated recipe, unstated declarations default to `["stove"]`, invented appliances collapse to the stove default |
@@ -103,7 +103,7 @@ Deterministic coverage in `src/test/shared-assistant.test.ts`, `src/test/shared-
 | Meal-plan generation | AI plans with a name-matching ingredient fall back to the library (all served recipes clean); the custom-allergy limits warning appears on the AI success path |
 | Student ranking | Free-text custom allergies hard-filter suggestions; the cuisine preference hard-filters by label match ("West African" matches `african`; untagged recipes excluded for a specific cuisine, kept for `any`); `matchesStudentCuisine` unit coverage |
 | Student profile expansion | Defaults (`any` cuisine, empty custom lists), `isCuisineId` and `isCleanCustomEntry` storage guards, `buildStudentMealPlanRequest` carries cuisine/customAllergies/customEquipment and defaults them for old profiles |
-| Fallback library | 1300-recipe composition (12 originals + 107 cuisine + 13 equipment student + 369 thematic + 799 traditional-and-everyday expansion); exactly 100 recipes per cuisine; African recipes served for `african` requests; custom-allergy name filtering composes with the existing hard filters |
+| Fallback library | 6500-recipe composition; exactly 500 recipes per cuisine; African recipes served for `african` requests; custom-allergy name filtering composes with the existing hard filters |
 
 ### Automated 2026-12-03 UI cleanup coverage
 
@@ -123,7 +123,7 @@ Deterministic coverage in `src/test/shared-assistant.test.ts`, `src/test/shared-
 | Saved-recipes list | Recipes render alphabetically by name regardless of save order; the search box filters by title and by ingredient name (case-insensitive); the live match-count ("1 of 3 saved recipes match") is announced; an honest empty state shows when nothing matches |
 | Desktop sidebar stickiness | The desktop sidebar is sticky (not fixed, not stretched): pinned under the sticky header, viewport height minus the header, internal scroll, hidden on mobile where the drawer serves navigation |
 | Budget grocery search | The grocery-list search box filters rows by item name (case-insensitive) with a match count; the estimated total still reflects the unfiltered list (searching never changes totals); the no-match row and full-list restore are covered |
-| Library invariants (2026-12-05 expansion) | 1300-recipe composition (12 originals + 107 cuisine + 13 equipment student + 369 thematic + 799 traditional-and-everyday expansion); exactly 100 recipes per cuisine; at least ten single-appliance recipes for every non-stove appliance; catalogue-only ingredients, diet-tag consistency, step counts, titles, descriptions, times and units still enforced library-wide |
+| Library invariants (2026-12-05 expansions) | 6500-recipe composition; exactly 500 recipes per cuisine; at least ten single-appliance recipes for every non-stove appliance; catalogue-only ingredients, diet-tag consistency, step counts, titles, descriptions, times and units still enforced library-wide; fried-rice/rice-bowl format detection and the centerpiece preference in `selectFallbackRecipe` |
 
 ### Automated 2026-12-03 cook-flow and card-layout coverage
 
@@ -353,9 +353,12 @@ For every endpoint where applicable:
 | API-G-04 | `POST /api/recipes/generate` | Invalid servings | 400 INVALID_REQUEST |
 | API-G-05 | `POST /api/recipes/generate` | Invalid Gemini JSON | 200 fallback if safe, otherwise 502 |
 | API-G-06 | `POST /api/recipes/generate` | `recipeCount: 3`, AI returns one recipe | 200 with one `gemini` suggestion plus two `fallback` top-ups, never duplicates |
-| API-G-07 | `POST /api/recipes/generate` | `recipeCount: 0` or `5` | 400 INVALID_REQUEST |
+| API-G-07 | `POST /api/recipes/generate` | `recipeCount: 0` or `11` | 400 INVALID_REQUEST (1 to 10 accepted since the custom-count expansion) |
 | API-G-08 | `POST /api/recipes/generate` | `dishName` with unsupported characters | 400 INVALID_REQUEST |
 | API-G-09 | `POST /api/recipes/generate` | `dishName` with no library match, AI down | 200 fallback recipes with the honest "no library recipe matched" warning |
+| API-G-10 | `POST /api/recipes/generate` | Many ingredients incl. a tier-1 protein, AI down | Prompt groups ingredients into the cooking hierarchy; library fill prefers recipes built around the user's centerpiece (2026-12-05) |
+| API-G-11 | `POST /api/recipes/generate` | `cuisine: "any"`, `recipeCount: 4`, AI down | Fallback suggestions rotate cuisines across the set and include at most one fried-rice or rice-bowl format (2026-12-05) |
+| API-G-12 | `POST /api/recipes/generate` | `recipeCount: 10`, AI down | 200 with ten distinct library suggestions (custom count, 2026-12-05) |
 | API-M-01 | `POST /api/meal-plans/generate` | Valid 7-day request | 7-day structured plan |
 | API-M-02 | `POST /api/meal-plans/generate` | `days: 6` | 400 INVALID_REQUEST |
 | API-S-01 | `POST /api/substitutions/suggest` | Budget reason | Alternatives with deterministic saving |

@@ -18,10 +18,12 @@ import { computeCost } from './cost'
 import {
   FALLBACK_RECIPES,
   filterFallbackPoolByDishName,
+  isRiceDishFormat,
   scaleFallbackIngredients,
   selectFallbackRecipe,
   type FallbackRecipe,
 } from './fallback-recipes'
+import { findCenterpieceIngredients } from './ingredient-roles'
 import {
   generateRecipeWithGemini,
   type GeminiEnv,
@@ -164,13 +166,48 @@ export async function generateRecipe(
       dishPool = FALLBACK_RECIPES
     }
 
+    // Variety steering (2026-12-05), applied only when no specific dish was
+    // named: with cuisine "any" the fallback fill rotates cuisines instead
+    // of clustering on one, and once a fried-rice / rice-bowl format dish is
+    // already in the set the fill avoids adding another.
+    const steerVariety = dishName === undefined
+    const usedIds = new Set<string>()
+    const usedCuisines = new Set<string>(
+      suggestions.map((suggestion) => suggestion.recipe.cuisine),
+    )
+    let riceDishCount = suggestions.filter((suggestion) =>
+      isRiceDishFormat(suggestion.recipe.recipeName),
+    ).length
+
+    // Tier-1 centerpieces the user actually has (canonical catalogue names):
+    // the fill prefers library recipes built around the same main ingredient.
+    const centerpieces = findCenterpieceIngredients([
+      ...request.availableIngredients,
+      ...request.purchasableIngredients,
+    ])
+
     // Each pass removes the already-selected recipes from the pool, so the
     // deterministic seed rotation can never repeat a suggestion.
-    const usedIds = new Set<string>()
     for (let index = 0; index < fallbackNeeded; index += 1) {
-      const effectivePool = dishPool.filter((recipe) => !usedIds.has(recipe.id))
+      let effectivePool = dishPool.filter((recipe) => !usedIds.has(recipe.id))
       if (effectivePool.length === 0) {
         break
+      }
+      if (steerVariety && request.cuisine === 'any' && usedCuisines.size > 0) {
+        const untriedCuisines = effectivePool.filter(
+          (recipe) => !usedCuisines.has(recipe.cuisine),
+        )
+        if (untriedCuisines.length > 0) {
+          effectivePool = untriedCuisines
+        }
+      }
+      if (steerVariety && riceDishCount >= 1) {
+        const nonRiceFormats = effectivePool.filter(
+          (recipe) => !isRiceDishFormat(recipe.title),
+        )
+        if (nonRiceFormats.length > 0) {
+          effectivePool = nonRiceFormats
+        }
       }
       const fallback = selectFallbackRecipe(
         request.allergies,
@@ -181,6 +218,7 @@ export async function generateRecipe(
         effectivePool,
         undefined,
         customAllergies,
+        centerpieces,
       )
 
       if (!fallback.recipe) {
@@ -188,6 +226,10 @@ export async function generateRecipe(
       }
 
       usedIds.add(fallback.recipe.id)
+      usedCuisines.add(fallback.recipe.cuisine)
+      if (isRiceDishFormat(fallback.recipe.title)) {
+        riceDishCount += 1
+      }
       const recipe = buildRecipeFromFallback(fallback.recipe, request)
       recipe.warnings.push(...fallback.warnings)
       if (dishWarning) {

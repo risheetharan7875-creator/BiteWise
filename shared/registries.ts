@@ -205,11 +205,15 @@ export const MEAL_PLAN_GEMINI_POOL_MAX = 10
 /** How long the optional "specific dish" name may be. */
 export const DISH_NAME_MAX_LENGTH = 80
 
-/** How many recipe suggestions one generation request may ask for. */
+/**
+ * How many recipe suggestions one generation request may ask for. The
+ * 2026-12-05 expansion raised the ceiling from 4 to 10 so the form's
+ * "Custom" count option can offer more than the presets.
+ */
 export const RECIPE_COUNT_MIN = 1
-export const RECIPE_COUNT_MAX = 4
+export const RECIPE_COUNT_MAX = 10
 
-/** Suggestion-count choices offered in the recipe generator form. */
+/** Suggestion-count presets offered in the recipe generator form. */
 export const RECIPE_COUNT_OPTIONS: number[] = [2, 3, 4]
 
 /** Up to how many free-text allergies a user may add beyond the registry. */

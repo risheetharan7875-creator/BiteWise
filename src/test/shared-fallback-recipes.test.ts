@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   FALLBACK_RECIPES,
+  isRiceDishFormat,
   scaleFallbackIngredients,
   selectFallbackRecipe,
   type FallbackRecipe,
@@ -65,9 +66,9 @@ function ingredientsCarryingAllergen(
 }
 
 describe('fallback recipe library consistency', () => {
-  it('is a 1300-recipe library (2026-12-05 expansion to 100 per cuisine)', () => {
-    expect(FALLBACK_RECIPES.length).toBeGreaterThanOrEqual(1290)
-    expect(FALLBACK_RECIPES.length).toBeLessThanOrEqual(1310)
+  it('is a 6500-recipe library (2026-12-05 expansion to 500 per cuisine)', () => {
+    expect(FALLBACK_RECIPES.length).toBeGreaterThanOrEqual(6490)
+    expect(FALLBACK_RECIPES.length).toBeLessThanOrEqual(6510)
   })
 
   it('has unique recipe ids', () => {
@@ -160,11 +161,11 @@ describe('fallback recipe library consistency', () => {
 })
 
 describe('fallback recipe library coverage', () => {
-  it('offers exactly 100 recipes for every cuisine (2026-12-05 expansion)', () => {
+  it('offers exactly 500 recipes for every cuisine (2026-12-05 expansion)', () => {
     const offeredCuisines = CUISINE_IDS.filter((cuisine) => cuisine !== 'any')
     for (const cuisine of offeredCuisines) {
       const count = FALLBACK_RECIPES.filter((recipe) => recipe.cuisine === cuisine).length
-      expect(count, `cuisine ${cuisine}`).toBe(100)
+      expect(count, `cuisine ${cuisine}`).toBe(500)
     }
   })
 
@@ -493,5 +494,102 @@ describe('scaleFallbackIngredients', () => {
     }
     const scaled = scaleFallbackIngredients(recipe, recipe.baseServings * 2)
     expect(scaled[0].quantity).toBeCloseTo(recipe.ingredients[0].quantity * 2, 5)
+  })
+})
+
+describe('main-ingredient steering (2026-12-05 hierarchy expansion)', () => {
+  it('recognises the fried-rice and rice-bowl formats', () => {
+    expect(isRiceDishFormat('Simple Egg Fried Rice')).toBe(true)
+    expect(isRiceDishFormat('Nasi Goreng Kampung')).toBe(true)
+    expect(isRiceDishFormat('Chicken Rice Bowl with Broccoli')).toBe(true)
+    expect(isRiceDishFormat('Tomato Egg Stir Fry')).toBe(false)
+    expect(isRiceDishFormat('Nasi Lemak with Fresh Sambal')).toBe(false)
+  })
+
+  it('prefers recipes containing the user\'s centerpiece ingredient, without warnings', () => {
+    for (let seed = 0; seed < 20; seed += 1) {
+      const { recipe, warnings } = selectFallbackRecipe(
+        [],
+        [],
+        'any',
+        240,
+        seed,
+        undefined,
+        undefined,
+        [],
+        ['chicken breast'],
+      )
+      expect(recipe, `seed ${seed}`).not.toBeNull()
+      expect(warnings, `seed ${seed}`).toHaveLength(0)
+      if (recipe) {
+        expect(
+          recipe.ingredients.some((ingredient) => ingredient.name === 'chicken breast'),
+          `${recipe.id} at seed ${seed}`,
+        ).toBe(true)
+      }
+    }
+  })
+
+  it('keeps the centerpiece preference below the hard and soft constraints', () => {
+    // A fish allergy must win over the centerpiece preference.
+    for (let seed = 0; seed < 20; seed += 1) {
+      const { recipe } = selectFallbackRecipe(
+        ['fish'],
+        [],
+        'any',
+        240,
+        seed,
+        undefined,
+        undefined,
+        [],
+        ['mackerel'],
+      )
+      expect(recipe, `seed ${seed}`).not.toBeNull()
+      if (recipe) {
+        expect(
+          recipe.ingredients.some((ingredient) => ingredient.name === 'mackerel'),
+          `${recipe.id} at seed ${seed}`,
+        ).toBe(false)
+      }
+    }
+    // A pinned cuisine must win over the centerpiece preference too.
+    for (let seed = 0; seed < 20; seed += 1) {
+      const { recipe, warnings } = selectFallbackRecipe(
+        [],
+        [],
+        'italian',
+        240,
+        seed,
+        undefined,
+        undefined,
+        [],
+        ['chicken breast'],
+      )
+      expect(recipe, `seed ${seed}`).not.toBeNull()
+      if (recipe) {
+        expect(recipe.cuisine, `${recipe.id} at seed ${seed}`).toBe('italian')
+      }
+      // No warning: the preference is steering, not a promise.
+      expect(warnings, `seed ${seed}`).toHaveLength(0)
+    }
+  })
+
+  it('skips the preference silently when no recipe contains the ingredient', () => {
+    // "lamb chop" is not a catalogue ingredient, so nothing can match it.
+    for (let seed = 0; seed < 10; seed += 1) {
+      const { recipe, warnings } = selectFallbackRecipe(
+        [],
+        [],
+        'any',
+        240,
+        seed,
+        undefined,
+        undefined,
+        [],
+        ['lamb chop'],
+      )
+      expect(recipe, `seed ${seed}`).not.toBeNull()
+      expect(warnings, `seed ${seed}`).toHaveLength(0)
+    }
   })
 })

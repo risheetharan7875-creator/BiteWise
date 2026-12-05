@@ -167,11 +167,12 @@ describe('recipeGenerateRequestSchema', () => {
     expect(parsed.recipeCount).toBe(1)
   })
 
-  it('accepts a recipeCount between one and four and rejects anything else', () => {
+  it('accepts a recipeCount between one and ten and rejects anything else (2026-12-05 custom count)', () => {
     expect(recipeGenerateRequestSchema.safeParse({ ...validRequest, recipeCount: 1 }).success).toBe(true)
     expect(recipeGenerateRequestSchema.safeParse({ ...validRequest, recipeCount: 4 }).success).toBe(true)
+    expect(recipeGenerateRequestSchema.safeParse({ ...validRequest, recipeCount: 10 }).success).toBe(true)
     expect(recipeGenerateRequestSchema.safeParse({ ...validRequest, recipeCount: 0 }).success).toBe(false)
-    expect(recipeGenerateRequestSchema.safeParse({ ...validRequest, recipeCount: 5 }).success).toBe(false)
+    expect(recipeGenerateRequestSchema.safeParse({ ...validRequest, recipeCount: 11 }).success).toBe(false)
     expect(recipeGenerateRequestSchema.safeParse({ ...validRequest, recipeCount: 2.5 }).success).toBe(false)
   })
 

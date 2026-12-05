@@ -8,6 +8,7 @@
 
 import { z } from 'zod'
 
+import { groupIngredientsByRole } from './ingredient-roles'
 import { EQUIPMENT_IDS, RECIPE_COUNT_MAX } from './registries'
 import type {
   DietaryPreferenceId,
@@ -137,18 +138,49 @@ export function buildPrompt(request: RecipeGenerateRequest): string {
       )
     }
   }
-  parts.push(
-    `Available ingredients the cook already has: ${request.availableIngredients.join(', ')}.`,
-  )
-  if (request.purchasableIngredients.length > 0) {
+
+  // Ingredient hierarchy (2026-12-05): the user's ingredients, grouped into
+  // the fixed cooking tiers, so the model anchors the dish on a protein
+  // instead of trying to use everything at once.
+  const roleGroups = groupIngredientsByRole(request.availableIngredients)
+  if (roleGroups.length > 0) {
+    parts.push('The cook already has these ingredients, sorted into a cooking hierarchy:')
+    for (const group of roleGroups) {
+      parts.push(`- ${group.label}: ${group.names.join(', ')}.`)
+    }
+  } else {
     parts.push(
-      `Ingredients the cook is willing to buy if needed: ${request.purchasableIngredients.join(', ')}.`,
+      `Available ingredients the cook already has: ${request.availableIngredients.join(', ')}.`,
     )
   }
+  if (request.purchasableIngredients.length > 0) {
+    const purchasableGroups = groupIngredientsByRole(request.purchasableIngredients)
+    parts.push('The cook is willing to buy these if needed, sorted the same way:')
+    for (const group of purchasableGroups) {
+      parts.push(`- ${group.label}: ${group.names.join(', ')}.`)
+    }
+  }
+
   parts.push(
+    'INGREDIENT HIERARCHY RULES: build each recipe around ONE centerpiece protein from tier 1 (or one complementary pair) as the anchor of the dish. The base staples, fats, aromatics, seasonings and garnishes exist to support that centerpiece.',
+    'You do NOT need to use every ingredient, even if the cook listed many. Choose the combination that makes the best, tastiest, most coherent dish for the requested criteria, and ignore ingredients that do not fit. Never build a dish whose only purpose is to use up many ingredients at once.',
+    'VARY THE DISH FORMAT across the recipes: soups, curries, stews, stir-fries, grilled or pan-seared dishes, braises, salads, steamed dishes, omelettes, frittatas, bakes. Do not default to fried rice or rice bowls; at most one of the recipes may be a fried-rice or rice-bowl format.',
+    'Prefer using the available ingredients first, and buy at most one or two purchasable items per recipe when they genuinely improve the dish.',
     'You may add common pantry basics (salt, pepper, oil, water) but keep the recipe affordable.',
-    `Prefer using the available ingredients first.`,
   )
+  if (request.cuisine === 'any') {
+    if (count > 1) {
+      parts.push(
+        'CUISINE VARIETY: no specific cuisine was chosen, so the suggestions must be a MIX of different world cuisines: each recipe should come from a different cuisine that suits the ingredients. Never return several recipes of the same cuisine.',
+      )
+    } else {
+      parts.push(
+        'No specific cuisine was chosen, so choose the world cuisine that suits these ingredients best.',
+      )
+    }
+  } else {
+    parts.push(`Cuisine style: ${request.cuisine}.`)
+  }
   if (request.allergies.length > 0) {
     parts.push(
       `STRICT ALLERGY REQUIREMENT: the recipe must NOT contain any of these allergens: ${request.allergies.join(', ')}.`,
@@ -163,7 +195,6 @@ export function buildPrompt(request: RecipeGenerateRequest): string {
     parts.push(`Dietary preferences: ${request.dietaryPreferences.join(', ')}.`)
   }
   parts.push(
-    `Cuisine style: ${request.cuisine === 'any' ? 'cook-friendly, any style' : request.cuisine}.`,
     `Nutrition goal: ${request.fitnessGoal.replace(/_/g, ' ')}.`,
     `The total preparation plus cooking time must be at most ${request.maxCookingMinutes} minutes.`,
     `The recipe must serve exactly ${request.servings} people.`,

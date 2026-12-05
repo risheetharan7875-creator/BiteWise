@@ -89,9 +89,34 @@ describe('generateRecipeWithGroq — request shape', () => {
       max_tokens: number
     }
     expect(body.messages[0].content).toContain('"recipes": [recipe objects]')
+    // The 2026-12-05 hierarchy expansion steers Groq the same way as Gemini.
+    expect(body.messages[0].content).toContain('cooking hierarchy')
+    expect(body.messages[0].content).toContain('You do NOT need to use every')
+    expect(body.messages[0].content).toContain('fried rice or rice bowls')
     // Several recipes need a generous completion budget so the JSON is
     // never truncated mid-string.
-    expect(body.max_tokens).toBeGreaterThanOrEqual(4000)
+    expect(body.max_tokens).toBeGreaterThanOrEqual(8000)
+  })
+
+  it('groups the user ingredients into the cooking hierarchy in the user prompt', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(groqHttpOk(recipePayload)))
+
+    await generateRecipeWithGroq(
+      {
+        ...recipeRequest,
+        availableIngredients: ['prawns', 'egg noodles', 'garlic', 'fish sauce'],
+      },
+      env,
+      fetchMock as unknown as typeof fetch,
+    )
+
+    const call = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    const body = JSON.parse(String(call[1].body)) as {
+      messages: Array<{ role: string; content: string }>
+    }
+    expect(body.messages[1].content).toContain('sorted into a cooking hierarchy')
+    expect(body.messages[1].content).toContain('Centerpiece proteins')
+    expect(body.messages[1].content).toContain('INGREDIENT HIERARCHY RULES')
   })
 
   it('passes the requested dish name and suggestion count into the prompt', async () => {
@@ -155,8 +180,8 @@ describe('generateRecipeWithGroq — responses', () => {
     expect(result.recipes?.[1].recipeName).toBe('Test Egg Fried Rice')
   })
 
-  it('caps the batch at the registry maximum of four recipes', async () => {
-    const recipes = [1, 2, 3, 4, 5, 6].map((index) => ({
+  it('caps the batch at the registry maximum of ten recipes (2026-12-05 custom count)', async () => {
+    const recipes = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((index) => ({
       ...recipePayload,
       recipeName: `Test Recipe ${index}`,
     }))
@@ -166,7 +191,7 @@ describe('generateRecipeWithGroq — responses', () => {
     )
 
     expect(result.ok).toBe(true)
-    expect(result.recipes).toHaveLength(4)
+    expect(result.recipes).toHaveLength(10)
   })
 
   it('strips markdown fences around the JSON payload', async () => {

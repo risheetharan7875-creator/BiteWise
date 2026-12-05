@@ -96,6 +96,61 @@ describe('RecipeGeneratorForm', () => {
     expect(submitted.recipeCount).toBe(3)
   })
 
+  it('submits a custom suggestion count when the custom option is chosen (2026-12-05)', async () => {
+    const onSubmit = vi.fn()
+    render(<RecipeGeneratorForm onSubmit={onSubmit} isGenerating={false} />)
+
+    const user = userEvent.setup()
+    // The first "+ Egg" chip belongs to the "ingredients you have" input.
+    await user.click(screen.getAllByRole('button', { name: '+ Egg' })[0])
+    await user.selectOptions(screen.getByLabelText(/recipe suggestions/i), 'custom')
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/how many suggestions\?/i)).toBeInTheDocument()
+    })
+    await user.type(screen.getByLabelText(/how many suggestions\?/i), '6')
+
+    await user.click(screen.getByRole('button', { name: /generate recipes/i }))
+
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledTimes(1)
+    })
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ recipeCount: 6 }),
+    )
+  })
+
+  it('rejects a custom suggestion count outside the allowed range', async () => {
+    const onSubmit = vi.fn()
+    render(<RecipeGeneratorForm onSubmit={onSubmit} isGenerating={false} />)
+
+    const user = userEvent.setup()
+    // The first "+ Egg" chip belongs to the "ingredients you have" input.
+    await user.click(screen.getAllByRole('button', { name: '+ Egg' })[0])
+    await user.selectOptions(screen.getByLabelText(/recipe suggestions/i), 'custom')
+    await user.type(screen.getByLabelText(/how many suggestions\?/i), '11')
+
+    await user.click(screen.getByRole('button', { name: /generate recipes/i }))
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Enter a whole number between 1 and 10.'),
+      ).toBeInTheDocument()
+    })
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('hides the custom count input again when a preset option is reselected', async () => {
+    render(<RecipeGeneratorForm onSubmit={vi.fn()} isGenerating={false} />)
+
+    const user = userEvent.setup()
+    await user.selectOptions(screen.getByLabelText(/recipe suggestions/i), 'custom')
+    expect(screen.getByLabelText(/how many suggestions\?/i)).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText(/recipe suggestions/i), '3')
+    expect(screen.queryByLabelText(/how many suggestions\?/i)).not.toBeInTheDocument()
+  })
+
   it('renders all the preference controls', () => {
     render(<RecipeGeneratorForm onSubmit={vi.fn()} isGenerating={false} />)
 

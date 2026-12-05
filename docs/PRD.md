@@ -3,7 +3,7 @@
 Status: **Written**. Phases 1–5 capabilities (frontend foundation, authentication/guest mode, AI recipe generation, Smart Budget Planner, Weekly Meal Planner, Cook With Me, Nutrition Tracker and Progress Dashboard) are **Implemented**; Phase 6 A (Student Survival Mode), Phase 6 B (guided Cook With Me flow) and Phase 6 C (recipe editor with user-picked ingredient substitution) are **Implemented**; Phase 7 (Ask BiteWise in-app assistant with confirmation-gated food logging, §26) is **Implemented**.  
 Last reviewed: 2026-12-03  
 Source of truth: BiteWise Master Prompt.  
-Implementation evidence: React + Vite + TypeScript application with 489 passing Vitest tests, Firebase Authentication, guest/Firestore persistence, Cloudflare Pages Functions for recipe and meal-plan generation, a 1300-recipe labelled fallback library (exactly 100 recipes per cuisine) with explicit equipment tags on every recipe and at least ten single-appliance recipes per non-stove appliance, a nutrition tracker with confirmed food logs, and a deployed production build at `https://bitewise-7v0.pages.dev`.
+Implementation evidence: React + Vite + TypeScript application with 489 passing Vitest tests, Firebase Authentication, guest/Firestore persistence, Cloudflare Pages Functions for recipe and meal-plan generation, a 6500-recipe labelled fallback library (exactly 500 recipes per cuisine, every one a proper named traditional or everyday dish) with explicit equipment tags on every recipe and at least ten single-appliance recipes per non-stove appliance, a nutrition tracker with confirmed food logs, and a deployed production build at `https://bitewise-7v0.pages.dev`.
 
 | Document control | Value |
 |---|---|
@@ -346,7 +346,7 @@ As a user with a few ingredients at home, I want a recipe that fits my allergies
 - Add/remove ingredient chips.
 - Select filters.
 - Optionally name the specific dish to cook (2026-12-05; empty means any dish).
-- Choose how many suggestions to receive (2, 3 or 4; 2026-12-05).
+- Choose how many suggestions to receive (2, 3, 4 or any custom number from 1 to 10; 2026-12-05).
 - Submit generation request.
 - View loading state.
 - Browse the suggestion cards and View any of them.
@@ -387,6 +387,8 @@ As a user with a few ingredients at home, I want a recipe that fits my allergies
 - Given a fallback recipe is displayed, the UI must not describe it as AI-generated.
 - Given a specific dish is named and no library recipe matches it, when the fallback path is used, the app must show an honest "not found" warning rather than mislabelling an unrelated recipe (2026-12-05).
 - Given a suggestion count is requested, when the AI returns fewer safe recipes, the app must top up the set from the library with per-suggestion source labels, never duplicates (2026-12-05).
+- Given the user enters many ingredients, the app identifies the main ingredient through a fixed cooking hierarchy (centerpiece proteins first) and steers every suggestion source toward dishes built around it, without requiring the recipe to use every entered ingredient (2026-12-05).
+- Given no cuisine is chosen, a multi-suggestion set mixes cuisines and dish formats rather than repeating one cuisine or fried-rice/rice-bowl formats; a named specific dish outranks variety (2026-12-05).
 
 ---
 
@@ -1318,7 +1320,7 @@ As a first-year student with a rice cooker and RM 50 for the week, I want BiteWi
 A recipe is only suggestible if every piece of equipment it requires is in the student's selection. Requirements come from trusted data, not AI guesses:
 
 - Recipes carry an `equipment?: EquipmentId[]` field (validated enum: the seven items above; `[]` means genuinely no-cook).
-- The 1300-recipe fallback library is hand-tagged on every recipe (same curation process as cuisine/diet labels, enforced by Vitest; 2026-12 completeness rule) with at least ten single-appliance recipes for every non-stove appliance (2026-12-03 library expansion) and exactly 100 recipes per cuisine including that cuisine's traditional dishes (2026-12-05 expansion).
+- The 6500-recipe fallback library is hand-tagged on every recipe (same curation process as cuisine/diet labels, enforced by Vitest; 2026-12 completeness rule) with at least ten single-appliance recipes for every non-stove appliance (2026-12-03 library expansion) and exactly 500 recipes per cuisine, every one a proper named traditional or everyday dish of that cuisine (2026-12-05 expansions).
 - The Gemini and Groq recipe schemas gain the optional `equipment` field; the deterministic validation accepts only registry ids.
 - AI recipes use the model's own equipment declaration, validated against the registry; recipes with no (or junk) declaration default to requiring a **stove** (the baseline assumption) and the UI says so — no invented data.
 

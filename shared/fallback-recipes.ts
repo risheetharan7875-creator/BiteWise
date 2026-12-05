@@ -5,13 +5,15 @@
  * Every ingredient references the trusted catalogue by canonical name,
  * so allergens, nutrition and cost are derived from reference data.
  *
- * The library holds 1300 hand-authored recipes: 12 originals in this file,
+ * The library holds 6500 hand-authored recipes: 12 originals in this file,
  * 107 cuisine additions, 13 equipment-specific student recipes, 369 thematic
  * additions (everyday rice, noodles, skillet proteins, vegetarian mains,
  * eggs, soups, fish, chicken, beef, street food, salads, desserts, pantry
- * staples) and 799 traditional-and-everyday expansions across 20 files in
+ * staples), 799 traditional-and-everyday expansions and 5200 further
+ * traditional-and-everyday recipes across 52 files in
  * `shared/fallback-library/`, topping every offered cuisine up to exactly
- * 100 recipes. Every recipe declares its equipment tags explicitly
+ * 500 recipes — every one a proper named traditional or everyday dish of
+ * its cuisine. Every recipe declares its equipment tags explicitly
  * (2026-12): `[]` means a genuinely no-cook recipe, and a missing tag on an
  * AI-generated recipe resolves to the stove baseline. Cuisine, diet and
  * allergen coverage is enforced by `src/test/shared-fallback-recipes.test.ts`.
@@ -72,6 +74,58 @@ import { MIDDLE_EASTERN_TRADITIONAL_RECIPES } from './fallback-library/middle-ea
 import { MIDDLE_EASTERN_EVERYDAY_RECIPES } from './fallback-library/middle-eastern-everyday'
 import { AFRICAN_TRADITIONAL_RECIPES } from './fallback-library/african-traditional'
 import { AFRICAN_EVERYDAY_RECIPES } from './fallback-library/african-everyday'
+import { AFRICAN_TRADITIONAL_RECIPES_2 } from './fallback-library/african-traditional-2'
+import { AFRICAN_TRADITIONAL_RECIPES_3 } from './fallback-library/african-traditional-3'
+import { AFRICAN_EVERYDAY_RECIPES_2 } from './fallback-library/african-everyday-2'
+import { AFRICAN_EVERYDAY_RECIPES_3 } from './fallback-library/african-everyday-3'
+import { CHINESE_TRADITIONAL_RECIPES_2 } from './fallback-library/chinese-traditional-2'
+import { CHINESE_TRADITIONAL_RECIPES_3 } from './fallback-library/chinese-traditional-3'
+import { CHINESE_EVERYDAY_RECIPES_2 } from './fallback-library/chinese-everyday-2'
+import { CHINESE_EVERYDAY_RECIPES_3 } from './fallback-library/chinese-everyday-3'
+import { INDIAN_TRADITIONAL_RECIPES_2 } from './fallback-library/indian-traditional-2'
+import { INDIAN_TRADITIONAL_RECIPES_3 } from './fallback-library/indian-traditional-3'
+import { INDIAN_EVERYDAY_RECIPES_2 } from './fallback-library/indian-everyday-2'
+import { INDIAN_EVERYDAY_RECIPES_3 } from './fallback-library/indian-everyday-3'
+import { INDONESIAN_TRADITIONAL_RECIPES_2 } from './fallback-library/indonesian-traditional-2'
+import { INDONESIAN_TRADITIONAL_RECIPES_3 } from './fallback-library/indonesian-traditional-3'
+import { INDONESIAN_EVERYDAY_RECIPES_2 } from './fallback-library/indonesian-everyday-2'
+import { INDONESIAN_EVERYDAY_RECIPES_3 } from './fallback-library/indonesian-everyday-3'
+import { ITALIAN_TRADITIONAL_RECIPES_2 } from './fallback-library/italian-traditional-2'
+import { ITALIAN_TRADITIONAL_RECIPES_3 } from './fallback-library/italian-traditional-3'
+import { ITALIAN_EVERYDAY_RECIPES_2 } from './fallback-library/italian-everyday-2'
+import { ITALIAN_EVERYDAY_RECIPES_3 } from './fallback-library/italian-everyday-3'
+import { JAPANESE_TRADITIONAL_RECIPES_2 } from './fallback-library/japanese-traditional-2'
+import { JAPANESE_TRADITIONAL_RECIPES_3 } from './fallback-library/japanese-traditional-3'
+import { JAPANESE_EVERYDAY_RECIPES_2 } from './fallback-library/japanese-everyday-2'
+import { JAPANESE_EVERYDAY_RECIPES_3 } from './fallback-library/japanese-everyday-3'
+import { KOREAN_TRADITIONAL_RECIPES_2 } from './fallback-library/korean-traditional-2'
+import { KOREAN_TRADITIONAL_RECIPES_3 } from './fallback-library/korean-traditional-3'
+import { KOREAN_EVERYDAY_RECIPES_2 } from './fallback-library/korean-everyday-2'
+import { KOREAN_EVERYDAY_RECIPES_3 } from './fallback-library/korean-everyday-3'
+import { MALAY_TRADITIONAL_RECIPES_2 } from './fallback-library/malay-traditional-2'
+import { MALAY_TRADITIONAL_RECIPES_3 } from './fallback-library/malay-traditional-3'
+import { MALAY_EVERYDAY_RECIPES_2 } from './fallback-library/malay-everyday-2'
+import { MALAY_EVERYDAY_RECIPES_3 } from './fallback-library/malay-everyday-3'
+import { MALAYSIAN_TRADITIONAL_RECIPES_2 } from './fallback-library/malaysian-traditional-2'
+import { MALAYSIAN_TRADITIONAL_RECIPES_3 } from './fallback-library/malaysian-traditional-3'
+import { MALAYSIAN_EVERYDAY_RECIPES_2 } from './fallback-library/malaysian-everyday-2'
+import { MALAYSIAN_EVERYDAY_RECIPES_3 } from './fallback-library/malaysian-everyday-3'
+import { MEXICAN_TRADITIONAL_RECIPES_2 } from './fallback-library/mexican-traditional-2'
+import { MEXICAN_TRADITIONAL_RECIPES_3 } from './fallback-library/mexican-traditional-3'
+import { MEXICAN_EVERYDAY_RECIPES_2 } from './fallback-library/mexican-everyday-2'
+import { MEXICAN_EVERYDAY_RECIPES_3 } from './fallback-library/mexican-everyday-3'
+import { MIDDLE_EASTERN_TRADITIONAL_RECIPES_2 } from './fallback-library/middle-eastern-traditional-2'
+import { MIDDLE_EASTERN_TRADITIONAL_RECIPES_3 } from './fallback-library/middle-eastern-traditional-3'
+import { MIDDLE_EASTERN_EVERYDAY_RECIPES_2 } from './fallback-library/middle-eastern-everyday-2'
+import { MIDDLE_EASTERN_EVERYDAY_RECIPES_3 } from './fallback-library/middle-eastern-everyday-3'
+import { THAI_TRADITIONAL_RECIPES_2 } from './fallback-library/thai-traditional-2'
+import { THAI_TRADITIONAL_RECIPES_3 } from './fallback-library/thai-traditional-3'
+import { THAI_EVERYDAY_RECIPES_2 } from './fallback-library/thai-everyday-2'
+import { THAI_EVERYDAY_RECIPES_3 } from './fallback-library/thai-everyday-3'
+import { WESTERN_TRADITIONAL_RECIPES_2 } from './fallback-library/western-traditional-2'
+import { WESTERN_TRADITIONAL_RECIPES_3 } from './fallback-library/western-traditional-3'
+import { WESTERN_EVERYDAY_RECIPES_2 } from './fallback-library/western-everyday-2'
+import { WESTERN_EVERYDAY_RECIPES_3 } from './fallback-library/western-everyday-3'
 
 export interface FallbackIngredient {
   name: string
@@ -508,6 +562,58 @@ export const FALLBACK_RECIPES: FallbackRecipe[] = [
   ...MIDDLE_EASTERN_EVERYDAY_RECIPES,
   ...AFRICAN_TRADITIONAL_RECIPES,
   ...AFRICAN_EVERYDAY_RECIPES,
+  ...AFRICAN_TRADITIONAL_RECIPES_2,
+  ...AFRICAN_TRADITIONAL_RECIPES_3,
+  ...AFRICAN_EVERYDAY_RECIPES_2,
+  ...AFRICAN_EVERYDAY_RECIPES_3,
+  ...CHINESE_TRADITIONAL_RECIPES_2,
+  ...CHINESE_TRADITIONAL_RECIPES_3,
+  ...CHINESE_EVERYDAY_RECIPES_2,
+  ...CHINESE_EVERYDAY_RECIPES_3,
+  ...INDIAN_TRADITIONAL_RECIPES_2,
+  ...INDIAN_TRADITIONAL_RECIPES_3,
+  ...INDIAN_EVERYDAY_RECIPES_2,
+  ...INDIAN_EVERYDAY_RECIPES_3,
+  ...INDONESIAN_TRADITIONAL_RECIPES_2,
+  ...INDONESIAN_TRADITIONAL_RECIPES_3,
+  ...INDONESIAN_EVERYDAY_RECIPES_2,
+  ...INDONESIAN_EVERYDAY_RECIPES_3,
+  ...ITALIAN_TRADITIONAL_RECIPES_2,
+  ...ITALIAN_TRADITIONAL_RECIPES_3,
+  ...ITALIAN_EVERYDAY_RECIPES_2,
+  ...ITALIAN_EVERYDAY_RECIPES_3,
+  ...JAPANESE_TRADITIONAL_RECIPES_2,
+  ...JAPANESE_TRADITIONAL_RECIPES_3,
+  ...JAPANESE_EVERYDAY_RECIPES_2,
+  ...JAPANESE_EVERYDAY_RECIPES_3,
+  ...KOREAN_TRADITIONAL_RECIPES_2,
+  ...KOREAN_TRADITIONAL_RECIPES_3,
+  ...KOREAN_EVERYDAY_RECIPES_2,
+  ...KOREAN_EVERYDAY_RECIPES_3,
+  ...MALAY_TRADITIONAL_RECIPES_2,
+  ...MALAY_TRADITIONAL_RECIPES_3,
+  ...MALAY_EVERYDAY_RECIPES_2,
+  ...MALAY_EVERYDAY_RECIPES_3,
+  ...MALAYSIAN_TRADITIONAL_RECIPES_2,
+  ...MALAYSIAN_TRADITIONAL_RECIPES_3,
+  ...MALAYSIAN_EVERYDAY_RECIPES_2,
+  ...MALAYSIAN_EVERYDAY_RECIPES_3,
+  ...MEXICAN_TRADITIONAL_RECIPES_2,
+  ...MEXICAN_TRADITIONAL_RECIPES_3,
+  ...MEXICAN_EVERYDAY_RECIPES_2,
+  ...MEXICAN_EVERYDAY_RECIPES_3,
+  ...MIDDLE_EASTERN_TRADITIONAL_RECIPES_2,
+  ...MIDDLE_EASTERN_TRADITIONAL_RECIPES_3,
+  ...MIDDLE_EASTERN_EVERYDAY_RECIPES_2,
+  ...MIDDLE_EASTERN_EVERYDAY_RECIPES_3,
+  ...THAI_TRADITIONAL_RECIPES_2,
+  ...THAI_TRADITIONAL_RECIPES_3,
+  ...THAI_EVERYDAY_RECIPES_2,
+  ...THAI_EVERYDAY_RECIPES_3,
+  ...WESTERN_TRADITIONAL_RECIPES_2,
+  ...WESTERN_TRADITIONAL_RECIPES_3,
+  ...WESTERN_EVERYDAY_RECIPES_2,
+  ...WESTERN_EVERYDAY_RECIPES_3,
 ]
 
 /**
@@ -547,27 +653,54 @@ export function filterFallbackPoolByDishName(
 }
 
 /**
- * Select a deterministic fallback recipe.
- *
- * Allergies (registry and free-text), vegetarian/vegan preferences and
- * (when provided) the user's equipment are HARD constraints. Cuisine and
- * cooking time are SOFT constraints: when nothing matches, the constraint
- * is relaxed with an explicit warning. Never silently. Returns null when
- * no recipe can satisfy the hard constraints.
+ * Titles that mark the fried-rice / rice-bowl suggestion formats the recipe
+ * generator deliberately de-duplicates (2026-12-05): once one such dish is
+ * already in a suggestion set, the fallback fill avoids adding another.
  */
-export function selectFallbackRecipe(
+const RICE_DISH_FORMAT_PATTERN = /\b(fried rice|rice bowl|nasi goreng|fried-rice)\b/i
+
+export function isRiceDishFormat(title: string): boolean {
+  return RICE_DISH_FORMAT_PATTERN.test(title)
+}
+
+/**
+ * Memoised hard-constraint filter (added with the 6500-recipe library
+ * expansion, 2026-12-05): the meal-plan fallback evaluates up to 224
+ * rotations of the SAME constraints within one request and the recipe
+ * generator's fill loop repeats its constraints too — only the seed
+ * differs, and the seed is applied after filtering. Re-scanning 6500
+ * recipes with allergen checks each time cost ~18 ms per call, so the
+ * cache turns a worst-case plan build from seconds into one scan. The
+ * cache is keyed by pool identity (WeakMap), so tests that pass custom
+ * pools keep full isolation; the library arrays are immutable module
+ * content, so entries never go stale.
+ */
+const hardFilterCache = new WeakMap<FallbackRecipe[], Map<string, FallbackRecipe[]>>()
+
+function hardFilterPool(
+  pool: FallbackRecipe[],
   allergies: AllergenId[],
   dietaryPreferences: DietaryPreferenceId[],
-  cuisine: CuisineId,
-  maxCookingMinutes: number,
-  seed: number,
-  pool: FallbackRecipe[] = FALLBACK_RECIPES,
-  equipment?: EquipmentId[],
-  customAllergies: string[] = [],
-): { recipe: FallbackRecipe | null; warnings: string[] } {
-  const warnings: string[] = []
+  equipment: EquipmentId[] | undefined,
+  customAllergies: string[],
+): FallbackRecipe[] {
+  let byConstraints = hardFilterCache.get(pool)
+  if (!byConstraints) {
+    byConstraints = new Map()
+    hardFilterCache.set(pool, byConstraints)
+  }
+  const cacheKey = JSON.stringify([
+    allergies,
+    dietaryPreferences,
+    equipment !== undefined && equipment.length > 0 ? equipment : null,
+    customAllergies,
+  ])
+  const cached = byConstraints.get(cacheKey)
+  if (cached) {
+    return cached
+  }
 
-  const hardFiltered = pool.filter((recipe) => {
+  const filtered = pool.filter((recipe) => {
     // Allergen check via the same deterministic engine used for Gemini output.
     const allergenCheck = checkAllergens(recipe.ingredients, allergies)
     if (allergenCheck.conflicts.length > 0) {
@@ -595,6 +728,39 @@ export function selectFallbackRecipe(
     }
     return true
   })
+
+  byConstraints.set(cacheKey, filtered)
+  return filtered
+}
+
+/**
+ * Select a deterministic fallback recipe.
+ *
+ * Allergies (registry and free-text), vegetarian/vegan preferences and
+ * (when provided) the user's equipment are HARD constraints. Cuisine and
+ * cooking time are SOFT constraints: when nothing matches, the constraint
+ * is relaxed with an explicit warning. Never silently. Returns null when
+ * no recipe can satisfy the hard constraints.
+ *
+ * `preferredIngredients` (2026-12-05) is an even softer tier: names (already
+ * canonicalised) of the user's tier-1 centerpieces. Candidates containing
+ * one of them win when any exist, with no warning otherwise — it is a
+ * steering preference, not a promise.
+ */
+export function selectFallbackRecipe(
+  allergies: AllergenId[],
+  dietaryPreferences: DietaryPreferenceId[],
+  cuisine: CuisineId,
+  maxCookingMinutes: number,
+  seed: number,
+  pool: FallbackRecipe[] = FALLBACK_RECIPES,
+  equipment?: EquipmentId[],
+  customAllergies: string[] = [],
+  preferredIngredients: string[] = [],
+): { recipe: FallbackRecipe | null; warnings: string[] } {
+  const warnings: string[] = []
+
+  const hardFiltered = hardFilterPool(pool, allergies, dietaryPreferences, equipment, customAllergies)
 
   if (hardFiltered.length === 0) {
     return { recipe: null, warnings }
@@ -624,6 +790,17 @@ export function selectFallbackRecipe(
     warnings.push(
       'The closest library recipe takes a little longer than the cooking time you selected.',
     )
+  }
+
+  // Softest: the user's identified main ingredient (tier-1 centerpiece).
+  // Steering only: applied when matches exist, silently skipped otherwise.
+  if (preferredIngredients.length > 0) {
+    const preferred = candidates.filter((r) =>
+      r.ingredients.some((ingredient) => preferredIngredients.includes(ingredient.name)),
+    )
+    if (preferred.length > 0) {
+      candidates = preferred
+    }
   }
 
   // Deterministic rotation using the seed.

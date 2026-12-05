@@ -72,6 +72,12 @@ const RECIPE_SYSTEM_PROMPT = [
   'for example ["Chop the onion.", "Fry the egg.", "Serve with rice."]. Never one long string.',
   'When several recipes are requested they must be clearly different dishes or',
   'clearly different versions of the requested dish. Never repeat a recipe.',
+  'The user prompt groups the ingredients into a cooking hierarchy. Anchor each',
+  'recipe on ONE tier-1 centerpiece protein. You do NOT need to use every',
+  'ingredient: pick the combination that makes the best, tastiest dish and',
+  'ignore ingredients that do not fit. Vary the dish format across recipes',
+  '(soups, curries, stir-fries, braises, grills, bakes); do not default to',
+  'fried rice or rice bowls. When no cuisine is specified, mix cuisines.',
   'Quantities must be realistic. Units must be simple (g, ml, piece, cup, tbsp, tsp).',
   'Every ingredient must have a specific measurable quantity. Never "to taste", "a pinch" or "as needed".',
   'Write the name, description and instructions as plain natural sentences. Never use em-dashes (—) anywhere; use full stops or commas instead.',
@@ -180,9 +186,10 @@ export async function generateRecipeWithGroq(
         temperature: 0.7,
         response_format: { type: 'json_object' },
         reasoning_effort: 'low',
-        // Generous completion budget: several recipes in one reply can
-        // exceed the default cap and truncate the JSON mid-string.
-        max_tokens: 4000,
+        // Generous completion budget: several recipes in one reply (up to
+        // ten with the custom suggestion count) can exceed a smaller cap
+        // and truncate the JSON mid-string.
+        max_tokens: 8000,
       }),
       signal: controller.signal,
     })

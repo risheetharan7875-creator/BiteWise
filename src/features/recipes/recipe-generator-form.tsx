@@ -12,6 +12,8 @@ import {
   DISH_NAME_MAX_LENGTH,
   DIETARY_PREFERENCES,
   FITNESS_GOALS,
+  RECIPE_COUNT_MAX,
+  RECIPE_COUNT_MIN,
   RECIPE_COUNT_OPTIONS,
 } from '@shared/registries'
 import { COMMON_INGREDIENT_IDS } from '@shared/ingredient-data'
@@ -55,38 +57,56 @@ const dishName = z
     message: 'Dish name may only contain letters, numbers, spaces and simple punctuation.',
   })
 
-const formSchema = z.object({
-  availableIngredients: z
-    .array(ingredientName)
-    .min(1, 'Add at least one ingredient you already have.'),
-  purchasableIngredients: z.array(ingredientName).max(30),
-  allergies: z.array(z.enum(ALLERGENS.map((a) => a.id) as [AllergenId, ...AllergenId[]])),
-  customAllergies: z
-    .array(customAllergyName)
-    .max(CUSTOM_ALLERGIES_MAX, `At most ${CUSTOM_ALLERGIES_MAX} custom allergies.`),
-  dietaryPreferences: z.array(
-    z.enum(DIETARY_PREFERENCES.map((d) => d.id) as [DietaryPreferenceId, ...DietaryPreferenceId[]]),
-  ),
-  cuisine: z.enum(CUISINES.map((c) => c.id) as [CuisineId, ...CuisineId[]]),
-  fitnessGoal: z.enum(FITNESS_GOALS.map((g) => g.id) as [FitnessGoalId, ...FitnessGoalId[]]),
-  maxCookingMinutes: z.coerce
-    .number()
-    .int()
-    .refine((value) => COOKING_TIME_OPTIONS.includes(value), 'Choose a cooking time option.'),
-  servings: z.coerce
-    .number()
-    .int('Servings must be a whole number.')
-    .min(1, 'At least 1 serving.')
-    .max(12, 'At most 12 servings.'),
-  dishName,
-  recipeCount: z.coerce
-    .number()
-    .int('Recipe suggestions must be a whole number.')
-    .refine(
-      (value) => RECIPE_COUNT_OPTIONS.includes(value),
+const formSchema = z
+  .object({
+    availableIngredients: z
+      .array(ingredientName)
+      .min(1, 'Add at least one ingredient you already have.'),
+    purchasableIngredients: z.array(ingredientName).max(30),
+    allergies: z.array(z.enum(ALLERGENS.map((a) => a.id) as [AllergenId, ...AllergenId[]])),
+    customAllergies: z
+      .array(customAllergyName)
+      .max(CUSTOM_ALLERGIES_MAX, `At most ${CUSTOM_ALLERGIES_MAX} custom allergies.`),
+    dietaryPreferences: z.array(
+      z.enum(DIETARY_PREFERENCES.map((d) => d.id) as [DietaryPreferenceId, ...DietaryPreferenceId[]]),
+    ),
+    cuisine: z.enum(CUISINES.map((c) => c.id) as [CuisineId, ...CuisineId[]]),
+    fitnessGoal: z.enum(FITNESS_GOALS.map((g) => g.id) as [FitnessGoalId, ...FitnessGoalId[]]),
+    maxCookingMinutes: z.coerce
+      .number()
+      .int()
+      .refine((value) => COOKING_TIME_OPTIONS.includes(value), 'Choose a cooking time option.'),
+    servings: z.coerce
+      .number()
+      .int('Servings must be a whole number.')
+      .min(1, 'At least 1 serving.')
+      .max(12, 'At most 12 servings.'),
+    dishName,
+    /** Preset choice, or "custom" to type an exact number (2026-12-05). */
+    recipeCountChoice: z.string().refine(
+      (value) => value === 'custom' || RECIPE_COUNT_OPTIONS.some((count) => String(count) === value),
       'Choose a suggestion count option.',
     ),
-})
+    customRecipeCount: z.string().trim(),
+  })
+  .superRefine((values, ctx) => {
+    if (values.recipeCountChoice !== 'custom') {
+      return
+    }
+    const parsed = Number(values.customRecipeCount)
+    if (
+      values.customRecipeCount === '' ||
+      !Number.isInteger(parsed) ||
+      parsed < RECIPE_COUNT_MIN ||
+      parsed > RECIPE_COUNT_MAX
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['customRecipeCount'],
+        message: `Enter a whole number between ${RECIPE_COUNT_MIN} and ${RECIPE_COUNT_MAX}.`,
+      })
+    }
+  })
 
 type FormValues = z.output<typeof formSchema>
 type FormInput = z.input<typeof formSchema>
@@ -120,7 +140,8 @@ export function RecipeGeneratorForm({ onSubmit, isGenerating }: RecipeGeneratorF
       maxCookingMinutes: 30,
       servings: 2,
       dishName: '',
-      recipeCount: 3,
+      recipeCountChoice: '3',
+      customRecipeCount: '',
     },
   })
 
@@ -129,8 +150,13 @@ export function RecipeGeneratorForm({ onSubmit, isGenerating }: RecipeGeneratorF
   const allergies = watch('allergies')
   const customAllergies = watch('customAllergies')
   const dietaryPreferences = watch('dietaryPreferences')
+  const recipeCountChoice = watch('recipeCountChoice')
 
   const submit = handleSubmit((values) => {
+    const recipeCount =
+      values.recipeCountChoice === 'custom'
+        ? Number(values.customRecipeCount)
+        : Number(values.recipeCountChoice)
     onSubmit({
       availableIngredients: values.availableIngredients.map((v) => v.trim()),
       purchasableIngredients: values.purchasableIngredients.map((v) => v.trim()),
@@ -142,7 +168,7 @@ export function RecipeGeneratorForm({ onSubmit, isGenerating }: RecipeGeneratorF
       maxCookingMinutes: values.maxCookingMinutes,
       servings: values.servings,
       ...(values.dishName.trim() !== '' ? { dishName: values.dishName.trim() } : {}),
-      recipeCount: values.recipeCount,
+      recipeCount,
     })
   })
 
@@ -323,8 +349,8 @@ export function RecipeGeneratorForm({ onSubmit, isGenerating }: RecipeGeneratorF
               </label>
               <select
                 id="recipe-count"
-                {...register('recipeCount')}
-                aria-invalid={errors.recipeCount ? 'true' : undefined}
+                {...register('recipeCountChoice')}
+                aria-invalid={errors.recipeCountChoice ? 'true' : undefined}
                 className="h-10 w-full rounded-md border border-input bg-surface px-3 text-body-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {RECIPE_COUNT_OPTIONS.map((count) => (
@@ -332,10 +358,33 @@ export function RecipeGeneratorForm({ onSubmit, isGenerating }: RecipeGeneratorF
                     {count} choices
                   </option>
                 ))}
+                <option value="custom">Custom number</option>
               </select>
-              <p className="text-caption text-subtle">
-                Each generate gives you several distinct recipes to pick from.
-              </p>
+              {recipeCountChoice === 'custom' ? (
+                <div className="space-y-1.5">
+                  <label htmlFor="custom-recipe-count" className="block text-label text-ink">
+                    How many suggestions?
+                  </label>
+                  <Input
+                    id="custom-recipe-count"
+                    type="number"
+                    min={RECIPE_COUNT_MIN}
+                    max={RECIPE_COUNT_MAX}
+                    placeholder={`1 to ${RECIPE_COUNT_MAX}`}
+                    {...register('customRecipeCount')}
+                    aria-invalid={errors.customRecipeCount ? 'true' : undefined}
+                  />
+                  {errors.customRecipeCount ? (
+                    <p role="alert" className="text-body-sm text-danger">
+                      {errors.customRecipeCount.message}
+                    </p>
+                  ) : null}
+                </div>
+              ) : (
+                <p className="text-caption text-subtle">
+                  Each generate gives you several distinct recipes to pick from.
+                </p>
+              )}
             </div>
           </div>
 

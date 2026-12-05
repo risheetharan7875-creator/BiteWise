@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 
 import NotFoundPage from '@/app/not-found-page'
@@ -14,8 +15,12 @@ import NutritionPage from '@/features/nutrition/nutrition-page'
 import RecipesPage from '@/features/recipes/recipes-page'
 import RecipeEditorPage from '@/features/recipes/recipe-editor-page'
 import SignupPage from '@/features/auth/signup-page'
-import StudentModePage from '@/features/student-mode/student-mode-page'
 import WelcomePage from '@/features/welcome/welcome-page'
+
+// The student-mode page bundles the 6500-recipe fallback library
+// (2026-12-05 expansion); loading it on demand keeps that data out of the
+// bundle every other visitor downloads.
+const StudentModePage = lazy(() => import('@/features/student-mode/student-mode-page'))
 
 export default function App() {
   return (
@@ -79,7 +84,9 @@ export default function App() {
           path={ROUTES.studentMode}
           element={
             <AuthGuard>
-              <StudentModePage />
+              <Suspense fallback={null}>
+                <StudentModePage />
+              </Suspense>
             </AuthGuard>
           }
         />

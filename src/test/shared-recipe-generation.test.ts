@@ -427,6 +427,170 @@ describe('generateRecipe — specific dish steering (2026-12-05 expansion)', () 
   })
 })
 
+describe('generateRecipe — ingredient hierarchy and variety steering (2026-12-05)', () => {
+  it('sends the user ingredients grouped into the cooking hierarchy', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(geminiHttpOk(geminiRecipePayload)))
+    stubFetch(fetchMock as unknown as typeof fetch)
+
+    await generateRecipe(
+      {
+        ...baseRequest,
+        availableIngredients: ['chicken breast', 'white rice', 'garlic', 'soy sauce', 'coriander'],
+      },
+      env,
+    )
+
+    const call = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    const bodyText = JSON.stringify(call[1].body)
+    expect(bodyText).toContain('sorted into a cooking hierarchy')
+    expect(bodyText).toContain('Centerpiece proteins')
+    expect(bodyText).toContain('Base and structural staples')
+    expect(bodyText).toContain('Seasonings and condiments')
+    expect(bodyText).toContain('INGREDIENT HIERARCHY RULES')
+    expect(bodyText).toContain('You do NOT need to use every ingredient')
+  })
+
+  it('tells the AI to vary dish formats away from fried rice and rice bowls', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(geminiHttpOk(geminiRecipePayload)))
+    stubFetch(fetchMock as unknown as typeof fetch)
+
+    await generateRecipe({ ...baseRequest, recipeCount: 3 }, env)
+
+    const call = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    const bodyText = JSON.stringify(call[1].body)
+    expect(bodyText).toContain('VARY THE DISH FORMAT')
+    expect(bodyText).toContain('fried rice or rice bowls')
+  })
+
+  it('tells the AI to mix cuisines when no cuisine is chosen', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(geminiHttpOk(geminiRecipePayload)))
+    stubFetch(fetchMock as unknown as typeof fetch)
+
+    await generateRecipe({ ...baseRequest, cuisine: 'any', recipeCount: 3 }, env)
+
+    const call = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    const bodyText = JSON.stringify(call[1].body)
+    expect(bodyText).toContain('CUISINE VARIETY')
+  })
+
+  it('asks for one cuisine style when a cuisine is chosen', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(geminiHttpOk(geminiRecipePayload)))
+    stubFetch(fetchMock as unknown as typeof fetch)
+
+    await generateRecipe({ ...baseRequest, cuisine: 'thai', recipeCount: 3 }, env)
+
+    const call = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    const bodyText = JSON.stringify(call[1].body)
+    expect(bodyText).toContain('Cuisine style: thai')
+    expect(bodyText).not.toContain('CUISINE VARIETY')
+  })
+
+  it('rotates cuisines across fallback suggestions when cuisine is any', async () => {
+    stubFetch(() => Promise.resolve(new Response('unavailable', { status: 500 })))
+
+    const outcome = await generateRecipe({ ...baseRequest, recipeCount: 4 }, env)
+    const body = outcome.body as {
+      suggestions: Array<{ recipe: { cuisine: string } }>
+    }
+
+    expect(body.suggestions).toHaveLength(4)
+    const cuisines = body.suggestions.map((s) => s.recipe.cuisine)
+    expect(new Set(cuisines).size).toBe(4)
+  })
+
+  it('allows repeated cuisines when a specific cuisine is requested', async () => {
+    stubFetch(() => Promise.resolve(new Response('unavailable', { status: 500 })))
+
+    const outcome = await generateRecipe(
+      { ...baseRequest, cuisine: 'japanese', recipeCount: 3 },
+      env,
+    )
+    const body = outcome.body as {
+      suggestions: Array<{ recipe: { cuisine: string } }>
+    }
+
+    expect(body.suggestions).toHaveLength(3)
+    for (const suggestion of body.suggestions) {
+      expect(suggestion.recipe.cuisine).toBe('Japanese')
+    }
+  })
+
+  it('suggests at most one fried-rice or rice-bowl format per set from the library', async () => {
+    stubFetch(() => Promise.resolve(new Response('unavailable', { status: 500 })))
+
+    const outcome = await generateRecipe({ ...baseRequest, recipeCount: 4 }, env)
+    const body = outcome.body as {
+      suggestions: Array<{ recipe: { recipeName: string } }>
+    }
+
+    expect(body.suggestions).toHaveLength(4)
+    const riceFormatCount = body.suggestions.filter((s) =>
+      /\b(fried rice|rice bowl|nasi goreng)\b/i.test(s.recipe.recipeName),
+    ).length
+    expect(riceFormatCount).toBeLessThanOrEqual(1)
+  })
+
+  it('does not apply variety steering when a specific dish is named', async () => {
+    stubFetch(() => Promise.resolve(new Response('unavailable', { status: 500 })))
+
+    const outcome = await generateRecipe(
+      { ...baseRequest, dishName: 'rendang', recipeCount: 3 },
+      env,
+    )
+    const body = outcome.body as {
+      suggestions: Array<{
+        recipe: { recipeName: string; cuisine: string }
+      }>
+    }
+
+    // Every suggestion is the requested dish even though the pool is a
+    // single cuisine: the dish filter outranks the variety steering.
+    expect(body.suggestions.length).toBeGreaterThanOrEqual(1)
+    for (const suggestion of body.suggestions) {
+      expect(suggestion.recipe.recipeName.toLowerCase()).toContain('rendang')
+    }
+  })
+
+  it('prefers library recipes built around the user\'s tier-1 centerpiece', async () => {
+    stubFetch(() => Promise.resolve(new Response('unavailable', { status: 500 })))
+
+    const outcome = await generateRecipe(
+      {
+        ...baseRequest,
+        availableIngredients: ['chicken breast', 'garlic', 'onion'],
+        recipeCount: 3,
+      },
+      env,
+    )
+    const body = outcome.body as {
+      suggestions: Array<{
+        recipe: { ingredients: Array<{ name: string; isAvailable: boolean }> }
+      }>
+    }
+
+    expect(body.suggestions).toHaveLength(3)
+    for (const suggestion of body.suggestions) {
+      const hasChicken = suggestion.recipe.ingredients.some(
+        (ingredient) => ingredient.name.toLowerCase() === 'chicken breast',
+      )
+      expect(hasChicken).toBe(true)
+    }
+  })
+
+  it('fills a custom count of up to ten suggestions from the library', async () => {
+    stubFetch(() => Promise.resolve(new Response('unavailable', { status: 500 })))
+
+    const outcome = await generateRecipe({ ...baseRequest, recipeCount: 10 }, env)
+    const body = outcome.body as {
+      suggestions: Array<{ recipe: { recipeId: string } }>
+    }
+
+    expect(body.suggestions).toHaveLength(10)
+    const ids = body.suggestions.map((s) => s.recipe.recipeId)
+    expect(new Set(ids).size).toBe(10)
+  })
+})
+
 describe('generateRecipe — photograph resolution is disabled', () => {
   /**
    * Recipe photography was removed entirely (2026-12): no runtime
