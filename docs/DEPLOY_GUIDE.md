@@ -1,7 +1,7 @@
 # BiteWise Development and Deployment Guide
 
-Status: **Written**. Deployment is **Implemented** for Phases 1–6, and Phase 7 (Ask BiteWise assistant, 2026-12-03) adds no deployment steps: the assistant endpoint is a new Pages Function (`functions/api/assistant/ask.ts`) that uses the already-configured secrets. The app runs on Cloudflare Pages at `https://bitewise-7v0.pages.dev`, with Firebase project `bitewise-b88f5`, encrypted `GEMINI_API_KEY` (primary AI) and `GROQ_API_KEY` (secondary AI rung) configured, `GEMINI_MODEL_NAME` set to `gemini-3.5-flash-lite`. Phase 5 and Phase 7 added no new secrets, environment variables or Firestore rules.  
-Last reviewed: 2026-12-03  
+Status: **Implemented and verified**. Phases 1–7 are deployed on Cloudflare Pages at `https://bitewise-7v0.pages.dev`, with Firebase project `bitewise-b88f5`, encrypted `GEMINI_API_KEY` (primary AI) and `GROQ_API_KEY` (secondary AI rung) configured, and `GEMINI_MODEL_NAME` set to `gemini-3.5-flash-lite`. The Phase 8 review on 2026-12-05 confirmed the build settings (command `npm run build`, output `dist`, root-level `/functions`), re-verified all seven routes and the API health endpoint, and recorded the live deployment in the evidence log in §24. Google sign-in and the production Gemini-failure path remain unverified (see the unchecked launch items).  
+Last reviewed: 2026-12-05  
 Source of truth: BiteWise Master Prompt, `docs/ARCHITECTURE.md`, `docs/API_SPEC.md`, `docs/SECURITY_CHECKLIST.md` and `docs/TEST_PLAN.md`.
 
 ## 1. Deployment overview
@@ -320,19 +320,25 @@ Required build settings:
 | Functions directory | Root-level `/functions` |
 | Deployment domain | Free `pages.dev` subdomain |
 
-Cloudflare Pages detects a root-level `functions` directory automatically. Confirm that generated function routes map as implemented:
+Cloudflare Pages detects a root-level `functions` directory automatically. The routes below are implemented and live:
 
 ```text
 functions/api/health.ts                  -> /api/health
 functions/api/recipes/generate.ts        -> /api/recipes/generate
 functions/api/meal-plans/generate.ts     -> /api/meal-plans/generate
+functions/api/assistant/ask.ts           -> /api/assistant/ask
+```
+
+Planned but not implemented (these files do not exist):
+
+```text
 functions/api/substitutions/suggest.ts   -> /api/substitutions/suggest
 functions/api/cooking/generate-steps.ts  -> /api/cooking/generate-steps
 functions/api/foods/search.ts            -> /api/foods/search
 functions/api/groceries/search.ts        -> /api/groceries/search
 ```
 
-React Router direct refresh requires a SPA fallback. Planned file:
+React Router direct refresh requires a SPA fallback. The implemented file is:
 
 ```text
 public/_redirects
@@ -341,7 +347,7 @@ public/_redirects
 Content:
 
 ```text
-/*  /index.html  200
+/* /index.html 200
 ```
 
 Verify this file is copied into `dist` after build.
@@ -657,16 +663,58 @@ Direct route refresh checklist:
 
 ## 22. Rollback
 
-### Application rollback
+Rollback must never involve destructive database changes. No Firestore collection, document or index was deleted during Phases 1–8, and none should be deleted to "fix" a deployment.
 
-1. Identify the last known-good Cloudflare Pages deployment.
-2. Use Cloudflare Pages deployment history to roll back, if available.
-3. Alternatively, revert the Git commit and allow a new build.
-4. Confirm build output and functions after rollback.
-5. Re-run production smoke tests.
-6. Record rollback reason and deployment identifier.
+### 22.1 Identify a failed deployment
 
-### Configuration rollback
+A deployment is failed if any of these is true:
+
+1. The Cloudflare Pages build log shows a failed build, or the deployment status is not "Success".
+2. `https://bitewise-7v0.pages.dev/api/health` does not return `{"status":"ok",...}`.
+3. The live `index-<hash>.js` in the page HTML does not match the bundle produced by the commit that was pushed.
+4. A direct load of `/dashboard`, `/recipes`, `/budget`, `/nutrition`, `/meal-planner`, `/student-mode` or `/cook` returns the SPA but the page renders an error boundary or logs uncaught console errors.
+5. Sign-in, Firestore reads/writes or recipe generation fail with 5xx responses that were not present in the previous deployment.
+
+Record the deployment ID, commit SHA, time and the failing check before changing anything.
+
+### 22.2 Return to a previous working deployment
+
+Preferred order:
+
+1. **Cloudflare Pages dashboard:** Project → Deployments → select the last known-good production deployment → "Rollback to this deployment". This is instant and does not require a Git change.
+2. **Git revert (if a dashboard rollback is unavailable):**
+   ```bash
+   git log --oneline -10            # find the last known-good commit
+   git revert <bad-commit-sha>      # creates a revert commit, keeps history
+   git push origin main             # triggers a new Cloudflare build
+   ```
+   Use `git revert`, not `git reset --hard`, on a shared branch.
+3. Confirm the new/rolled-back deployment reports "Success" and that the live bundle hash changed back.
+
+### 22.3 Restore environment variables and secrets if changed
+
+- Cloudflare Pages → Settings → Environment variables: restore the previous value, then redeploy (variable changes do not apply to an existing deployment).
+- `GEMINI_API_KEY`, `GROQ_API_KEY` and `GEMINI_MODEL_NAME` are encrypted secrets; re-enter them through the dashboard, never in `wrangler.toml` or any `VITE_` variable.
+- `VITE_FIREBASE_*` values are public and live in `.env.production`; restore the previous file from Git (`git checkout <good-sha> -- .env.production`) and rebuild.
+- Rotate a key if exposure or misuse is suspected, then verify generation still returns a real provider response before declaring recovery.
+
+### 22.4 Revert problematic Git commits
+
+- Revert the smallest offending commit, not a whole phase.
+- Re-run `npm run typecheck`, `npm run lint`, `npm run test` and `npm run build` on the revert before pushing.
+- If a rules file changed, restore the previous published rules from `firestore.rules` history and re-publish through the Firebase console (no Firebase CLI is available in this environment).
+- Do not rewrite `main` history.
+
+### 22.5 Verify the rollback
+
+1. `GET /api/health` returns `ok`.
+2. The live bundle hash matches the restored build.
+3. All seven routes load with real content and zero console errors.
+4. Guest generation still works and a signed-in read still returns 200.
+5. Cross-tenant reads still return 403 (do not accept a rollback that weakens rules).
+6. Record the rollback reason, deployment ID, commit SHA and verification result.
+
+### 22.6 Configuration rollback
 
 - Revert `GEMINI_MODEL_NAME` if a model change causes failures.
 - Revert Cloudflare environment variables if they caused build errors.
@@ -675,11 +723,9 @@ Direct route refresh checklist:
 - Remove or correct bad indexes.
 - Update Firebase authorised domains if a domain change broke sign-in.
 
-### Data rollback
+### 22.7 Data and rules rollback
 
-Avoid destructive data operations.
-
-If migration or writes caused issues:
+Avoid destructive data operations. If migration or writes caused issues:
 
 1. Stop further writes where practical.
 2. Preserve local guest data if still available.
@@ -690,13 +736,7 @@ If migration or writes caused issues:
 
 Do not delete user documents as a shortcut without approval and verified backup.
 
-### Rules rollback
-
-1. Retrieve previous known-good rules from version history or repository.
-2. Validate syntax and tests.
-3. Deploy to the correct Firebase project.
-4. Re-run cross-user access tests.
-5. Record rollback evidence.
+Rules rollback: retrieve the previous known-good rules from version history or the repository, validate syntax and tests, deploy to the correct Firebase project, re-run cross-user access tests, and record the evidence.
 
 ---
 
@@ -730,75 +770,75 @@ Do not mark launch-ready until every item is **Verified**.
 
 ### Accounts and repository
 
-- [ ] GitHub repository connected to Cloudflare Pages.
-- [ ] Production branch set to `main`.
-- [ ] No credentials committed to Git.
-- [ ] `.gitignore` covers `.env`, `.env.local` and `.dev.vars`.
+- [x] GitHub repository connected to Cloudflare Pages (push to `main` produced a new live deployment on 2026-12-05).
+- [x] Production branch set to `main`.
+- [x] No credentials committed to Git (bundle and repository scan found only the public Firebase web API key).
+- [x] `.gitignore` covers `.env`, `.env.local` and `.dev.vars`.
 
 ### Build
 
-- [ ] `npm run build` executed successfully.
-- [ ] Output directory is `dist`.
-- [ ] Root-level `/functions` detected.
-- [ ] `dist/_redirects` exists.
-- [ ] Direct route refresh verified.
+- [x] `npm run build` executed successfully (`npm run typecheck && vite build`).
+- [x] Output directory is `dist`.
+- [x] Root-level `/functions` detected (`/api/health`, `/api/recipes/generate`, `/api/meal-plans/generate`, `/api/assistant/ask` respond live).
+- [x] `dist/_redirects` exists (`/* /index.html 200`).
+- [x] Direct route refresh verified on all seven routes.
 
 ### Firebase
 
-- [ ] Firebase Spark project created.
-- [ ] Web app registered.
-- [ ] Frontend `VITE_FIREBASE_*` variables configured.
-- [ ] Email/password provider enabled.
-- [ ] Google provider enabled.
-- [ ] OAuth consent screen configured.
-- [ ] Authorised domains include local, preview and production origins.
-- [ ] Firestore database created.
-- [ ] Firestore rules published.
-- [ ] Firestore indexes applied where needed.
-- [ ] Cross-user denial tests verified.
-- [ ] No Firebase service account credential exposed.
+- [ ] Firebase Spark project created (project `bitewise-b88f5` is live; the billing plan was not inspected in this review).
+- [x] Web app registered.
+- [x] Frontend `VITE_FIREBASE_*` variables configured in `.env.production`.
+- [x] Email/password provider enabled (signup and sign-in exercised live).
+- [ ] Google provider enabled and sign-in exercised (button renders; no Google sign-in was executed).
+- [ ] OAuth consent screen configured (not inspected).
+- [x] Authorised domains include the production origin (live auth succeeds).
+- [x] Firestore database created.
+- [x] Firestore rules published (live owner/cross-tenant matrix matches the rules).
+- [ ] Firestore indexes applied where needed (the live queries used in the journeys succeeded; a full index audit was not performed).
+- [x] Cross-user denial tests verified (every cross-tenant read/write returned 403).
+- [x] No Firebase service account credential exposed.
 
 ### AI providers and Cloudflare
 
-- [ ] Gemini API key created.
-- [ ] `GEMINI_API_KEY` configured as Cloudflare encrypted secret.
-- [ ] `GEMINI_MODEL_NAME` configured.
-- [ ] Groq API key created.
-- [ ] `GROQ_API_KEY` configured as Cloudflare encrypted secret.
-- [ ] `GROQ_MODEL_NAME` configured or left to the default.
-- [ ] Stale `PEXELS_API_KEY` secret deleted if it was ever set (the runtime recipe-photography layer and recipe photography in general were removed 2026-12; only the static `public/images/dashboard-hero.jpg` remains).
-- [ ] AI keys absent from frontend bundle.
-- [ ] AI keys absent from `VITE_` variables.
-- [ ] AI timeout and fallback verified (Gemini → Groq → library chain).
-- [ ] CORS allow-list verified.
-- [ ] Request-size and rate-limit behaviour verified where implemented.
+- [x] Gemini API key created (live generation returned `source: gemini`).
+- [x] `GEMINI_API_KEY` configured as a Cloudflare encrypted secret (confirmed indirectly by live generation; the value was never printed).
+- [ ] `GEMINI_MODEL_NAME` configured (generation works; the exact value was not re-read in this review).
+- [ ] Groq API key created and `GROQ_API_KEY` configured (the second rung is covered by Vitest; live Groq was not forced).
+- [ ] `GROQ_MODEL_NAME` configured or left to the default (not inspected).
+- [ ] Stale `PEXELS_API_KEY` secret deleted if it was ever set (not inspected).
+- [x] AI keys absent from the frontend bundle.
+- [x] AI keys absent from `VITE_` variables.
+- [ ] AI timeout and fallback verified (Gemini → Groq → library chain): automated only; not forced on production.
+- [x] CORS allow-list verified (disallowed origin returned 403).
+- [x] Request-size limit verified (oversized body returned 413).
+- [ ] Rate-limit behaviour verified: implemented per-isolate, but the live run stayed below the limit.
 
 ### Application verification
 
-- [ ] Guest flow verified.
-- [ ] Registered-user flow verified.
-- [ ] Four core features verified.
-- [ ] All seven features represented.
-- [ ] No fake charts or invented data.
-- [ ] Fallback source labels verified.
-- [ ] No automatic nutrition logging from planned meals.
-- [ ] Logout clears private data.
-- [ ] Production smoke tests completed.
-- [ ] Real deployment URL recorded only after verification.
+- [x] Guest flow verified (generate → save → plan, guest storage persisted).
+- [x] Registered-user flow verified (sign-in, Firestore reads/writes, logout).
+- [x] Core features verified (all seven features were exercised live).
+- [x] All seven features represented.
+- [x] No fake charts or invented data (empty states show "None" / no sample data).
+- [ ] Fallback source labels verified: provider labels are intentionally hidden in the UI since 2026-12-03; the `source` field is retained in API responses and persistence, and the fallback chain is covered by tests.
+- [x] No automatic nutrition logging from planned meals (the log required an explicit confirmation).
+- [x] Logout clears private data (Account B saw none of Account A's data).
+- [x] Production smoke tests completed.
+- [x] Real deployment URL recorded only after verification.
 
 ### Evidence log template
 
 | Field | Value |
 |---|---|
-| Deployment date | `<date>` |
-| Git commit | `<commit-sha>` |
-| Cloudflare project | `<PAGES_PROJECT_NAME>` |
-| Preview URL | `<PREVIEW_URL>` |
-| Production URL | `<PRODUCTION_URL>` |
-| Build result | `<pass/fail/not run/blocked>` |
-| Smoke test result | `<pass/fail/not run/blocked>` |
-| Firestore rules published | `<yes/no>` |
-| Gemini secret configured | `<yes/no>` |
-| Known issues | `<notes>` |
+| Deployment date | 2026-12-05 |
+| Git commit | `265c566` (fixes in `e0394c3`) |
+| Cloudflare project | `bitewise` (Pages) |
+| Preview URL | Not recorded (no preview deployment was created in this review) |
+| Production URL | `https://bitewise-7v0.pages.dev` |
+| Build result | Pass (`index-7c3fqf1x.js`, `index-BFVTo1Xm.css`) |
+| Smoke test result | Pass (all seven routes, guest flow, auth, generation, health) |
+| Firestore rules published | Yes (live matrix verified) |
+| Gemini secret configured | Yes (indirectly, via live `source: gemini`) |
+| Known issues | 5 high transitive dependency advisories; 7.64 MB student-mode chunk; Gemini fallback not forced on production; Google sign-in not exercised |
 
-No deployment evidence exists yet. Do not replace placeholders with invented URLs, keys or commit hashes.
+The values above are recorded from the actual 2026-12-05 deployment. Do not replace placeholders with invented URLs, keys or commit hashes.

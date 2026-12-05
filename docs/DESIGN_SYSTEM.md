@@ -1,7 +1,7 @@
 # BiteWise Design System
 
 Status: **Written**. Visual tokens are **Implemented** in `tailwind.config.ts` and `src/index.css`; the app shell and landing page use them, while real feature states have not yet been built. The internal app pages were refreshed to the bold Malaysian food-tech direction on 2026-12-03 (§5.2).  
-Last reviewed: 2026-12-03  
+Last reviewed: 2026-12-05  
 Source of truth: BiteWise Master Prompt, project discussion and `docs/PRD.md`.
 
 This document defines the single visual language for every BiteWise page. Every feature must use these tokens and components. Do not randomly choose different styles for individual features.

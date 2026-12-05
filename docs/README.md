@@ -1,7 +1,7 @@
 # BiteWise Documentation Index
 
-Last reviewed: 2026-12-03  
-Repository snapshot reviewed: `main` at the 2026-12-03 natural-copy and mobile-drawer pass (Phases 1–6 plus the guest-to-account migration, the 2026-12-03 UX expansion and the equipment-completeness / UI-cleanup pass, pushed and production-verified)  
+Last reviewed: 2026-12-05  
+Repository snapshot reviewed: `main` at the Phase 8 launch review (Phases 1–7 implemented, deployed and production-verified; documentation finalised)  
 Product: **BiteWise — Eat Smart. Spend Less.**
 
 This directory is the authoritative documentation space for BiteWise. It translates the BiteWise Master Prompt into actionable product, architecture, API, database, security, testing and deployment documentation.
@@ -22,15 +22,17 @@ Use these labels consistently in every document.
 
 ## Current repository state
 
-At the time of the 2026-12-03 natural-copy and mobile-drawer pass:
+Reviewed 2026-12-05 (Phase 8 launch review):
 
-- **Implemented**: React + Vite + TypeScript application, editorial landing page, Firebase Authentication (email/password + Google), guest mode with versioned localStorage, guest-to-account migration, Firestore service layer, Firestore Security Rules, protected routes, AI recipe generation (Gemini → Groq → labelled 1300-recipe fallback library (exactly 100 recipes per cuisine) with explicit equipment tags on every recipe and at least ten single-appliance recipes per non-stove appliance), free-text custom allergies, seven-day meal planner, Smart Budget Planner, grocery lists with price estimates, purchase tracking and a grocery-list search box, Nutrition Tracker, progress dashboard, Cook With Me guided flow, recipe editor ingredient substitution (inline flow), Student Survival Mode (cuisine preference, custom equipment, custom allergies, suggestions regenerate, seven-appliance registry incl. oven), saved-recipes search with alphabetical ordering, sticky desktop sidebar, em-dash-free user-visible copy (AI prompts forbid em-dashes too), mobile workspace drawer fixed under the header and Vitest tests.
-- **Deployed**: Cloudflare Pages at `https://bitewise-7v0.pages.dev`; the Phase 6 + 2026-12-03 builds verified live (all routes, API happy/error paths, Firestore rules published).
-- **Verified locally**: `npm run typecheck`, `npm run lint` (0 errors), `npm run test` (585 tests across 53 suites) and `npm run build`.
-- **Not implemented**: Playwright browser tests.
-- **Firebase configured**: project `bitewise-b88f5`, Firestore in `asia-southeast1`, Email/Password and Google auth enabled.
-- **Firestore rules**: `firestore.rules` is published with all Phase 4 rules; signed-in price-override persistence verified (2026-12-02).
-- **No credentials are committed**: `.env.local` contains Firebase public web config only and is in `.gitignore`.
+- **Implemented and production-verified**: React + Vite + TypeScript SPA; editorial landing page; Firebase email/password authentication; guest mode with versioned localStorage; automatic guest-to-account migration; Firestore service layer; owner-only Firestore Security Rules; protected routes; AI recipe generation (Gemini → Groq → labelled 6500-recipe library); seven-day meal planner; Smart Budget Planner with grocery lists, estimates vs actuals and purchase tracking; Nutrition Tracker with confirmed food logs and Mifflin-St Jeor estimates; Progress Dashboard; Student Survival Mode; guided Cook With Me; recipe editor ingredient substitution; Ask BiteWise assistant.
+- **Deployed**: Cloudflare Pages at `https://bitewise-7v0.pages.dev`; live bundle `index-7c3fqf1x.js`; `GET /api/health` returns `ok`.
+- **Automated evidence**: `npm run typecheck` pass; `npm run lint` 0 errors (4 known warnings); `npm run test` **628 tests / 54 suites**; `npm run build` pass.
+- **Live security evidence**: owner read 200; every cross-tenant read/write 403; cross-tenant batch 403; catalogue writes 403; unauthenticated private read 403; API 400/401/403/405/413/415 as documented (`SECURITY_CHECKLIST.md` §31).
+- **Partially verified**: Google sign-in and password reset are implemented in code but were not exercised end-to-end in this review; the Gemini fallback is covered by Vitest but was not forced on production; mobile layout was exercised at the live 912px viewport (below the `lg` breakpoint), not on a physical phone.
+- **Planned — not implemented**: `POST /api/substitutions/suggest`, `POST /api/cooking/generate-steps`, `GET /api/foods/search`, `GET /api/groceries/search`; Playwright E2E; Firebase-emulator rules tests; a separate preview/staging environment.
+- **Deferred**: account deletion; post-launch monitoring/alerting; multi-environment secret rotation.
+- **Firebase configured**: project `bitewise-b88f5`, Firestore, Email/Password and Google providers configured; rules published.
+- **No credentials are committed**: `.env.production` and `.env.local` contain public Firebase web config only; AI keys live in Cloudflare encrypted secrets.
 
 ### Repository naming discrepancy
 
@@ -51,15 +53,15 @@ If a document conflicts with the Master Prompt, the Master Prompt wins. If a doc
 
 | Document | Purpose | Status |
 |---|---|---|
-| [PRD.md](./PRD.md) | Product problem, goals, users, scope, features, user journeys and acceptance criteria. | Written; Phases 1–5 plus all of Phase 6 (A/B/C: Student Survival Mode, guided Cook With Me, ingredient substitution) and the 2026-12-03 UX expansion implemented. |
-| [ARCHITECTURE.md](./ARCHITECTURE.md) | System architecture, technology stack, data flows, service responsibilities and key decisions. | Written; Phases 1–6 implemented. |
-| [AI_AGENT_RULES.md](./AI_AGENT_RULES.md) | Rules for AI agents implementing BiteWise phase by phase. | Written. |
-| [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) | Brand identity, design tokens, reusable components and UI states. | Written; tokens are Adopted proposals. |
-| [SECURITY_CHECKLIST.md](./SECURITY_CHECKLIST.md) | Authentication, secrets, Firestore, API, privacy and launch security controls. | Written; Phases 1–6 controls implemented and largely verified. |
-| [API_SPEC.md](./API_SPEC.md) | REST endpoint contracts, request/response examples, validation and errors. | Written; health, recipe and meal-plan endpoints implemented. |
-| [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md) | Firestore collections, fields, relationships, indexes, rules and migration design. | Written; Phase 4 budget, expense, plan and grocery-price shapes plus Phase 5 food-log and nutrition-goal shapes and the Phase 6 student profile (with 2026-12 expansion fields) implemented. |
-| [TEST_PLAN.md](./TEST_PLAN.md) | Test strategy, coverage goals, test cases, edge cases and completion criteria. | Written; 489 automated tests implemented; browser E2E planned. |
-| [DEPLOY_GUIDE.md](./DEPLOY_GUIDE.md) | Local, preview and production environments; Cloudflare/Firebase setup; rollback. | Written; Phases 1–5 deployment implemented. |
+| [PRD.md](./PRD.md) | Product problem, goals, users, scope, features, user journeys and acceptance criteria. | Written; Phases 1–7 implemented (all seven features plus the Ask BiteWise assistant), production-verified 2026-12-05. |
+| [ARCHITECTURE.md](./ARCHITECTURE.md) | System architecture, technology stack, data flows, service responsibilities and key decisions. | Written; Phases 1–7 implemented and live on Cloudflare Pages. |
+| [AI_AGENT_RULES.md](./AI_AGENT_RULES.md) | Rules for AI agents implementing BiteWise phase by phase. | Written; reviewed for the Phase 8 launch. |
+| [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) | Brand identity, design tokens, reusable components and UI states. | Written; tokens implemented; contrast tokens corrected 2026-12-05 to meet WCAG AA. |
+| [SECURITY_CHECKLIST.md](./SECURITY_CHECKLIST.md) | Authentication, secrets, Firestore, API, privacy and launch security controls. | Written; Phases 1–7 controls implemented; live security matrix verified 2026-12-05 (§31). |
+| [API_SPEC.md](./API_SPEC.md) | REST endpoint contracts, request/response examples, validation and errors. | Written; health, recipe, meal-plan and assistant endpoints implemented; four catalogue endpoints remain Planned. |
+| [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md) | Firestore collections, fields, relationships, indexes, rules and migration design. | Written; all implemented shapes documented, including the Phase 6 student profile. |
+| [TEST_PLAN.md](./TEST_PLAN.md) | Test strategy, coverage goals, test cases, edge cases and completion criteria. | Written and executed; 628 automated tests across 54 suites plus live journeys and security probes; Playwright E2E planned. |
+| [DEPLOY_GUIDE.md](./DEPLOY_GUIDE.md) | Local, preview and production environments; Cloudflare/Firebase setup; rollback. | Written; Phases 1–7 deployment implemented and verified. |
 | [Root README](../README.md) | Project introduction, current state, documentation links and setup overview. | Updated. |
 
 ## Cross-document consistency map
@@ -79,15 +81,14 @@ If a document conflicts with the Master Prompt, the Master Prompt wins. If a doc
 
 The following checks were performed while creating this documentation set:
 
-- PRD features match the seven features in the Master Prompt.
+- PRD features match the seven features in the Master Prompt; all seven are marked Implemented after Phase 7 verification.
 - Architecture uses the confirmed frontend, Firebase, Cloudflare, Gemini and hosting stack.
 - API documentation marks implemented endpoints **Implemented** and the rest Planned.
-- Database documentation describes the implemented Firestore shapes for Phases 1–5 and identifies forward-looking fields.
-- Security documentation separates implemented controls from pending manual checks.
-- Test plan maps test cases to PRD acceptance criteria and records the automated suite.
-- Deployment guide reflects the live Cloudflare Pages project and configured services.
+- Database documentation describes the implemented Firestore shapes for Phases 1–7.
+- Security documentation separates implemented controls from pending manual checks; the 2026-12-05 live matrix is recorded in §31.
+- Test plan maps test cases to PRD acceptance criteria and records the automated suite (628 tests / 54 suites) plus the live journeys.
+- Deployment guide reflects the live Cloudflare Pages project and configured services, including rollback steps.
 - README describes the actual repository state and the live deployment.
-- Product features for Phases 1–5 are marked Implemented; later-phase features remain Planned.
 
 ## Documentation maintenance rules
 

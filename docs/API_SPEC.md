@@ -1,7 +1,7 @@
 # BiteWise API Specification
 
 Status: **Partially implemented**. `GET /api/health`, `POST /api/recipes/generate`, `POST /api/meal-plans/generate` and `POST /api/assistant/ask` (Phase 7) are implemented and match the contracts in §18, §19, §20 and §25; all other endpoints remain **Planned — not implemented**.  
-Last reviewed: 2026-12-03  
+Last reviewed: 2026-12-05  
 Backend: Cloudflare Pages Functions with TypeScript.  
 Source of truth: BiteWise Master Prompt, `docs/ARCHITECTURE.md`, `docs/PRD.md`, `docs/SECURITY_CHECKLIST.md` and the current repository state.
 
@@ -12,9 +12,12 @@ Repository inspection at the time of review found:
 - `functions/api/health.ts` implements `GET /api/health` (§18).
 - `functions/api/recipes/generate.ts` implements `POST /api/recipes/generate` (§19) on top of the shared, Vitest-tested generation core in `shared/recipe-generation.ts`.
 - `functions/api/meal-plans/generate.ts` implements `POST /api/meal-plans/generate` (§20) on top of `shared/meal-plan-generation.ts`, `shared/grocery.ts` and `shared/budget.ts`.
+- `functions/api/assistant/ask.ts` implements `POST /api/assistant/ask` (§21) on top of the curated knowledge base and confirmation-gated action validation.
 - No other `functions/` routes exist yet; their sections remain planned contracts.
 
 For the implemented endpoints, request and response behaviour is enforced by code: server-side Zod validation (`shared/request-schema.ts`), the generation orchestrators (`shared/recipe-generation.ts`, `shared/meal-plan-generation.ts`) and HTTP adapters in `functions/`. The shared layer has 628 passing Vitest tests (54 suites) covering validation, allergen safety (including free-text custom-allergy name matching), nutrition/cost computation, budget arithmetic, grocery consolidation, the Groq second rung, fallback triggers, multi-suggestion generation with per-suggestion source labels and library top-up (2026-12-05), specific-dish steering of the AI prompt and the fallback title match (2026-12-05), the six-tier ingredient-hierarchy centerpiece steering and suggestion-variety rules (2026-12-05), fallback-library consistency (6500 hand-authored recipes, exactly 500 per cuisine, explicit equipment tags on every recipe, at least ten single-appliance recipes per non-stove appliance, cuisine/diet/allergen coverage), AI equipment-tag defaulting and response shape. Live production behaviour was verified on the deployed Cloudflare Pages URL after the Phase 3 deployment (2026-12-02) and again after the Phase 4 deployment (2026-12-02): `GET /api/health` returns `ok`, the Phase 4 build is live on all routes, and `POST /api/meal-plans/generate` returned a validated labelled fallback plan (source `fallback`, seven days, four slots per day, app-computed cost and nutrition, budget over-spend warning) with correct 400/405/415 error shapes. During the Phase 4 check the Gemini API was quota-limited, so both generation endpoints served the designed fallback path. A recheck after the Groq rung deployment (2026-12-02) confirmed the full chain live: nine consecutive `POST /api/meal-plans/generate` requests were served by Gemini (`source: "gemini"`), Groq (`source: "groq"`) and the labelled library fallback (`source: "fallback"`), and `/api/recipes/generate` returned a real Gemini recipe; nutrition, cost, allergens and warnings were app-computed in every response.
+
+Phase 8 live re-verification (2026-12-05): `GET /api/health` returned 200; `GET /api/recipes/generate` returned 405 `METHOD_NOT_ALLOWED`; `text/plain` returned 415; invalid JSON and invalid bodies returned 400 `INVALID_REQUEST`; an invalid ID token returned 401 `UNAUTHORIZED`; a disallowed `Origin` returned 403 `FORBIDDEN`; an oversized body returned 413 `PAYLOAD_TOO_LARGE`; signed-in and guest recipe generation returned 200; `POST /api/assistant/ask` returned 401 with an invalid token and 200 with a valid one; `POST /api/meal-plans/generate` returned 400 for `days: 0`/`days: 8` and 200 with `source: gemini` for `days: 7`. The production Gemini-failure path was not forced.
 
 Before any endpoint is marked Implemented, its function file must exist at the documented route path and its request/response behaviour must match this specification. If implementation differs, the code and this document must be updated together.
 
@@ -1475,7 +1478,7 @@ No path or query parameters. Body fields:
 | Field | Type | Required | Rules |
 |---|---|---|---|
 | `question` | string | Yes | 3–500 chars after trimming |
-| `history` | array | No | Max 6 items; each `{role: "user"|"assistant", text: 1–500 chars}` |
+| `history` | array | No | Max 6 items; each `{role: "user"\|"assistant", text: 1–500 chars}` |
 
 The request body is capped by the shared `MAX_BODY_BYTES` limit (16 KiB).
 

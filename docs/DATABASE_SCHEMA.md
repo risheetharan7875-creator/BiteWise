@@ -1,7 +1,7 @@
 # BiteWise Database Schema
 
 Status: **Written**. The recipe, budget, expense, meal-plan, grocery-price, cooking-session, food-log and nutrition-goal document shapes are **Implemented** in application code (`src/types/firestore.ts`, `src/types/guest.ts`) and exercised by Vitest. The Firestore database itself is created; Security Rules are published, including the Phase 4 `groceryPrices` rule, and signed-in price-override persistence was verified in production on 2026-12-02. Phase 5 added no new collections or rules: food logs and nutrition goals use the already-published `foodLogs` and `nutritionGoals` subcollection rules. Phase 7 (Ask BiteWise assistant, 2026-12-03) also added no collections, rules or fields: the assistant conversation is ephemeral React state (never persisted, §3.1 note) and the confirmed "log a food" action writes through the existing `foodLogs` path exactly like the manual logging form.  
-Last reviewed: 2026-12-03  
+Last reviewed: 2026-12-05  
 Database: Cloud Firestore on the Firebase Spark plan.  
 Source of truth: BiteWise Master Prompt, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/API_SPEC.md` and `docs/SECURITY_CHECKLIST.md`.
 

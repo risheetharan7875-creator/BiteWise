@@ -1,7 +1,7 @@
 # BiteWise AI Agent Development Rules
 
 Status: **Written**. This is the permanent instruction manual for any AI coding agent working on BiteWise.  
-Last reviewed: 2026-12-03  
+Last reviewed: 2026-12-05  
 Source of truth: BiteWise Master Prompt, explicit user instructions and the `docs/` documentation set.
 
 These rules apply to every future coding session. They are intended to be practical, enforceable and reusable.

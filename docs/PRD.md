@@ -1,9 +1,9 @@
 # BiteWise Product Requirements Document
 
 Status: **Written**. Phases 1–5 capabilities (frontend foundation, authentication/guest mode, AI recipe generation, Smart Budget Planner, Weekly Meal Planner, Cook With Me, Nutrition Tracker and Progress Dashboard) are **Implemented**; Phase 6 A (Student Survival Mode), Phase 6 B (guided Cook With Me flow) and Phase 6 C (recipe editor with user-picked ingredient substitution) are **Implemented**; Phase 7 (Ask BiteWise in-app assistant with confirmation-gated food logging, §26) is **Implemented**.  
-Last reviewed: 2026-12-03  
+Last reviewed: 2026-12-05  
 Source of truth: BiteWise Master Prompt.  
-Implementation evidence: React + Vite + TypeScript application with 489 passing Vitest tests, Firebase Authentication, guest/Firestore persistence, Cloudflare Pages Functions for recipe and meal-plan generation, a 6500-recipe labelled fallback library (exactly 500 recipes per cuisine, every one a proper named traditional or everyday dish) with explicit equipment tags on every recipe and at least ten single-appliance recipes per non-stove appliance, a nutrition tracker with confirmed food logs, and a deployed production build at `https://bitewise-7v0.pages.dev`.
+Implementation evidence: React + Vite + TypeScript application with **628 passing Vitest tests across 54 suites**, Firebase Authentication, guest/Firestore persistence, Cloudflare Pages Functions for recipe, meal-plan and assistant generation, a 6500-recipe labelled fallback library (exactly 500 recipes per cuisine, every one a proper named traditional or everyday dish) with explicit equipment tags on every recipe and at least ten single-appliance recipes per non-stove appliance, a nutrition tracker with confirmed food logs, and a deployed production build at `https://bitewise-7v0.pages.dev`.
 
 | Document control | Value |
 |---|---|
@@ -479,7 +479,7 @@ As a student with RM80 for groceries this week, I want to know what my meal plan
 ### F3 — Nutrition Tracker
 
 **Category:** Core feature  
-**Status:** Planned
+**Status:** Implemented — delivered in Phase 5; verified live in Phase 7 (confirmed meal log, daily totals, 14-day history and macros)
 
 #### Feature objective
 
@@ -806,7 +806,7 @@ As a beginner cook, I want a simple step-by-step cooking screen so that I can fo
 ### F7 — Complete Progress Dashboard
 
 **Category:** Supporting feature  
-**Status:** Planned
+**Status:** Implemented — delivered in Phase 5; verified live in Phase 7 (real budget, spending, calorie and meal-completion aggregation with no sample data)
 
 #### Feature objective
 
@@ -888,13 +888,13 @@ These integrations are mandatory for BiteWise to behave as one system.
 
 | ID | Integration | Required behaviour | Status |
 |---|---|---|---|
-| INT-01 | Recipe Generator → Meal Planner | User can add generated/saved recipe to a meal slot. | Planned |
-| INT-02 | Meal Planner → Grocery List | Ingredients from planned meals are combined into one list. | Planned |
-| INT-03 | Grocery List → Budget Planner | Estimated grocery cost updates budget overview. | Planned |
-| INT-04 | Budget Planner → Recipe Generator | Budget constraints influence suggestions/affordable alternatives. | Planned |
-| INT-05 | Recipe Generator → Nutrition Tracker | Recipe nutrition can be logged only after explicit eaten confirmation. | Planned |
-| INT-06 | Meal Planner → Nutrition Tracker | Planned meals never auto-log as eaten food. | Planned |
-| INT-07 | Recipe Generator → Cook With Me | User can launch guided cooking from a recipe. | Planned |
+| INT-01 | Recipe Generator → Meal Planner | User can add generated/saved recipe to a meal slot. | Implemented (live 2026-12-05) |
+| INT-02 | Meal Planner → Grocery List | Ingredients from planned meals are combined into one list. | Implemented (live 2026-12-05) |
+| INT-03 | Grocery List → Budget Planner | Estimated grocery cost updates budget overview. | Implemented (live 2026-12-05) |
+| INT-04 | Budget Planner → Recipe Generator | Budget constraints influence suggestions/affordable alternatives. | Partially implemented — the generator does not accept a budget; the Budget Planner offers cheaper catalogue ingredient alternatives and budget warnings |
+| INT-05 | Recipe Generator → Nutrition Tracker | Recipe nutrition can be logged only after explicit eaten confirmation. | Implemented (live 2026-12-05) |
+| INT-06 | Meal Planner → Nutrition Tracker | Planned meals never auto-log as eaten food. | Implemented (live 2026-12-05) |
+| INT-07 | Recipe Generator → Cook With Me | User can launch guided cooking from a recipe. | Implemented (live 2026-12-05) |
 | INT-08 | All Modules → Dashboard | Dashboard aggregates existing records without duplicate storage. | Implemented |
 
 Rules:
@@ -1142,14 +1142,14 @@ Use placeholders until real values exist:
 
 ## 22. Acceptance criteria
 
-All criteria are **Planned** and testable. These IDs are shared with the Test Plan.
+Acceptance criteria are testable. Status is recorded in `TEST_PLAN.md` and the Phase 7/8 evidence; not every criterion has a dedicated automated test. These IDs are shared with the Test Plan.
 
 | ID | Acceptance criterion | Feature/area | Phase |
 |---|---|---|---|
 | AC-GEN-01 | User can select available and purchasable ingredients, allergies, diet, cuisine, goal, time and servings. | F1 | Recipe phase |
 | AC-GEN-02 | Generated recipe conforms to a validated schema before display. | F1 | Recipe phase |
 | AC-GEN-03 | Known allergens are excluded deterministically; unknown ingredients are not marked safe. | F1 | Recipe phase |
-| AC-GEN-04 | Recipe clearly displays `gemini` or `fallback` source. | F1 | Recipe phase |
+| AC-GEN-04 | Recipe source is recorded in API responses and persistence; provider labels are intentionally hidden in the UI since 2026-12-03. | F1 | Recipe phase |
 | AC-GEN-05 | User can save, regenerate, add to planner and launch Cook With Me. | F1 | Recipe/integration phases |
 | AC-BUD-01 | User can set daily, weekly and monthly budgets with currency, country and household size. | F2 | Budget phase |
 | AC-BUD-02 | Grocery list combines duplicate ingredients and calculates estimated total cost. | F2/F4 | Budget/planner phases |
@@ -1191,14 +1191,14 @@ Metrics are proposed demonstration and product-quality targets, not measured res
 
 | Metric | Target | Status |
 |---|---|---|
-| Core features implemented | F1–F4 present with working flows | Planned |
-| All features represented | F1–F7 present | Planned |
-| Recipe fallback demonstrated | Gemini failure produces labelled fallback | Planned |
-| Guest flow | Guest can complete recipe-to-plan-to-budget journey | Planned |
-| Registered flow | User can sign up and persist data | Planned |
-| Explicit eating rule | No auto food log from meal plan | Planned |
-| Production build | `npm run build` succeeds | Not run |
-| Deployment | Production route refresh works | Not deployed |
+| Core features implemented | F1–F4 present with working flows | Verified live 2026-12-05 |
+| All features represented | F1–F7 present | Verified live 2026-12-05 |
+| Recipe fallback demonstrated | Gemini failure produces a labelled fallback | Automated tests only; production Gemini-failure path not forced |
+| Guest flow | Guest can complete recipe-to-plan-to-budget journey | Verified live 2026-12-05 |
+| Registered flow | User can sign up and persist data | Verified live 2026-12-05 |
+| Explicit eating rule | No auto food log from meal plan | Verified live 2026-12-05 |
+| Production build | `npm run build` succeeds | Pass 2026-12-05 |
+| Deployment | Production route refresh works | Verified 2026-12-05 (`https://bitewise-7v0.pages.dev`) |
 
 ### 23.2 Product-quality metrics
 
