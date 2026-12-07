@@ -28,6 +28,7 @@ vi.mock('@/services/student-profile-store', () => ({
 
 vi.mock('@/services/recipe-store', () => ({
   loadRecipes: vi.fn(),
+  saveRecipe: vi.fn(),
 }))
 
 vi.mock('@/services/meal-planner-service', async (importOriginal) => ({

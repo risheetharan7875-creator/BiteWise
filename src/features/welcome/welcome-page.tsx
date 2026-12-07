@@ -12,7 +12,6 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ROUTES } from '@/app/routes'
 import { useAuth } from '@/auth/auth-context'
 import { Button } from '@/components/ui/button'
-import { BRAND_TAGLINE } from '@/lib/brand'
 import { EditorialFeature } from './editorial-feature'
 import { HeroVisual } from './hero-visual'
 import { BudgetPreview, MealPlanPreview } from './landing-visuals'
@@ -327,9 +326,6 @@ export default function WelcomePage() {
             </Button>
           </div>
         </div>
-        <p className="mt-6 text-center text-caption text-charcoal/50">
-          {BRAND_TAGLINE} · Foundation preview with no data persistence yet.
-        </p>
       </section>
     </div>
   )

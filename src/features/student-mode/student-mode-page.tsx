@@ -19,9 +19,16 @@ import {
   Utensils,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
-import { FALLBACK_RECIPES } from '@shared/fallback-recipes'
+import { checkAllergens } from '@shared/allergen-check'
+import { computeCost } from '@shared/cost'
+import {
+  FALLBACK_RECIPES,
+  type FallbackRecipe,
+} from '@shared/fallback-recipes'
+import { computeNutrition } from '@shared/nutrition'
+import { CUISINE_LABELS } from '@shared/registries'
 import {
   buildStudentMealPlanRequest,
   createDefaultStudentProfile,
@@ -41,7 +48,7 @@ import {
   loadStudentProfile,
   saveStudentProfile,
 } from '@/services/student-profile-store'
-import { loadRecipes } from '@/services/recipe-store'
+import { loadRecipes, saveRecipe } from '@/services/recipe-store'
 import {
   getWeekStart,
   loadMealPlan,
@@ -110,11 +117,54 @@ function formatMyr(value: number): string {
   return `RM ${value.toFixed(2)}`
 }
 
+/**
+ * Build a storable recipe from a trusted library pick so a library
+ * suggestion can start a Cook With Me session (which reads saved recipes).
+ * Uses the same application-owned nutrition, cost and allergen pipeline as
+ * generated recipes.
+ */
+function libraryRecipeToRecord(recipe: FallbackRecipe): RecipeRecord {
+  const now = new Date().toISOString()
+  const nutrition = computeNutrition(recipe.ingredients, recipe.baseServings)
+  const cost = computeCost(recipe.ingredients, [], recipe.baseServings)
+  const allergens = checkAllergens(recipe.ingredients, [])
+  return {
+    id: `${recipe.id}-cook`,
+    title: recipe.title,
+    description: recipe.description,
+    ingredients: recipe.ingredients.map((ingredient) => ({
+      name: ingredient.name,
+      quantity: ingredient.quantity,
+      unit: ingredient.unit,
+    })),
+    steps: [...recipe.steps],
+    servings: recipe.baseServings,
+    prepTimeMinutes: recipe.prepTimeMinutes,
+    cookTimeMinutes: recipe.cookTimeMinutes,
+    source: 'fallback',
+    estimatedCost: cost.total,
+    calories: nutrition.nutritionPerServing.calories,
+    protein: nutrition.nutritionPerServing.protein,
+    carbs: nutrition.nutritionPerServing.carbohydrates,
+    fat: nutrition.nutritionPerServing.fat,
+    cuisine: CUISINE_LABELS[recipe.cuisine],
+    dietTags: [...recipe.dietTags],
+    allergens: allergens.presentAllergenLabels,
+    warnings: allergens.warnings,
+    costPerServing: cost.perServing,
+    generatedAt: now,
+    createdAt: now,
+    updatedAt: now,
+    equipment: recipe.equipment,
+  }
+}
+
 const MAX_SUGGESTIONS = 6
 
 export default function StudentModePage() {
   const { user, guestData, refreshGuestData } = useAuth()
   const store = useMemo(() => ({ user, guestData }), [user, guestData])
+  const navigate = useNavigate()
   const weekStart = getWeekStart(new Date())
   const weekEnd = useMemo(() => {
     const date = new Date(`${weekStart}T00:00:00Z`)
@@ -131,6 +181,7 @@ export default function StudentModePage() {
   const [generating, setGenerating] = useState(false)
   const [seed, setSeed] = useState(0)
   const [suggestionSeed, setSuggestionSeed] = useState(0)
+  const [startingKey, setStartingKey] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [planWarnings, setPlanWarnings] = useState<string[]>([])
@@ -267,6 +318,39 @@ export default function StudentModePage() {
       setError('The student profile could not be saved. Please try again.')
     } finally {
       setSaving(false)
+    }
+  }
+
+  const startCookingSuggestion = async (suggestion: SuggestionView) => {
+    if (startingKey) {
+      return
+    }
+    setError(null)
+    setNotice(null)
+    if (suggestion.recipeId) {
+      navigate(`${ROUTES.cookIndex}/${suggestion.recipeId}`)
+      return
+    }
+    const libraryRecipe = FALLBACK_RECIPES.find(
+      (recipe) => recipe.id === suggestion.key,
+    )
+    if (!libraryRecipe) {
+      setError('The selected library recipe could not be found.')
+      return
+    }
+    setStartingKey(suggestion.key)
+    try {
+      // Cook With Me reads saved recipes, so persist the library pick first.
+      const record = libraryRecipeToRecord(libraryRecipe)
+      await saveRecipe(store, record)
+      if (!user) {
+        refreshGuestData()
+      }
+      navigate(`${ROUTES.cookIndex}/${record.id}`)
+    } catch {
+      setError('The recipe could not be saved before cooking. Please try again.')
+    } finally {
+      setStartingKey(null)
     }
   }
 
@@ -513,7 +597,7 @@ export default function StudentModePage() {
                 recipes that match your cuisine preference, that you can cook
                 with your equipment, within your time limit and clear of your
                 allergies. Library picks are saved into your recipes when you
-                generate a student week.
+                cook one or generate a student week.
               </p>
             </div>
             <Button
@@ -574,14 +658,16 @@ export default function StudentModePage() {
                         <Badge variant="success">beginner-friendly</Badge>
                       ) : null}
                     </div>
-                    {suggestion.recipeId ? (
-                      <Link
-                        to={`${ROUTES.cookIndex}/${suggestion.recipeId}`}
-                        className="inline-flex text-body-sm font-medium text-primary-600 hover:underline"
-                      >
-                        Cook this recipe
-                      </Link>
-                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => void startCookingSuggestion(suggestion)}
+                      disabled={startingKey === suggestion.key}
+                      className="inline-flex w-fit text-left text-body-sm font-medium text-primary-600 hover:underline disabled:cursor-wait disabled:opacity-60"
+                    >
+                      {startingKey === suggestion.key
+                        ? 'Preparing recipe...'
+                        : 'Cook this recipe'}
+                    </button>
                   </div>
                 </li>
               ))}
